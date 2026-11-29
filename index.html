@@ -474,6 +474,7 @@ article small.illustrator-uncredited{color:#999;font-style:italic}
 </style><style>.treasure-card-icon{display:inline-block;white-space:nowrap;margin-left:3px}.treasure-card-icon svg{margin-right:0!important}</style><style>
 #anonymous-gift-wrap[hidden]{display:none}
 .origin-distribution{justify-content:flex-start}
+.illustrator-totals:not(.has-pending){grid-template-columns:repeat(2,minmax(0,1fr))}
 .origin-totals>div{padding-inline:4px}
 .origin-totals small{overflow-wrap:anywhere}
 #companion-erasure{background:#151515;color:#fff;border-color:#a32d2d}
@@ -493,8 +494,8 @@ article small.illustrator-uncredited{color:#999;font-style:italic}
 #binder-storage-notice p{margin:0 0 8px}
 </style></head><body><main><header>BINDER<em>33/</em> <span class="app-version"></span><div id="collector-title" hidden></div></header><section id="binder-storage-notice" hidden><p role="status">Le Binder a été modifié dans un autre onglet.</p><button type="button" id="binder-storage-refresh">Charger la dernière sauvegarde</button></section><div id="view"></div></main><nav><button data-page="collection"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M8 9h8M8 13h8"/></svg><span>Collection</span></button><button data-page="stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10h4v10M10 20V4h4v16M16 20v-7h4v7"/></svg><span>Stats</span></button><button data-page="achievements"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h8v7a4 4 0 0 1-8 0zM8 5H4v3a4 4 0 0 0 4 4M16 5h4v3a4 4 0 0 1-4 4M12 14v6M8 21h8"/></svg><span>Exploits</span></button><button data-page="journal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6C9 3 5 3 2 5v15c4-2 7-1 10 1 3-2 6-3 10-1V5c-3-2-7-2-10 1v15"/></svg><span>Journal</span></button><button data-page="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/><circle cx="12" cy="12" r="7"/></svg><span>Réglages</span></button></nav><dialog id="editor"></dialog><dialog id="trio-review" class="trio-review" aria-labelledby="trio-review-title"></dialog><dialog id="companion-erasure" aria-labelledby="erasure-title"></dialog><dialog id="deleteConfirm" aria-labelledby="deleteTitle"></dialog><dialog id="memory-dialog" class="memory-dialog" aria-label="Le Souvenir oublié"></dialog><script>
 // Single public version after the System awakening.
-const binderRelease = '2.9.19';
-const binderDevelopmentCount = 296;
+const binderRelease = '2.9.20';
+const binderDevelopmentCount = 297;
 function binderVersion() { return binderRelease; }
 const fields={ref:'Référence',name:'Nom',rarity:'Rareté',type:'Type',tcg:'TCG',publisher:'Éditeur',illustrator:'Illustrateur',set:'Set',lang:'Langue',notes:'Notes'}, keys=['tcg','set','rarity','type','lang','publisher','illustrator'];const optionalCardLists=new Set(['publisher','illustrator']);let state,page='collection',query='',sort='binder',filters={},currentPage=1,pageSize=33;const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])), norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim(), ordered=a=>[...new Set(a)].sort((a,b)=>a.localeCompare(b,'fr',{numeric:true,sensitivity:'base'}));const binderStorageKey='binder33-v1';
 let savedBinderState;
@@ -961,12 +962,31 @@ function illustratorStats(){
   const named=counts.named,uncredited=counts.uncredited,known=named+uncredited;
   const pct=known?100*named/known:0;
   const bar='<div class="stat-vs" aria-hidden="true"><i style="width:'+pct+'%"></i><i style="width:'+(known?100-pct:0)+'%"></i></div>';
-  const totals='<div class="stat-kpis origin-totals">'+[['Cartes créditées',named],['Aucun crédit',uncredited],['À vérifier',counts.pending]].map(([label,count])=>'<div><small>'+label+'</small><strong>'+count+'</strong><small>'+originPct(count,state.cards.length)+' % du Binder</small></div>').join('')+'</div>';
-  const ranking=(label,group)=>'<h4>'+label+'</h4>'+(group.map((row,i)=>stats220Row(row.name,row.cards.length,i+1,{
+  const creditTotals=[['Cartes créditées',named],['Aucun crédit',uncredited]];
+  if(counts.pending)creditTotals.push(['À vérifier',counts.pending]);
+  const totals=`<div class="stat-kpis origin-totals illustrator-totals${counts.pending?' has-pending':''}">${creditTotals.map(([label,count])=>`<div><small>${label}</small><strong>${count}</strong><small>${originPct(count,state.cards.length)} % du Binder</small></div>`).join('')}</div>`;
+  const ranking=group=>group.map((row,i)=>stats220Row(row.name,row.cards.length,i+1,{
     filter:'illustrator',value:row.name,sub:new Set(row.cards.map(card=>tcgCanonical(card.tcg)).filter(Boolean)).size+' TCG représenté(s)'
-  })).join('')||'<p class="muted">Aucun crédit dans ce classement.</p>');
+  })).join('')||'<p class="muted">Aucun crédit dans ce classement.</p>';
+  const tabs=`<div class="ex-tabs" role="group" aria-label="Classements des crédits d’illustration">
+    <button type="button" aria-pressed="true" aria-controls="illustrator-ranking" onclick="illustratorStatTab(this)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 21 4.5-1 13-13a2.1 2.1 0 0 0-3-3l-13 13L3 21zM15 6.5l3 3"/></svg>Illustrateurs
+    </button>
+    <button type="button" aria-pressed="false" aria-controls="studio-ranking" onclick="illustratorStatTab(this)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V3h12v18M16 9h4v12M2 21h20M8 7h4M8 11h4M8 15h4M10 21v-3"/></svg>Studio
+    </button>
+  </div>
+  <div id="illustrator-ranking">${ranking(artists)}</div>
+  <div id="studio-ranking" hidden>${ranking(studios)}</div>`;
   const summary=artists.length+' illustrateur'+(artists.length===1?'':'s')+' · '+studios.length+' studio'+(studios.length===1?'':'s');
-  return statFold('illustrators','Les Arts de l’Expédition',summary,bar+totals+ranking('Illustrateurs',artists)+ranking('Studios',studios));
+  return statFold('illustrators','Les Arts de l’Expédition',summary,bar+totals+tabs);
+}
+function illustratorStatTab(selected){
+  for(const button of selected.parentElement.querySelectorAll('button')){
+    const active=button===selected;
+    button.setAttribute('aria-pressed',String(active));
+    document.getElementById(button.getAttribute('aria-controls')).hidden=!active;
+  }
 }
 function illustratorCuriosities(cards,add){
   for(const {name,works} of illustratorRows(cards)){
