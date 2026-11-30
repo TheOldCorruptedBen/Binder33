@@ -13,7 +13,6 @@
 .advent-header h2 {margin:0}
 .advent-grid {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:16px 0}
 .advent-grid button {min-height:44px;padding:4px;background:#102529;color:#b1f5ee;border:1px solid #367571;font-weight:700}
-.advent-grid button:disabled {background:#0d171a;color:#789393;border-color:#263e41;opacity:1}
 .advent-grid .advent-opened {background:#1b3d3f;border-color:#58a39e}
 .advent-grid [aria-pressed=true] {outline:2px solid #58dcd3;outline-offset:1px}
 .advent-content {border-top:1px solid #367571;padding-top:12px}

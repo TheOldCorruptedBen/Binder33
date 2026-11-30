@@ -638,7 +638,7 @@ function artifactPanel() {
   ));
   const count=available.length;
   const label=(n,word)=>`${n} artefact${n>1?'s':''} ${word}${n>1?'s':''}`;
-  const summary=label(count,'disponible')+' • '+label(discovered.length,'découvert');
+  const summary=label(count,'disponible')+' • '+label(visible.length,'découvert');
   const cards=visible.map(id=>{
       const definition=artifactDefinitions[id], entry=inventory[id];
       const ready=available.includes(id), recharging=definition.type==='recharge';
@@ -780,9 +780,9 @@ function openAdventCalendar() {
     dialog.innerHTML=`<div class="advent-header"><h2 id="advent-heading">Calendrier de l’Avent 33/</h2>
       <button type="button" data-advent-close aria-label="Fermer le calendrier">×</button></div>
       <div class="advent-grid">${adventOrder.map(day=>{
-        const opened=!!progress.opened[day], available=adventDoorAvailable(day,renderedDay);
-        return `<button type="button" data-advent-day="${day}" ${available?'':'disabled'}
-          aria-pressed="${selected===day}" aria-label="Case ${day}${opened?', ouverte':available?'':', verrouillée'}"
+        const opened=!!progress.opened[day];
+        return `<button type="button" data-advent-day="${day}"
+          aria-pressed="${selected===day}" aria-label="Case ${day}${opened?', ouverte':''}"
           class="${opened?'advent-opened':''}">${day}</button>`;
       }).join('')}</div>${detail}`;
     dialog.querySelector('[data-advent-close]').onclick=()=>dialog.close();
