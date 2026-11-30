@@ -627,6 +627,26 @@ function artifactUse(id,button) {
   else animateArtifactUse(id,button,finished);
 }
 
+let expandedArtifact=null;
+
+function bindArtifactCards(container) {
+  container.querySelectorAll('details[data-artifact-card]').forEach(card=>{
+    card.ontoggle=()=>{
+      if(!card.isConnected) return;
+      if(card.open) expandedArtifact=card.dataset.artifactCard;
+      else if(expandedArtifact===card.dataset.artifactCard) expandedArtifact=null;
+    };
+    card.onclick=event=>{
+      if(event.target.closest('button,a,input,select,textarea')) return;
+      if(event.target.closest('summary')) {
+        expandedArtifact=card.open?null:card.dataset.artifactCard;
+      } else if(card.open) {
+        card.open=false;
+        expandedArtifact=null;
+      }
+    };
+  });
+}
 function artifactPanel() {
   const now=new Date(), inventory=artifactInventory();
   const discovered=Object.keys(artifactDefinitions).filter(id=>inventory[id]);
@@ -649,8 +669,8 @@ function artifactPanel() {
         definition.type==='month'&&!artifactAvailable(id,now)?'Disponible le mois prochain':'';
       const condition=artifactConditions[id]||artifactOrigin(id,entry.source);
       const muted=!ready&&id!=='dormant';
-      return `<div class="artifact-card${muted?' artifact-unavailable':''}">
-        <div class="artifact-card-layout">
+      return `<details name="binder-artifact-cards" data-artifact-card="${id}" ${expandedArtifact===id?'open':''} style="--artifact-charge:${recharging?progress*100:0}%" class="artifact-card${recharging?' artifact-timed':''}${muted?' artifact-unavailable':''}">
+        <summary class="artifact-card-layout" aria-label="${esc(definition.name)}">
           <div class="artifact-card-icon">${artifactSvg(id,true)}</div>
           <div class="artifact-card-info">
             <div class="artifact-card-heading"><strong>${definition.name}</strong>${status?`<small>${status}</small>`:''}</div>
@@ -658,13 +678,13 @@ function artifactPanel() {
         <small class="artifact-obtained">${Number.isFinite(Date.parse(entry.obtainedAt))
           ?'Obtenu le '+artifactObtainedFormat.format(new Date(entry.obtainedAt)):'Date d’obtention inconnue'}</small>
           </div>
-        </div>
+        </summary>
         ${id==='ornament'?artifactButton(id,state.rpg.artifactOrnament?'Retirer':'Équiper'):canUse?artifactButton(id,'Utiliser l’artefact'):''}
         ${recharging?`<small>${ready?'Prêt':'En recharge'}</small><progress class="artifact-recharge" value="${progress}" max="1" data-used-at="${entry.usedAt||0}" data-duration="${definition.recharge}" aria-label="Recharge de ${definition.name}"></progress>`:''}
         <hr class="artifact-divider">
         ${condition?`<small class="artifact-source">${esc(condition)}</small>`:''}
         <p class="artifact-quote">« ${esc(artifactQuotes[id]||definition.description.replace(/^« | »$/g,''))} »</p>
-      </div>`;
+      </details>`;
   }).join('');
   const body=cards?'<div class="artifact-grid">'+cards+'</div>':'<p class="muted">Aucun artefact découvert.</p>';
   return statFold('artifacts','Artefacts',summary,body);
@@ -817,6 +837,7 @@ function artifactRefreshPlayer() {
       const progress=Math.min(1,Math.max(0,(Date.now()-Number(bar.dataset.usedAt))/Number(bar.dataset.duration)));
       if(bar.value<1&&progress===1) return true;
       bar.value=progress;
+      bar.closest(".artifact-card").style.setProperty("--artifact-charge",progress*100+"%");
       return false;
     }))) render();
 }
