@@ -44,7 +44,7 @@
 .artifact-card > .artifact-button {width:100%;justify-content:center;margin:0 0 10px}
 .artifact-source {color:#b4cece;margin-bottom:6px}
 .artifact-unavailable {border-color:#405054;background:#151c1e}
-.artifact-unavailable > :not(.artifact-card-layout),
+.artifact-unavailable > :not(.artifact-card-layout):not(.artifact-button),
 .artifact-unavailable .artifact-card-info {filter:grayscale(1);opacity:.72}
 .artifact-unavailable .artifact-engraving {filter:grayscale(.9);opacity:.52}
 .artifact-card-icon {position:relative}

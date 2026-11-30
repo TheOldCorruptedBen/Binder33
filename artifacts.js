@@ -648,7 +648,7 @@ function artifactPanel() {
         definition.type==='date'?(artifactAvailable(id,now)?'Journée du 33/':'Prochaine Journée du 33/') :
         definition.type==='month'&&!artifactAvailable(id,now)?'Disponible le mois prochain':'';
       const condition=artifactConditions[id]||artifactOrigin(id,entry.source);
-      const muted=!ready&&!['ornament','dormant'].includes(id);
+      const muted=!ready&&id!=='dormant';
       return `<div class="artifact-card${muted?' artifact-unavailable':''}">
         <div class="artifact-card-layout">
           <div class="artifact-card-icon">${artifactSvg(id,true)}</div>
