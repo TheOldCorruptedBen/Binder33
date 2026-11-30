@@ -631,7 +631,7 @@ function artifactPanel() {
   const now=new Date(), inventory=artifactInventory();
   const discovered=Object.keys(artifactDefinitions).filter(id=>inventory[id]);
   const visible=discovered.filter(id=>id!=='dormant'||!inventory.ornament);
-  const available=visible.filter(id=>artifactAvailable(id,now)&&(
+  const available=visible.filter(id=>id==='ornament'? !state.rpg.artifactOrnament : artifactAvailable(id,now)&&(
     (id!=='seal'||!dailyArtifactTruce(now))&&
     (id!=='mirror'||artifactMirrorCard())&&
     (id!=='token'||artifactExploration())
