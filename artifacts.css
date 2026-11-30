@@ -70,3 +70,8 @@
   72% {opacity:.35;transform:translateX(-3px);clip-path:inset(32% 0 40%)}
   88%,100% {opacity:0}
 }
+
+.artifact-icon {color:#f4ecd1}
+.artifact-card-icon .artifact-engraving {width:100%;height:100%;border-radius:inherit}
+.advent-content .artifact-engraving {width:52px;height:52px;border-radius:6px}
+.artifact-break .artifact-icon,.artifact-glitch .artifact-icon,.artifact-icon.artifact-break,.artifact-icon.artifact-glitch {color:#58dcd3}

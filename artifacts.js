@@ -148,11 +148,72 @@ function syncArtifacts() {
   }
 }
 
-function artifactSvg(id) {
-  const definition=artifactDefinitions[id];
-  return `<svg class="artifact-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-    stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    ${definition.circle?'<circle cx="12" cy="12" r="9"/>':''}<path d="${definition.icon}"/></svg>`;
+// Each engraving has a setting, a cut-out silhouette, and incised details in a 64-unit square.
+const artifactEngravings = {
+  "trace": [
+    "M2 57h22m-19 3h29m10-13 6-4 9-2 4 1v13l-8-1-8 3-7-4-7-1 6-11 5 1 4 2m-5 0-5 7m10-5 7-2m-9 5 8-2m-10 5 8-2",
+    "M5 57 13 34 22 17 45 8 50 7 48 14 55 18 53 24 59 27 38 39 35 44 17 51Z M9 53 24 24 46 16 53 21 49 24 54 27 34 37 31 42Z",
+    "M11 49 18 32 25 21 44 13m-20 8 21-10m-25 16 3-2m-5 6 3-2m2 6 4-2 1 1 6-3m-14 9 5-2 2 0 7-4m-18 12 6-3 2 0 5-3"
+  ],
+  "archive": [
+    "M2 10h59v2H2zm1 6h28v18H3zm3 2h22m-18 4h12v5H10zm4 8h5M4 38h56v18H4zm31 4h15v6H35zm5 9h6M2 59h60",
+    "M5 51 35 22 35 15 39 9 46 5 55 6 60 11 61 18 58 24 52 28 44 28 40 26 16 49 21 54 17 58 13 54 10 57 6 54Z M39 17 41 12 47 9 53 9 57 13 57 18 54 23 48 25 43 23Z M40 14h16v7H40Z",
+    "M43 15h3v2h-2 2v2h-3m5-4h3v2h-2 2v2h-3m7-5-3 6M9 49l23-23m-1-3 7 6"
+  ],
+  "pass": [
+    "M2 47h22m-18 5h16M42 8h17v18H46m2-13h8m-8 4h6",
+    "M5 31 45 12 48 18 53 19 57 27 55 32 58 37 17 55 14 49 9 47 6 40 8 36Z M11 32l32-15 2 3-32 15Z",
+    "M19 38l4 4 10-13m6-6 2 3m0 1 2 3m0 1 2 3m-28 9 13-6"
+  ],
+  "hourglass": [
+    "M3 53h58m-55 3h44M5 18v19m3-15v10m41-24h10v13",
+    "M17 7h30v5H17zm3 7h24l-3 10-7 8v3l8 9 2 8H20l2-8 8-9v-3l-8-9Z M24 16l2 7 6 7 6-7 2-7Z M25 46l7-9 7 9Z M16 54h32v4H16Z",
+    "M26 21h12m-5 10-2 3m0 6 2 1m-6 7 5-3 7 5"
+  ],
+  "compass": [
+    "M2 47l10-6 8 3 9-3m12-28 8 2 13-5m-8 38 7-4M7 18l7 3 5-4",
+    "M28 10V6l4-3 5 3v5l9 4 8 11 1 13-7 11-13 7-13-2-11-9-3-13 4-13 9-7Z M32 15l-11 4-7 10v10l6 9 11 4 11-4 7-9V28l-7-9Z M42 22l-6 15-15 8 7-16Z",
+    "M32 17v4m15 12h-4m-11 16v-4m-15-12h5m8-1 3 3"
+  ],
+  "seal": [
+    "M3 17h17m-14 4h9m28 30 18-3m-16 7 14-2",
+    "M26 5h12l4 5-1 9-5 6v11l10 4 3 7-3 5-13 4-17-3-3-6 4-7 10-4V25l-6-7v-8Z M28 10h9v3h-9Z",
+    "M20 43l12-3 12 4m-25 4 11 3 15-4"
+  ],
+  "mirror": [
+    "M3 52l9-4m-7 9 18-7m22-41 13 3m-10 1 9 2",
+    "M25 47l-9 11-5-4 10-12-5-7 1-13 8-12 11-6 11 1 7 8 1 11-7 15-11 7Z M23 36l-2-6 3-11 10-10 10-2 6 6 1 8-6 12-10 8-8 1Z",
+    "M25 30l15-16m-11 20 9-10m-16 19 4 3"
+  ],
+  "token": [
+    "M3 54h58m-56 4h24m14-47 15 2 2 20m-11-17 6 1",
+    "M7 30l7-13 14-7 14 1 11 9 4 11-1 10-10 11-14 5-15-4-9-11Z M12 30l7-11 11-5 12 1 9 8 3 9-3 9-9 8-12 3-11-4-7-9Z M21 30h23l-2 14H23Z",
+    "M26 29v-4l5-4h4l5 4v4m-15 9h13m10 7-4 3"
+  ],
+  "dormant": [
+    "M2 50h14m-12 4h19m23-42h14m-9 4h10",
+    "M12 20l20-12 20 12-3 25-17 12-17-12Z M17 22l15-9 15 9-3 20-12 9-12-9Z",
+    "M17 22l15 9 15-9m-15 9v20m-5-22 5-3 6 3v8l-6 4-5-4Z"
+  ],
+  "ornament": [
+    "M3 44l10 4m-9 0 11 4m33-34 11-4m-9 8 10-4",
+    "M31 5l6 17 17-6-9 15 14 7-18 2-1 16-10-12-12 12 1-16-16-5 16-8-6-13 15 8Z M31 20l-7 12 7 10 8-10Z",
+    "M31 25l4 7-4 5-4-5Z"
+  ],
+  "knot": [
+    "M2 51l14 1 6 5m23-48 5 6 11-3m-7 40 6 1",
+    "M5 43l12-12-3-9 4-10 10-3 11 7 8-5 11 3 1 8-12 11 4 9-4 10-9 3-12-6-13 7-7-5 18-11 9 5 6 1 3-5-3-6-12 6-8-4-10 11Z M21 22l2 5 10-7-6-4-5 1Z M30 31l6 2 16-13-5-2Z",
+    "M10 44l9-9m6 11 11 5m0-31 6 4"
+  ]
+};
+
+function artifactSvg(id, illustrated=false) {
+  const [setting,silhouette,detail]=artifactEngravings[id];
+  const scene=illustrated ? '<rect width="64" height="64" rx="3" fill="#092427"/><path fill="#425d59" d="M3 5h1v1H3zm3 1h1v1H6zm-2 2h1v1H4zm5-1h1v1H9zm-6 4h1v1H3zm56 46h1v1h-1zm-3 2h1v1h-1zm5 1h1v1h-1z"/><path d="'+setting+'" stroke="#54706b" stroke-width=".7" fill="none"/>' : '';
+  return `<svg class="artifact-icon${illustrated?' artifact-engraving':''}" viewBox="0 0 64 64" aria-hidden="true" shape-rendering="crispEdges">
+    ${scene}<path d="${silhouette}" fill="currentColor" fill-rule="evenodd"/>
+    <path d="${detail}" stroke="${id==='trace'?'currentColor':'#51706c'}" stroke-width="1" fill="none"/>
+  </svg>`;
 }
 
 function artifactAvailable(id, date=new Date()) {
@@ -297,7 +358,7 @@ function artifactPanel() {
       const muted=!ready&&!['ornament','dormant'].includes(id);
       return `<div class="artifact-card${muted?' artifact-unavailable':''}">
         <div class="artifact-card-layout">
-          <div class="artifact-card-icon">${artifactSvg(id)}</div>
+          <div class="artifact-card-icon">${artifactSvg(id,true)}</div>
           <div class="artifact-card-info">
             <div class="artifact-card-heading"><strong>${definition.name}</strong>${status?`<small>${status}</small>`:''}</div>
             <p>${esc(artifactEffect(id))}</p>
@@ -416,7 +477,7 @@ function openAdventCalendar() {
     const riddle=record&&(door.item==='dormant'?'relic':door.riddle);
     const detail=record?`<section class="advent-content" aria-live="polite">
       <h3>Case ${selected}</h3>
-      ${door.item?`<div class="artifact-card-heading">${artifactSvg(door.item)}<strong>${artifactDefinitions[door.item].name}</strong></div>`:''}
+      ${door.item?`<div class="artifact-card-heading">${artifactSvg(door.item,true)}<strong>${artifactDefinitions[door.item].name}</strong></div>`:''}
       ${record.xp?'<p>+'+record.xp+' XP</p>':''}
       ${record.message?'<p>'+esc(record.message)+'</p>':''}
       ${door.hint?'<p>'+esc(door.hint)+'</p>':''}
