@@ -89,9 +89,22 @@ function adventProgress() {
   return state.rpg.advent;
 }
 
-function awardArtifact(id) {
+const artifactOrigins = {
+  calendar:'Trouvé dans le Calendrier de l’Avent 33/.',
+  relic:'Obtenu en résolvant l’énigme de la Relique de l’Avent.'
+};
+const artifactDiscoveryStories = {
+  trace:'En feuilletant les pages consacrées aux Vestiges, le Joueur aperçut une lueur prise dans la pliure. Les plus anciennes cartes du Binder avaient laissé un éclat derrière elles.',
+  archive:'Après le dernier quiz, le bruit des réponses s’éteignit dans la Salle 33/. Une clef attendait sur le pupitre. Les archives avaient gardé la trace du chemin parcouru de question en question.',
+  knot:'De retour des échoppes, le Joueur vida ses poches. Parmi les souvenirs du trajet, un nœud gardait la forme des routes qu’il avait empruntées.',
+  ornament:'Quand le Joueur désigna la bonne carte, l’inscription s’effaça. L’ornement resta tiède un instant, comme si la relique venait de le lâcher.',
+  dormant:'Derrière la porte, une inscription brillait sur une relique scellée. Le Joueur la prit pour pouvoir la relire à loisir.'
+};
+
+function awardArtifact(id, source) {
   const inventory=artifactInventory();
-  const entry=inventory[id]??={quantity:0,obtainedAt:new Date().toISOString()};
+  const entry=inventory[id]??={quantity:0,obtainedAt:new Date().toISOString(),source};
+  journalArtifactDiscovery(id,entry);
   if(artifactDefinitions[id].type==='stock') entry.quantity++;
 }
 
@@ -229,13 +242,20 @@ function artifactPanel() {
         definition.type==='date'?(artifactAvailable(id,now)?'Journée du 33/':'Prochaine Journée du 33/') :
         definition.type==='month'&&!artifactAvailable(id,now)?'Disponible le mois prochain':'';
       return `<div class="artifact-card">
-        <div class="artifact-card-heading">${artifactSvg(id)}<strong>${definition.name}</strong>${status?`<small>${status}</small>`:''}</div>
-        ${id==='dormant'?'':'<p>'+definition.description+'</p>'}
-        <p class="artifact-quote">« ${esc(artifactQuotes[id]||definition.description.replace(/^« | »$/g,''))} »</p>
+        <div class="artifact-card-layout">
+          <div class="artifact-card-icon">${artifactSvg(id)}</div>
+          <div class="artifact-card-info">
+            <div class="artifact-card-heading"><strong>${definition.name}</strong>${status?`<small>${status}</small>`:''}</div>
+            <p>${id==='dormant'?'Porte une inscription à déchiffrer.':definition.description}</p>
+            ${artifactOrigin(id,entry.source)?`<small class="artifact-source">${esc(artifactOrigin(id,entry.source))}</small>`:''}
         <small class="artifact-obtained">${Number.isFinite(Date.parse(entry.obtainedAt))
           ?'Obtenu le '+artifactObtainedFormat.format(new Date(entry.obtainedAt)):'Date d’obtention inconnue'}</small>
         ${id==='ornament'?artifactButton(id,state.rpg.artifactOrnament?'Retirer':'Équiper'):canUse?artifactButton(id,'Utiliser'):''}
+          </div>
+        </div>
         ${recharging?`<small>${ready?'Prêt':'En recharge'}</small><progress class="artifact-recharge" value="${progress}" max="1" data-used-at="${entry.usedAt||0}" data-duration="${definition.recharge}" aria-label="Recharge de ${definition.name}"></progress>`:''}
+        <hr class="artifact-divider">
+        <p class="artifact-quote">« ${esc(artifactQuotes[id]||definition.description.replace(/^« | »$/g,''))} »</p>
       </div>`;
   }).join('');
   const body=cards?'<div class="artifact-grid">'+cards+'</div>':'<p class="muted">Aucun artefact découvert.</p>';
@@ -262,7 +282,7 @@ function claimAdventDoor(day) {
   if(!adventDoorAvailable(day)||checkBinderStorage()||progress.opened[day]) return false;
   const door=adventDoors[day-1];
   const entry={};
-  if(door.item) awardArtifact(door.item);
+  if(door.item) awardArtifact(door.item,'calendar');
   if(door.xp) {
     entry.xp=binder33Xp(door.xp);
     state.rpg.bonus=(state.rpg.bonus||0)+entry.xp;
@@ -322,7 +342,7 @@ function bindAdventRiddle(dialog,id,draw) {
       return;
     }
     progress.solved[id]=true;
-    if(id==='relic') awardArtifact('ornament');
+    if(id==='relic') awardArtifact('ornament','relic');
     else state.rpg.bonus=(state.rpg.bonus||0)+binder33Xp(30);
     save();
     draw();
@@ -395,11 +415,28 @@ function artifactRefreshPlayer() {
 
 let artifactPlayerDay;
 
+function artifactOrigin(id,source) {
+  if(artifactOrigins[source]) return artifactOrigins[source];
+  if(id==='ornament') return artifactOrigins.relic;
+  if(adventDoors.some(door=>door.item===id)) return artifactOrigins.calendar;
+  return '';
+}
+
+function journalArtifactDiscovery(id,entry) {
+  if(!entry.obtainedAt||!artifactDefinitions[id]||state.journal.entries.some(e=>e.kind==='artifact-discovery'&&e.artifactId===id)) return;
+  journalAdd('artifact-discovery',{artifactId:id,at:entry.obtainedAt,day:artifactDay(new Date(entry.obtainedAt))});
+}
+
 function adventReleaseJournal() {
-  for(const kind of ['advent-release','artifact-layout','artifact-inscriptions']) {
-    if(state.journal.entries.some(entry=>entry.kind===kind)) continue;
-    journalAdd(kind);
+  if(!state.journal.entries.some(entry=>entry.kind==='advent-release')) journalAdd('advent-release',{day:'2026-11-30'});
+  for(const [id,entry] of Object.entries(state.rpg?.artifacts||{})) {
+    if((id==='trace'||id==='archive')&&!entry.obtainedAt) entry.obtainedAt='2026-11-30';
+    journalArtifactDiscovery(id,entry);
   }
+}
+
+function artifactJournalStory(id) {
+  return artifactDiscoveryStories[id]||'En ouvrant une porte du calendrier, le Joueur découvrit un objet posé au fond de la case. Quand il le souleva, le Système en inscrivit le nom dans son inventaire.';
 }
 
 function registerArtifactAchievements(definitions, checks) {

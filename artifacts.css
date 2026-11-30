@@ -34,3 +34,10 @@
 .artifact-card-heading strong {flex:1;min-width:0;overflow-wrap:anywhere}
 .artifact-card .artifact-quote {color:#b1ded9;font-style:italic;line-height:1.45}
 .artifact-obtained {display:block;margin:6px 0 10px}
+
+.artifact-card-layout {display:grid;grid-template-columns:clamp(54px,26%,84px) minmax(0,1fr);gap:12px;align-items:start;margin-bottom:8px}
+.artifact-card-icon {display:grid;place-items:center;aspect-ratio:1;border:1px solid #367571;border-radius:10px;background:#102527}
+.artifact-card-icon .artifact-icon {width:54%;height:54%}
+.artifact-source {display:block}
+.artifact-divider {border:0;border-top:1px solid #285052;margin:12px 0 8px}
+.artifact-card .artifact-quote {font-size:.82rem;margin:0}
