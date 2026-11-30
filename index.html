@@ -556,11 +556,15 @@ body>nav [data-page="player"]>svg.quest-feedback-error{animation:quest-player-sh
 .shop-map-svg{display:block;width:100%;height:auto;background:#151313;border:1px solid #663232;border-radius:14px;touch-action:none;user-select:none}
 .shop-map-outlines{fill:none;stroke:#ff5252;stroke-width:1.6;stroke-linejoin:round;pointer-events:none}
 .shop-map-svg [data-map-group]{cursor:pointer}
-.shop-map-pin{fill:#ff5252;stroke:#ffd1c9;stroke-width:2}
-.shop-map-svg [aria-pressed="true"] .shop-map-pin,.shop-map-svg [data-map-group]:focus-visible .shop-map-pin{fill:#ffe1d8;stroke:#ff5252;stroke-width:4}
-.shop-map-outlines path{vector-effect:non-scaling-stroke}
-.shop-map-count{text-anchor:middle;font-size:12px;font-weight:800;fill:#fff;pointer-events:none}
-.shop-map-svg [aria-pressed="true"] .shop-map-count{fill:#501919}
+.shop-map-pin{fill:#c78a60}
+.shop-map-pin-center{fill:#211714;pointer-events:none}
+.shop-map-capsule{fill:#24201f;stroke:#c78a60;stroke-width:1.4}
+.shop-map-svg [aria-pressed="true"] .shop-map-symbol,.shop-map-svg [data-map-group]:focus-visible .shop-map-symbol{filter:drop-shadow(0 0 5px #ce9269)}
+.shop-map-outlines path,.shop-map-admin path{vector-effect:non-scaling-stroke}
+.shop-map-admin{fill:none;stroke-linejoin:round;pointer-events:none}
+.shop-map-admin-regions{stroke:#984746;stroke-width:1.2}
+.shop-map-admin-departments{stroke:#763837;stroke-width:1}
+.shop-map-count{text-anchor:middle;font-size:13px;font-weight:800;fill:#ffe1bb;pointer-events:none}
 .shop-map-controls{display:flex;gap:8px;justify-content:flex-end;margin-bottom:8px}
 .shop-map-controls button{min-width:44px;min-height:44px}
 #shop-map-details .stat-panel{margin-top:12px}
@@ -569,8 +573,8 @@ body>nav [data-page="player"]>svg.quest-feedback-error{animation:quest-player-sh
 #shop-location button{margin-top:8px}
 </style></head><body><main><header>BINDER<em>33/</em> <span class="app-version"></span><div id="collector-title" hidden></div></header><section id="binder-storage-notice" hidden><p role="status">Le Binder a été modifié dans un autre onglet.</p><button type="button" id="binder-storage-refresh">Charger la dernière sauvegarde</button></section><div id="view"></div></main><nav><button data-page="collection"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M8 9h8M8 13h8"/></svg><span>Collection</span></button><button data-page="stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10h4v10M10 20V4h4v16M16 20v-7h4v7"/></svg><span>Stats</span></button><button data-page="achievements"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h8v7a4 4 0 0 1-8 0zM8 5H4v3a4 4 0 0 0 4 4M16 5h4v3a4 4 0 0 1-4 4M12 14v6M8 21h8"/></svg><span>Exploits</span></button><button data-page="journal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6C9 3 5 3 2 5v15c4-2 7-1 10 1 3-2 6-3 10-1V5c-3-2-7-2-10 1v15"/></svg><span>Journal</span></button><button data-page="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/><circle cx="12" cy="12" r="7"/></svg><span>Réglages</span></button></nav><dialog id="editor"></dialog><dialog id="trio-review" class="trio-review" aria-labelledby="trio-review-title"></dialog><dialog id="companion-erasure" aria-labelledby="erasure-title"></dialog><dialog id="deleteConfirm" aria-labelledby="deleteTitle"></dialog><dialog id="memory-dialog" class="memory-dialog" aria-label="Le Souvenir oublié"></dialog><script>
 // Single public version after the System awakening.
-const binderRelease = '2.9.30';
-const binderDevelopmentCount = 307;
+const binderRelease = '2.9.31';
+const binderDevelopmentCount = 308;
 function binderVersion() { return binderRelease; }
 const fields={ref:'Référence',name:'Nom',rarity:'Rareté',type:'Type',tcg:'TCG',publisher:'Éditeur',illustrator:'Illustrateur',set:'Set',lang:'Langue',notes:'Notes'}, keys=['tcg','set','rarity','type','lang','publisher','illustrator'];const optionalCardLists=new Set(['publisher','illustrator']);let state,page='collection',query='',sort='binder',filters={},currentPage=1,pageSize=33;const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])), norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim(), ordered=a=>[...new Set(a)].sort((a,b)=>a.localeCompare(b,'fr',{numeric:true,sensitivity:'base'}));const binderStorageKey='binder33-v1';
 let savedBinderState;
@@ -790,6 +794,13 @@ function loadShopMap(){
   return response.json();
  }).catch(error=>{shopMapData=null;throw error});
 }
+let shopFranceBoundaries;
+function loadShopFranceBoundaries(){
+ return shopFranceBoundaries??=fetch('./shop-map-france.json').then(response=>{
+  if(!response.ok)throw Error('Limites indisponibles');
+  return response.json();
+ }).catch(()=>{shopFranceBoundaries=null;return null});
+}
 function shopLocation(name){
  const location=state.shopLocations?.['shop:'+norm(name)];
  return location&&typeof location.city==='string'&&/^[A-Z]{2}$/.test(location.country)&&
@@ -828,24 +839,27 @@ async function renderShopMap(){
   if(!regions.includes(shopMapRegion))shopMapRegion=regions.includes('Europe')?'Europe':regions[0];
   const shown=mapped.filter(row=>countries[row.location.country][0]===shopMapRegion);
   const regionButtons=regions.map(region=>`<button type="button" data-map-region="${esc(region)}" aria-pressed="${region===shopMapRegion}">${esc(shopMapRegions[region]||region)}</button>`).join('');
-  const map=shown.length?shopMapGeometry(countries,shown):null;
+  const france=shown.some(row=>row.location.country==='FR');
+  const boundaries=france?await loadShopFranceBoundaries():null;
+  if(!content.isConnected)return;
+  const map=shown.length?shopMapGeometry(countries,shown,boundaries):null;
   content.innerHTML=`${regions.length>1?'<div class="shop-map-regions" role="group" aria-label="Région">'+regionButtons+'</div>':''}
    ${map?`<div class="shop-map-controls"><button type="button" id="shop-map-minus" aria-label="Dézoomer">−</button><button type="button" id="shop-map-plus" aria-label="Zoomer">+</button><button type="button" id="shop-map-reset">Recentrer</button></div>
-   <svg class="shop-map-svg" viewBox="0 0 600 420" role="group" aria-label="Échoppes en ${esc(shopMapRegions[shopMapRegion]||shopMapRegion)}"><g class="shop-map-outlines" aria-hidden="true">${map.paths}</g><g class="shop-map-markers"></g></svg>`:''}<div id="shop-map-details" aria-live="polite"></div>
-   <p class="muted">${missing?missing+' '+(missing===1?'échoppe reste à localiser':'échoppes restent à localiser')+'. ':''}<small>Contours © Natural Earth (domaine public) · Villes GeoNames</small></p>`;
+   <svg class="shop-map-svg" viewBox="0 0 600 420" role="group" aria-label="Échoppes en ${esc(shopMapRegions[shopMapRegion]||shopMapRegion)}"><g class="shop-map-geography" aria-hidden="true"><g class="shop-map-admin shop-map-admin-regions" display="none">${map.regions}</g><g class="shop-map-admin shop-map-admin-departments" display="none">${map.departments}</g><g class="shop-map-outlines">${map.paths}</g></g><g class="shop-map-markers"></g></svg>`:''}<div id="shop-map-details" aria-live="polite"></div>
+   <p class="muted">${missing?missing+' '+(missing===1?'échoppe reste à localiser':'échoppes restent à localiser')+'. ':''}<small>Contours Natural Earth · Villes GeoNames${boundaries?' · Limites françaises IGN ADMIN EXPRESS COG 2018 (Licence Ouverte)':''}</small></p>`;
   content.querySelectorAll('[data-map-region]').forEach(button=>button.onclick=async()=>{
    shopMapRegion=button.dataset.mapRegion;
    await renderShopMap();
    $('#shop-map-content [aria-pressed="true"]')?.focus();
   });
-  if(map)bindShopMapInteraction(content,map.points,shown);
+  if(map)bindShopMapInteraction(content,map,shown);
  }catch{
   if(!content.isConnected)return;
   content.innerHTML='<p>La carte est momentanément indisponible.</p><button type="button">Réessayer</button>';
   content.querySelector('button').onclick=renderShopMap;
  }
 }
-function shopMapGeometry(countries,rows){
+function shopMapGeometry(countries,rows,boundaries){
  const shapes=[...new Set(rows.map(row=>row.location.country))].flatMap(code=>countries[code][1]);
  // Use one longitude window for all shapes and pins in the region, including across the date line.
  const longitudes=[...shapes.flatMap(ring=>ring.map(point=>point[0])),...rows.map(row=>row.location.lon)].sort((a,b)=>a-b);
@@ -862,26 +876,35 @@ function shopMapGeometry(countries,rows){
  const xs=projected.map(point=>point[0]),ys=projected.map(point=>point[1]);
  const minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys);
  const scale=Math.min(544/Math.max(.01,maxX-minX),364/Math.max(.01,maxY-minY));
- const place=(point)=>{
+ const place=(point,reference)=>{
   const [x,y]=project(point);
-  return [(300+(x-(minX+maxX)/2)*scale).toFixed(2),(210+(y-(minY+maxY)/2)*scale).toFixed(2)];
+  const longitude=reference===undefined?x:x+Math.round((reference-x)/(360*factor))*360*factor;
+  return [(300+(longitude-(minX+maxX)/2)*scale).toFixed(2),(210+(y-(minY+maxY)/2)*scale).toFixed(2)];
  };
  const paths=shapes.map(ring=>'<path d="M'+ring.map(point=>place(point).join(' ')).join(' L')+' Z"/>').join('');
- return {paths,points:rows.map(({location})=>place([location.lon,location.lat]).map(Number))};
+ const franceReference=project([2,47])[0];
+ const lines=level=>(boundaries?.[level]||[]).map(line=>'<path d="M'+line.map(point=>place(point,franceReference).join(' ')).join(' L')+'"/>').join('');
+ return {paths,regions:lines('regions'),departments:lines('departments'),spanKm:600/(scale*factor)*111*Math.cos(47*Math.PI/180),points:rows.map(({location})=>place([location.lon,location.lat]).map(Number))};
 }
-function bindShopMapInteraction(content,points,rows){
+function bindShopMapInteraction(content,{points,spanKm},rows){
  const svg=content.querySelector('.shop-map-svg');
- const outlines=svg.querySelector('.shop-map-outlines');
+ const geography=svg.querySelector('.shop-map-geography');
+ const regions=svg.querySelector('.shop-map-admin-regions');
+ const departments=svg.querySelector('.shop-map-admin-departments');
+ const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
  const markers=svg.querySelector('.shop-map-markers');
  const details=content.querySelector('#shop-map-details');
  const zoomIn=content.querySelector('#shop-map-plus');
  const zoomOut=content.querySelector('#shop-map-minus');
  const reset=content.querySelector('#shop-map-reset');
  const width=600,height=420,maxZoom=64;
- let zoom=1,x=0,y=0,groups=[],selected=null;
+ let zoom=1,x=0,y=0,groups=[],selected=null,frame=0;
  const clamp=(value,min,max)=>Math.min(max,Math.max(min,value));
  function draw(){
-  outlines.setAttribute('transform',`translate(${x} ${y}) scale(${zoom})`);
+  geography.setAttribute('transform',`translate(${x} ${y}) scale(${zoom})`);
+  const visibleKm=spanKm/zoom;
+  regions.setAttribute('display',zoom>1&&visibleKm<=900&&visibleKm>260?'inline':'none');
+  departments.setAttribute('display',zoom>1&&visibleKm<=260?'inline':'none');
   const units=width/(svg.clientWidth||width);
   groups=[];
   points.forEach(([px,py],index)=>{
@@ -894,36 +917,82 @@ function bindShopMapInteraction(content,points,rows){
   markers.innerHTML=groups.map(({x,y,indices},i)=>{
    const count=indices.length,row=rows[indices[0]];
    const label=count>1?count+' échoppes':row.name+' · '+row.location.city;
-   return `<g transform="translate(${x} ${y}) scale(${units})" data-map-group="${i}" tabindex="0" role="button" aria-pressed="${selected!==null&&indices.includes(selected)}" aria-label="${esc(label)}"><circle r="22" fill="transparent"/><circle r="${count>1?13:6}" class="shop-map-pin"/>${count>1?`<text class="shop-map-count" y="0.36em">${count}</text>`:''}</g>`;
+   const capsuleWidth=Math.max(34,String(count).length*8+18);
+   const symbol=count>1
+    ?`<rect class="shop-map-capsule" x="${-capsuleWidth/2}" y="-10" width="${capsuleWidth}" height="20" rx="10"/><text class="shop-map-count" y="0.36em">${count}</text>`
+    :'<path class="shop-map-pin" d="M0 0C-2-4-8-9-8-14a8 8 0 0 1 16 0C8-9 2-4 0 0Z"/><circle class="shop-map-pin-center" cy="-14" r="3"/>';
+   return `<g transform="translate(${x} ${y}) scale(${units})" data-map-group="${i}" tabindex="0" role="button" aria-pressed="${selected!==null&&indices.includes(selected)}" aria-label="${esc(label)}"><circle r="22" fill="transparent"/><g class="shop-map-symbol">${symbol}</g></g>`;
   }).join('');
   zoomIn.disabled=zoom>=maxZoom;
   zoomOut.disabled=reset.disabled=zoom===1;
  }
- function camera(next,px,py,sx,sy){
+ function setCamera(next,left,top){
   zoom=clamp(next,1,maxZoom);
-  x=clamp(sx-px*zoom,width*(1-zoom),0);
-  y=clamp(sy-py*zoom,height*(1-zoom),0);
+  x=clamp(left,width*(1-zoom),0);
+  y=clamp(top,height*(1-zoom),0);
   draw();
  }
- function zoomAt(next,sx=width/2,sy=height/2){
-  camera(next,(sx-x)/zoom,(sy-y)/zoom,sx,sy);
+ function stopMotion(){
+  if(frame)cancelAnimationFrame(frame);
+  frame=0;
+ }
+ function animateCamera(next,px,py,sx,sy,done){
+  stopMotion();
+  const target=clamp(next,1,maxZoom);
+  const left=clamp(sx-px*target,width*(1-target),0);
+  const top=clamp(sy-py*target,height*(1-target),0);
+  if(reducedMotion.matches||(target===zoom&&left===x&&top===y)){
+   setCamera(target,left,top);
+   done?.();
+   return;
+  }
+  const fromZoom=zoom,fromX=x,fromY=y,start=performance.now();
+  const centerX=(width/2-fromX)/fromZoom,centerY=(height/2-fromY)/fromZoom;
+  const targetX=(width/2-left)/target,targetY=(height/2-top)/target;
+  const duration=clamp(250+Math.abs(Math.log2(target/fromZoom))*28,250,430);
+  function step(now){
+   if(!svg.isConnected){frame=0;return}
+   const t=clamp((now-start)/duration,0,1),ease=t*t*(3-2*t);
+   const scale=fromZoom*(target/fromZoom)**ease;
+   setCamera(scale,width/2-(centerX+(targetX-centerX)*ease)*scale,height/2-(centerY+(targetY-centerY)*ease)*scale);
+   if(t<1)frame=requestAnimationFrame(step);
+   else{frame=0;setCamera(target,left,top);done?.()}
+  }
+  frame=requestAnimationFrame(step);
+ }
+ function zoomAt(next){
+  animateCamera(next,(width/2-x)/zoom,(height/2-y)/zoom,width/2,height/2);
+ }
+ function clearSelection(){
+  selected=null;
+  details.replaceChildren();
+  markers.querySelectorAll('[aria-pressed="true"]').forEach(pin=>pin.setAttribute('aria-pressed','false'));
  }
  function activate(index,keyboard){
   const group=groups[index];
   if(!group)return;
   const coordinates=group.indices.map(i=>points[i]);
   const [px,py]=coordinates[0];
-  if(zoom<maxZoom&&coordinates.some(([a,b])=>a!==px||b!==py)){
-   const average=coordinates.reduce(([a,b],[c,d])=>[a+c/coordinates.length,b+d/coordinates.length],[0,0]);
-   camera(zoom*2,...average,width/2,height/2);
-   if(keyboard){
-    const next=groups.findIndex(candidate=>candidate.indices.includes(group.indices[0]));
-    markers.querySelector(`[data-map-group="${next}"]`)?.focus();
+  const farthest=Math.max(...coordinates.map(([a,b])=>Math.hypot(a-px,b-py)));
+  const separation=farthest?44*width/(svg.clientWidth||width)/farthest:Infinity;
+  const canSplit=group.indices.length>1&&separation<=maxZoom&&zoom<maxZoom;
+  const centerX=(Math.min(...coordinates.map(point=>point[0]))+Math.max(...coordinates.map(point=>point[0])))/2;
+  const centerY=(Math.min(...coordinates.map(point=>point[1]))+Math.max(...coordinates.map(point=>point[1])))/2;
+  clearSelection();
+  animateCamera(canSplit?Math.max(separation*1.005,zoom*1.005):maxZoom,centerX,centerY,width/2,height/2,()=>{
+   if(!canSplit){showSelection(group,keyboard);return}
+   const remaining=groups.findIndex(candidate=>candidate.indices.includes(group.indices[0]));
+   if(remaining>=0&&group.indices.every(i=>groups[remaining].indices.includes(i))){
+    if(zoom<maxZoom)animateCamera(maxZoom,centerX,centerY,width/2,height/2,()=>showSelection(group,keyboard));
+    else showSelection(group,keyboard);
+   }else if(keyboard){
+    markers.querySelector(`[data-map-group="${remaining}"]`)?.focus();
    }
-   return;
-  }
+  });
+ }
+ function showSelection(group,keyboard){
   selected=group.indices[0];
-  markers.querySelectorAll('[data-map-group]').forEach(pin=>pin.setAttribute('aria-pressed',String(Number(pin.dataset.mapGroup)===index)));
+  markers.querySelectorAll('[data-map-group]').forEach(pin=>pin.setAttribute('aria-pressed',String(groups[Number(pin.dataset.mapGroup)].indices.includes(selected))));
   const location=rows[selected].location;
   const sameCity=group.indices.every(i=>rows[i].location.city===location.city&&rows[i].location.country===location.country);
   const title=sameCity?location.city+' · '+shopCountryNames.of(location.country):'Échoppes proches';
@@ -935,7 +1004,8 @@ function bindShopMapInteraction(content,points,rows){
  }
  zoomIn.onclick=()=>zoomAt(zoom*2);
  zoomOut.onclick=()=>zoomAt(zoom/2);
- reset.onclick=()=>{selected=null;details.replaceChildren();camera(1,0,0,0,0)};
+ const recenter=()=>{clearSelection();animateCamera(1,width/2,height/2,width/2,height/2)};
+ reset.onclick=recenter;
  const pointers=new Map();
  let dragged=false;
  function position(event){
@@ -948,7 +1018,7 @@ function bindShopMapInteraction(content,points,rows){
  }
  svg.onpointerdown=event=>{
   if(event.button!==0||pointers.size===2)return;
-  if(!pointers.size)dragged=false;
+  if(!pointers.size){dragged=false;stopMotion()}
   pointers.set(event.pointerId,position(event));
   if(pointers.size===2)dragged=true;
  };
@@ -961,14 +1031,17 @@ function bindShopMapInteraction(content,points,rows){
   if(!svg.hasPointerCapture(event.pointerId))svg.setPointerCapture(event.pointerId);
   pointers.set(event.pointerId,next);
   const [afterX,afterY,afterDistance]=metrics();
-  camera(zoom*afterDistance/beforeDistance,(beforeX-x)/zoom,(beforeY-y)/zoom,afterX,afterY);
+  const scale=clamp(zoom*afterDistance/beforeDistance,1,maxZoom);
+  setCamera(scale,afterX-(beforeX-x)/zoom*scale,afterY-(beforeY-y)/zoom*scale);
  };
  const release=event=>pointers.delete(event.pointerId);
  svg.onpointerup=svg.onpointercancel=svg.onlostpointercapture=release;
  svg.onpointerleave=event=>{if(!svg.hasPointerCapture(event.pointerId))release(event)};
  svg.onclick=event=>{
   const pin=event.target.closest('[data-map-group]');
-  if(pin&&!dragged)activate(Number(pin.dataset.mapGroup),false);
+  if(dragged)return;
+  if(pin)activate(Number(pin.dataset.mapGroup),false);
+  else recenter();
  };
  svg.onkeydown=event=>{
   const pin=event.target.closest('[data-map-group]');
