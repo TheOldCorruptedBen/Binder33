@@ -522,10 +522,36 @@ article small.illustrator-uncredited{color:#999;font-style:italic}
  .binder33-day-date .binder33-day-slash{animation:none;translate:.65em 0;scale:1.18}
  .binder33-day-date .binder33-day-merged,.binder33-day-message{animation:none}
 }
+
+body>nav [data-page="player"]{position:relative}
+body>nav [data-page="player"]>svg.quest-feedback-success{animation:quest-player-pulse 480ms ease-out}
+body>nav [data-page="player"]>svg.quest-feedback-error{animation:quest-player-shake 420ms ease-out}
+.quest-feedback-point{position:absolute;pointer-events:none;bottom:calc(100% - 10px);left:50%;color:var(--rpg,#48e2d1);font-size:14px;font-weight:900;animation:quest-player-point 720ms ease-out both}
+@keyframes quest-player-pulse{
+  0%,100%{transform:scale(1);filter:none}
+  38%{transform:scale(1.16);color:var(--rpg,#48e2d1);filter:drop-shadow(0 0 5px var(--rpg,#48e2d1))}
+}
+@keyframes quest-player-shake{
+  0%,100%{transform:translateX(0);filter:none}
+  18%,50%{transform:translateX(-3px);color:#ff5252;filter:drop-shadow(0 0 5px #ff5252)}
+  34%,66%{transform:translateX(3px);color:#ff5252;filter:drop-shadow(0 0 5px #ff5252)}
+}
+@keyframes quest-player-point{
+  from{transform:translate(-50%,4px);opacity:1}
+  to{transform:translate(-50%,-16px);opacity:0}
+}
+@media(prefers-reduced-motion:reduce){
+  body>nav [data-page="player"]>svg.quest-feedback-success{animation-name:quest-player-success-glow}
+  body>nav [data-page="player"]>svg.quest-feedback-error{animation-name:quest-player-error-glow}
+  .quest-feedback-point{transform:translateX(-50%);animation-name:quest-player-point-fade}
+}
+@keyframes quest-player-success-glow{40%{color:var(--rpg,#48e2d1);filter:drop-shadow(0 0 5px var(--rpg,#48e2d1))}}
+@keyframes quest-player-error-glow{40%{color:#ff5252;filter:drop-shadow(0 0 5px #ff5252)}}
+@keyframes quest-player-point-fade{from{opacity:1}to{opacity:0}}
 </style></head><body><main><header>BINDER<em>33/</em> <span class="app-version"></span><div id="collector-title" hidden></div></header><section id="binder-storage-notice" hidden><p role="status">Le Binder a été modifié dans un autre onglet.</p><button type="button" id="binder-storage-refresh">Charger la dernière sauvegarde</button></section><div id="view"></div></main><nav><button data-page="collection"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M8 9h8M8 13h8"/></svg><span>Collection</span></button><button data-page="stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10h4v10M10 20V4h4v16M16 20v-7h4v7"/></svg><span>Stats</span></button><button data-page="achievements"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h8v7a4 4 0 0 1-8 0zM8 5H4v3a4 4 0 0 0 4 4M16 5h4v3a4 4 0 0 1-4 4M12 14v6M8 21h8"/></svg><span>Exploits</span></button><button data-page="journal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6C9 3 5 3 2 5v15c4-2 7-1 10 1 3-2 6-3 10-1V5c-3-2-7-2-10 1v15"/></svg><span>Journal</span></button><button data-page="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/><circle cx="12" cy="12" r="7"/></svg><span>Réglages</span></button></nav><dialog id="editor"></dialog><dialog id="trio-review" class="trio-review" aria-labelledby="trio-review-title"></dialog><dialog id="companion-erasure" aria-labelledby="erasure-title"></dialog><dialog id="deleteConfirm" aria-labelledby="deleteTitle"></dialog><dialog id="memory-dialog" class="memory-dialog" aria-label="Le Souvenir oublié"></dialog><script>
 // Single public version after the System awakening.
-const binderRelease = '2.9.26';
-const binderDevelopmentCount = 303;
+const binderRelease = '2.9.27';
+const binderDevelopmentCount = 304;
 function binderVersion() { return binderRelease; }
 const fields={ref:'Référence',name:'Nom',rarity:'Rareté',type:'Type',tcg:'TCG',publisher:'Éditeur',illustrator:'Illustrateur',set:'Set',lang:'Langue',notes:'Notes'}, keys=['tcg','set','rarity','type','lang','publisher','illustrator'];const optionalCardLists=new Set(['publisher','illustrator']);let state,page='collection',query='',sort='binder',filters={},currentPage=1,pageSize=33;const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])), norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim(), ordered=a=>[...new Set(a)].sort((a,b)=>a.localeCompare(b,'fr',{numeric:true,sensitivity:'base'}));const binderStorageKey='binder33-v1';
 let savedBinderState;
@@ -3024,7 +3050,7 @@ function rpgPlaceFragment(){
  const b=document.createElement('button');b.type='button';b.className='b33-fragment';
  b.setAttribute('aria-label','Récupérer le fragment du Système');
  b.innerHTML='<svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H3v6a2.5 2.5 0 1 1 0 5v7h6a2.5 2.5 0 1 1 5 0h7v-7a2.5 2.5 0 1 1 0-5V3h-7a2.5 2.5 0 1 1-5 0Z"/></svg>';
- b.onclick=e=>{e.preventDefault();e.stopPropagation();const live=state.rpg.quests.daily;if(live!==q||live.done||live.visited?.includes(target))return;live.visited??=[];live.visited.push(target);save();b.remove();if(targets.every(t=>live.visited.includes(t))){const xp=rpgDailyReward(live);if(xp){rpgWeeklySync();rpgMonthlySync(null);rpgNotice('Fragments retrouvés','+'+xp+' XP')}}render()};
+ b.onclick=e=>{e.preventDefault();e.stopPropagation();const live=state.rpg.quests.daily;if(live!==q||live.done||live.visited?.includes(target))return;live.visited??=[];live.visited.push(target);save();b.remove();if(targets.every(t=>live.visited.includes(t))){const xp=rpgDailyReward(live);if(xp){rpgWeeklySync();rpgMonthlySync(null);rpgNotice('Fragments retrouvés','+'+xp+' XP')}}render();questPlayerFeedback(true)};
  host.append(b);
  // Closed ancestors advertise the fragment without exposing its exact location.
  const syncHints=()=>{root.querySelectorAll('.b33-fragment-hint').forEach(h=>h.remove());if(!b.isConnected)return;let ancestor=host.closest('details');while(ancestor){if(!ancestor.open){const summary=[...ancestor.children].find(el=>el.tagName==='SUMMARY');if(summary){const hint=document.createElement('span');hint.className='b33-fragment-hint';hint.setAttribute('aria-label','Fragment présent dans cette section');hint.title='Fragment présent dans cette section';hint.innerHTML=b.innerHTML;summary.append(hint)}}ancestor=ancestor.parentElement?.closest('details')}};
@@ -4059,11 +4085,28 @@ function questSearchCard(card,request) {
   };
   dialog.showModal();
 }
+function questPlayerFeedback(success) {
+  const button=document.querySelector('body>nav [data-page="player"]');
+  const icon=button?.querySelector('svg');
+  if(!icon) return;
+  icon.classList.remove('quest-feedback-success','quest-feedback-error');
+  // Restart the icon animation even when fragments are collected in quick succession.
+  void icon.getBoundingClientRect();
+  icon.classList.add(success?'quest-feedback-success':'quest-feedback-error');
+  if(!success) return;
+  const point=document.createElement('span');
+  point.className='quest-feedback-point';
+  point.textContent='+1';
+  point.setAttribute('aria-hidden','true');
+  point.addEventListener('animationend',()=>point.remove(),{once:true});
+  button.append(point);
+}
 function questTryCard(card) {
   const request=questSearchRequest();
   if(!request||page!=='collection') return;
   const {task}=questAction();
-  if(!task.selectedIds.includes(String(card.id)) && questMatches(request,card)) {
+  const success=!task.selectedIds.includes(String(card.id)) && questMatches(request,card);
+  if(success) {
     task.selectedIds.push(String(card.id));
     task.progress++;
     if(task.kind==='search' && task.progress<task.target) task.requests.push(questCardRequest(task.selectedIds));
@@ -4074,6 +4117,7 @@ function questTryCard(card) {
   }
   save();
   render();
+  questPlayerFeedback(success);
 }
 function questRenderAction() {
   const action=questAction();
@@ -4121,6 +4165,7 @@ function questRenderAction() {
       }
       save();
       render();
+      questPlayerFeedback(true);
     };
     host.append(button);
     let ancestor=host.closest('details');
