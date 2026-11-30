@@ -275,14 +275,16 @@ function artifactUse(id,button) {
 
 function artifactPanel() {
   const now=new Date(), inventory=artifactInventory();
-  const visible=Object.keys(artifactDefinitions).filter(id=>inventory[id]&&(id!=='dormant'||!inventory.ornament));
+  const discovered=Object.keys(artifactDefinitions).filter(id=>inventory[id]);
+  const visible=discovered.filter(id=>id!=='dormant'||!inventory.ornament);
   const available=visible.filter(id=>artifactAvailable(id,now)&&(
     (id!=='seal'||!dailyArtifactTruce(now))&&
     (id!=='mirror'||artifactMirrorCard())&&
     (id!=='token'||artifactExploration())
   ));
   const count=available.length;
-  const summary=count===1?'1 artefact disponible':count+' artefacts disponibles';
+  const label=(n,word)=>`${n} artefact${n>1?'s':''} ${word}${n>1?'s':''}`;
+  const summary=label(count,'disponible')+' • '+label(discovered.length,'découvert');
   const cards=visible.map(id=>{
       const definition=artifactDefinitions[id], entry=inventory[id];
       const ready=available.includes(id), recharging=definition.type==='recharge';
