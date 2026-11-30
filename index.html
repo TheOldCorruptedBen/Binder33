@@ -560,7 +560,8 @@ body>nav [data-page="player"]>svg.quest-feedback-error{animation:quest-player-sh
 .shop-map-pin-center{fill:#211714;pointer-events:none}
 .shop-map-capsule{fill:#24201f;stroke:#c78a60;stroke-width:1.4}
 .shop-map-svg [aria-pressed="true"] .shop-map-symbol,.shop-map-svg [data-map-group]:focus-visible .shop-map-symbol{filter:drop-shadow(0 0 5px #ce9269)}
-.shop-map-outlines path,.shop-map-admin path{vector-effect:non-scaling-stroke}
+.shop-map-outlines path,.shop-map-neighbors path,.shop-map-admin path{vector-effect:non-scaling-stroke}
+.shop-map-neighbors{fill:none;stroke-width:1.15;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
 .shop-map-admin{fill:none;stroke-linejoin:round;pointer-events:none}
 .shop-map-admin-regions{stroke:#984746;stroke-width:1.2}
 .shop-map-admin-departments{stroke:#763837;stroke-width:1}
@@ -574,8 +575,8 @@ body>nav [data-page="player"]>svg.quest-feedback-error{animation:quest-player-sh
 #shop-location button{margin-top:8px}
 </style></head><body><main><header>BINDER<em>33/</em> <span class="app-version"></span><div id="collector-title" hidden></div></header><section id="binder-storage-notice" hidden><p role="status">Le Binder a été modifié dans un autre onglet.</p><button type="button" id="binder-storage-refresh">Charger la dernière sauvegarde</button></section><div id="view"></div></main><nav><button data-page="collection"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M8 9h8M8 13h8"/></svg><span>Collection</span></button><button data-page="stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10h4v10M10 20V4h4v16M16 20v-7h4v7"/></svg><span>Stats</span></button><button data-page="achievements"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h8v7a4 4 0 0 1-8 0zM8 5H4v3a4 4 0 0 0 4 4M16 5h4v3a4 4 0 0 1-4 4M12 14v6M8 21h8"/></svg><span>Exploits</span></button><button data-page="journal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6C9 3 5 3 2 5v15c4-2 7-1 10 1 3-2 6-3 10-1V5c-3-2-7-2-10 1v15"/></svg><span>Journal</span></button><button data-page="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/><circle cx="12" cy="12" r="7"/></svg><span>Réglages</span></button></nav><dialog id="editor"></dialog><dialog id="trio-review" class="trio-review" aria-labelledby="trio-review-title"></dialog><dialog id="companion-erasure" aria-labelledby="erasure-title"></dialog><dialog id="deleteConfirm" aria-labelledby="deleteTitle"></dialog><dialog id="memory-dialog" class="memory-dialog" aria-label="Le Souvenir oublié"></dialog><script>
 // Single public version after the System awakening.
-const binderRelease = '2.9.32';
-const binderDevelopmentCount = 309;
+const binderRelease = '2.9.33';
+const binderDevelopmentCount = 310;
 function binderVersion() { return binderRelease; }
 const fields={ref:'Référence',name:'Nom',rarity:'Rareté',type:'Type',tcg:'TCG',publisher:'Éditeur',illustrator:'Illustrateur',set:'Set',lang:'Langue',notes:'Notes'}, keys=['tcg','set','rarity','type','lang','publisher','illustrator'];const optionalCardLists=new Set(['publisher','illustrator']);let state,page='collection',query='',sort='binder',filters={},currentPage=1,pageSize=33;const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])), norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim(), ordered=a=>[...new Set(a)].sort((a,b)=>a.localeCompare(b,'fr',{numeric:true,sensitivity:'base'}));const binderStorageKey='binder33-v1';
 let savedBinderState;
@@ -880,7 +881,7 @@ async function renderShopMap(){
   const map=shown.length?shopMapGeometry(countries,shown,boundaries,france):null;
   content.innerHTML=`${regions.length>1?'<div class="shop-map-regions" role="group" aria-label="Région">'+regionButtons+'</div>':''}
    ${map?`<div class="shop-map-controls"><button type="button" id="shop-map-minus" aria-label="Dézoomer">−</button><button type="button" id="shop-map-plus" aria-label="Zoomer">+</button><button type="button" id="shop-map-reset">Recentrer</button></div>
-   <svg class="shop-map-svg" viewBox="0 0 600 420" role="group" aria-label="Échoppes en ${esc(shopMapRegions[shopMapRegion]||shopMapRegion)}"><g class="shop-map-geography" aria-hidden="true"><g class="shop-map-admin shop-map-admin-communes" display="none"></g><g class="shop-map-admin shop-map-admin-regions" display="none">${map.regions}</g><g class="shop-map-admin shop-map-admin-departments" display="none">${map.departments}</g><g class="shop-map-outlines">${map.paths}</g></g><g class="shop-map-markers"></g></svg>`:''}<div id="shop-map-details" aria-live="polite"></div>
+   <svg class="shop-map-svg" viewBox="0 0 600 420" role="group" aria-label="Échoppes en ${esc(shopMapRegions[shopMapRegion]||shopMapRegion)}"><g class="shop-map-geography" aria-hidden="true"><g class="shop-map-neighbors">${map.neighbors}</g><g class="shop-map-admin shop-map-admin-communes" display="none"></g><g class="shop-map-admin shop-map-admin-regions" display="none">${map.regions}</g><g class="shop-map-admin shop-map-admin-departments" display="none">${map.departments}</g><g class="shop-map-outlines">${map.paths}</g></g><g class="shop-map-markers"></g></svg>`:''}<div id="shop-map-details" aria-live="polite"></div>
    <p class="muted">${missing?missing+' '+(missing===1?'échoppe reste à localiser':'échoppes restent à localiser')+'. ':''}<small>Contours Natural Earth · Villes GeoNames${boundaries?' · Limites françaises IGN ADMIN EXPRESS COG 2018 (Licence Ouverte)':''}</small></p>`;
   content.querySelectorAll('[data-map-region]').forEach(button=>button.onclick=async()=>{
    shopMapRegion=button.dataset.mapRegion;
@@ -894,8 +895,51 @@ async function renderShopMap(){
   content.querySelector('button').onclick=renderShopMap;
  }
 }
+// Natural Earth map units share vertices along land borders. Follow the
+// adjoining coastline or boundary only where it branches away from explored land.
+function shopMapNeighborPaths(countries,explored,shapes,place){
+ const exploredVertices=new Set(shapes.flat().map(String));
+ const branches=new Set();
+ const paths=[];
+ for(const [code,[,rings]] of Object.entries(countries)){
+  if(explored.has(code))continue;
+  for(const ring of rings){
+   const points=ring.slice(0,-1);
+   const touches=points.map(point=>exploredVertices.has(String(point)));
+   if(!touches.some(Boolean))continue;
+   for(let index=0;index<points.length;index++){
+    if(!touches[index])continue;
+    for(const direction of [-1,1]){
+     const next=(index+direction+points.length)%points.length;
+     if(touches[next])continue;
+     const key=points[index]+'>'+points[next];
+     if(branches.has(key))continue;
+     const start=place(points[index]).map(Number);
+     const projected=[start];
+     let remaining=32;
+     for(let i=next;!touches[i]&&remaining>0;i=(i+direction+points.length)%points.length){
+      const target=place(points[i],points[index]).map(Number);
+      const [x,y]=projected.at(-1),dx=target[0]-x,dy=target[1]-y;
+      const length=Math.hypot(dx,dy);
+      if(!length)continue;
+      const ratio=Math.min(1,remaining/length);
+      projected.push([x+dx*ratio,y+dy*ratio]);
+      remaining-=length;
+     }
+     const end=projected.at(-1);
+     if(remaining>0||Math.hypot(end[0]-start[0],end[1]-start[1])<4)continue;
+     branches.add(key);
+     const id='shop-map-neighbor-'+paths.length;
+     paths.push(`<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${start[0]}" y1="${start[1]}" x2="${end[0]}" y2="${end[1]}"><stop stop-color="#aa5957" stop-opacity=".7"/><stop offset="1" stop-color="#aa5957" stop-opacity="0"/></linearGradient><path data-neighbor="${esc(code)}" stroke="url(#${id})" d="M${projected.map(point=>point.map(n=>n.toFixed(2)).join(' ')).join(' L')}"/>`);
+    }
+   }
+  }
+ }
+ return paths.join('');
+}
 function shopMapGeometry(countries,rows,boundaries,france){
- const shapes=[...new Set(rows.map(row=>row.location.country))].flatMap(code=>countries[code][1]);
+ const explored=new Set(rows.map(row=>row.location.country));
+ const shapes=[...explored].flatMap(code=>countries[code][1]);
  // Use one longitude window for all shapes and pins in the region, including across the date line.
  const longitudes=[...shapes.flatMap(ring=>ring.map(point=>point[0])),...rows.map(row=>row.location.lon)].sort((a,b)=>a-b);
  let cut=longitudes[0], largestGap=cut+360-longitudes.at(-1);
@@ -925,7 +969,8 @@ function shopMapGeometry(countries,rows,boundaries,france){
   const [right,bottom]=placeFrance([(col+1)*3,row*3]).map(Number);
   return {id:col+'_'+row,left,top,right,bottom};
  }):[];
- return {paths,regions:lines('regions'),departments:lines('departments'),communeTiles,placeFrance,spanKm:600/(scale*factor)*111*Math.cos(47*Math.PI/180),points:rows.map(({location})=>place([location.lon,location.lat]).map(Number))};
+ const neighbors=shopMapNeighborPaths(countries,explored,shapes,(point,anchor)=>place(point,anchor?project(anchor)[0]:undefined));
+ return {paths,neighbors,regions:lines('regions'),departments:lines('departments'),communeTiles,placeFrance,spanKm:600/(scale*factor)*111*Math.cos(47*Math.PI/180),points:rows.map(({location})=>place([location.lon,location.lat]).map(Number))};
 }
 function bindShopMapInteraction(content,{points,spanKm,communeTiles,placeFrance},rows){
  const svg=content.querySelector('.shop-map-svg');
@@ -945,7 +990,7 @@ function bindShopMapInteraction(content,{points,spanKm,communeTiles,placeFrance}
  function draw(){
   geography.setAttribute('transform',`translate(${x} ${y}) scale(${zoom})`);
   const visibleKm=spanKm/zoom;
-  regions.setAttribute('display',zoom>1&&visibleKm<=900&&visibleKm>260?'inline':'none');
+  regions.setAttribute('display',visibleKm>260||zoom===1?'inline':'none');
   departments.setAttribute('display',zoom>1&&visibleKm<=260?'inline':'none');
   drawCommunes(zoom>1&&visibleKm<=60,zoom,x,y,width,height);
   const units=width/(svg.clientWidth||width);
