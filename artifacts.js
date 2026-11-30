@@ -27,6 +27,22 @@ const artifactDefinitions = {
   archive: {name:'La Clef des archives', type:'recharge', recharge:artifactWeek*2, description:'Accorde 35 XP lorsque les archives ont rechargé la clef.', icon:'M14 4a5 5 0 1 1-4 8l-6 6v3h3v-3h3v-2l3-3'}
 };
 
+const artifactQuotes = {
+  pass:'Les archives se souviennent d’une réponse que personne n’a prononcée.',
+  hourglass:'Quelques grains refusaient encore de tomber.',
+  compass:'L’aiguille tremble quand la bonne piste semble s’éloigner.',
+  seal:'En ce jour, le Système ne comptera pas vos pas.',
+  mirror:'Le reflet gardait la carte alors que la main était déjà vide.',
+  token:'Le dernier marchand l’a laissé sur le comptoir avant l’aube.',
+  ornament:'La lumière a traversé le sceau sans le briser.',
+  trace:'Certaines pages se souviennent encore des mains qui les ont tournées.',
+  knot:'On l’a noué à un carrefour dont les chemins ont depuis disparu.',
+  archive:'La serrure se souvient du jour où elle s’est fermée.'
+};
+const artifactObtainedFormat = new Intl.DateTimeFormat('fr-FR', {
+  timeZone:'Europe/Paris', year:'numeric', month:'long', day:'numeric'
+});
+
 const adventTitle = 'Veilleur de l’Avent';
 const adventOrder = [17,3,14,22,6,1,11,19,8,24,4,16,21,10,2,13,7,23,12,5,20,15,9,18];
 const adventDoors = [
@@ -75,7 +91,7 @@ function adventProgress() {
 
 function awardArtifact(id) {
   const inventory=artifactInventory();
-  const entry=inventory[id]??={quantity:0};
+  const entry=inventory[id]??={quantity:0,obtainedAt:new Date().toISOString()};
   if(artifactDefinitions[id].type==='stock') entry.quantity++;
 }
 
@@ -214,7 +230,10 @@ function artifactPanel() {
         definition.type==='month'&&!artifactAvailable(id,now)?'Disponible le mois prochain':'';
       return `<div class="artifact-card">
         <div class="artifact-card-heading">${artifactSvg(id)}<strong>${definition.name}</strong>${status?`<small>${status}</small>`:''}</div>
-        <p>${definition.description}</p>
+        ${id==='dormant'?'':'<p>'+definition.description+'</p>'}
+        <p class="artifact-quote">« ${esc(artifactQuotes[id]||definition.description.replace(/^« | »$/g,''))} »</p>
+        <small class="artifact-obtained">${Number.isFinite(Date.parse(entry.obtainedAt))
+          ?'Obtenu le '+artifactObtainedFormat.format(new Date(entry.obtainedAt)):'Date d’obtention inconnue'}</small>
         ${id==='ornament'?artifactButton(id,state.rpg.artifactOrnament?'Retirer':'Équiper'):canUse?artifactButton(id,'Utiliser'):''}
         ${recharging?`<small>${ready?'Prêt':'En recharge'}</small><progress class="artifact-recharge" value="${progress}" max="1" data-used-at="${entry.usedAt||0}" data-duration="${definition.recharge}" aria-label="Recharge de ${definition.name}"></progress>`:''}
       </div>`;
@@ -377,7 +396,7 @@ function artifactRefreshPlayer() {
 let artifactPlayerDay;
 
 function adventReleaseJournal() {
-  for(const kind of ['advent-release','artifact-layout']) {
+  for(const kind of ['advent-release','artifact-layout','artifact-inscriptions']) {
     if(state.journal.entries.some(entry=>entry.kind===kind)) continue;
     journalAdd(kind);
   }

@@ -32,3 +32,5 @@
 [data-stat-fold="artifacts"] > summary small {color:#a6d9d5}
 .artifact-card-heading {flex-wrap:wrap}
 .artifact-card-heading strong {flex:1;min-width:0;overflow-wrap:anywhere}
+.artifact-card .artifact-quote {color:#b1ded9;font-style:italic;line-height:1.45}
+.artifact-obtained {display:block;margin:6px 0 10px}
