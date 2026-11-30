@@ -46,7 +46,7 @@
 .artifact-unavailable {border-color:#405054;background:#151c1e}
 .artifact-unavailable > :not(.artifact-card-layout),
 .artifact-unavailable .artifact-card-info {filter:grayscale(1);opacity:.72}
-.artifact-unavailable .artifact-engraving {filter:saturate(.72);opacity:.92}
+.artifact-unavailable .artifact-engraving {filter:grayscale(.9);opacity:.52}
 .artifact-card-icon {position:relative}
 .artifact-break > svg:first-child {animation:artifact-break .38s both}
 .artifact-break.artifact-icon {animation:artifact-break .38s both}
