@@ -20,3 +20,15 @@
 .advent-content h3 {margin-top:0}
 .advent-hint {border-left:2px solid #58dcd3;padding-left:9px;color:#b1ded9}
 .advent-answer .artifact-button,.binder-quiz-scores ~ .artifact-button {margin-top:12px}
+[data-stat-fold="artifacts"] {
+  border:1px solid #367b80;
+  background:#14262d;
+  border-radius:14px;
+  padding:17px;
+  margin:14px 0;
+}
+[data-stat-fold="artifacts"] > summary {cursor:pointer}
+[data-stat-fold="artifacts"] > summary::after {color:#58dcd3}
+[data-stat-fold="artifacts"] > summary small {color:#a6d9d5}
+.artifact-card-heading {flex-wrap:wrap}
+.artifact-card-heading strong {flex:1;min-width:0;overflow-wrap:anywhere}

@@ -197,26 +197,30 @@ function artifactUse(id) {
 function artifactPanel() {
   const now=new Date(), inventory=artifactInventory();
   const visible=Object.keys(artifactDefinitions).filter(id=>inventory[id]&&(id!=='dormant'||!inventory.ornament));
-  return `<section class="rpg-panel" aria-labelledby="artifact-heading"><h3 id="artifact-heading">Artefacts</h3>
-    ${!visible.length?'<p class="muted">Aucun artefact découvert.</p>':''}
-    <div class="artifact-grid">${visible.map(id=>{
+  const available=visible.filter(id=>artifactAvailable(id,now)&&(
+    (id!=='seal'||!dailyArtifactTruce(now))&&
+    (id!=='mirror'||artifactMirrorCard())&&
+    (id!=='token'||artifactExploration())
+  ));
+  const count=available.length;
+  const summary=count===1?'1 artefact disponible':count+' artefacts disponibles';
+  const cards=visible.map(id=>{
       const definition=artifactDefinitions[id], entry=inventory[id];
-      const available=artifactAvailable(id,now), recharging=definition.type==='recharge';
+      const ready=available.includes(id), recharging=definition.type==='recharge';
       const progress=!entry.usedAt?1:Math.min(1,Math.max(0,(+now-entry.usedAt)/definition.recharge));
-      const canUse=available&&(
-        ['trace','knot','archive'].includes(id)||id==='seal'&&!dailyArtifactTruce(now)
-        ||id==='mirror'&&artifactMirrorCard()||id==='token'&&artifactExploration()
-      );
+      const canUse=ready&&['trace','knot','archive','seal','mirror','token'].includes(id);
       const status=definition.type==='stock'?'× '+entry.quantity:
-        definition.type==='date'?(available?'Journée du 33/':'Prochaine Journée du 33/') :
-        definition.type==='month'&&!available?'Disponible le mois prochain':'';
-      return `<article class="artifact-card">
+        definition.type==='date'?(artifactAvailable(id,now)?'Journée du 33/':'Prochaine Journée du 33/') :
+        definition.type==='month'&&!artifactAvailable(id,now)?'Disponible le mois prochain':'';
+      return `<div class="artifact-card">
         <div class="artifact-card-heading">${artifactSvg(id)}<strong>${definition.name}</strong>${status?`<small>${status}</small>`:''}</div>
         <p>${definition.description}</p>
         ${id==='ornament'?artifactButton(id,state.rpg.artifactOrnament?'Retirer':'Équiper'):canUse?artifactButton(id,'Utiliser'):''}
-        ${recharging?`<small>${available?'Prêt':'En recharge'}</small><progress class="artifact-recharge" value="${progress}" max="1" data-used-at="${entry.usedAt||0}" data-duration="${definition.recharge}" aria-label="Recharge de ${definition.name}"></progress>`:''}
-      </article>`;
-    }).join('')}</div></section>`;
+        ${recharging?`<small>${ready?'Prêt':'En recharge'}</small><progress class="artifact-recharge" value="${progress}" max="1" data-used-at="${entry.usedAt||0}" data-duration="${definition.recharge}" aria-label="Recharge de ${definition.name}"></progress>`:''}
+      </div>`;
+  }).join('');
+  const body=cards?'<div class="artifact-grid">'+cards+'</div>':'<p class="muted">Aucun artefact découvert.</p>';
+  return statFold('artifacts','Artefacts',summary,body);
 }
 
 function adventDoorAvailable(day, today=artifactDay()) {
@@ -361,7 +365,7 @@ function openAdventCalendar() {
 
 function artifactRefreshPlayer() {
   if(page!=='player'||document.hidden||document.querySelector('dialog[open]')) return;
-  if($('#artifact-heading')&&(artifactPlayerDay!==artifactDay()||
+  if($('[data-stat-fold=artifacts]')&&(artifactPlayerDay!==artifactDay()||
     [...document.querySelectorAll('.artifact-recharge')].some(bar=>{
       const progress=Math.min(1,Math.max(0,(Date.now()-Number(bar.dataset.usedAt))/Number(bar.dataset.duration)));
       if(bar.value<1&&progress===1) return true;
@@ -373,9 +377,10 @@ function artifactRefreshPlayer() {
 let artifactPlayerDay;
 
 function adventReleaseJournal() {
-  if(state.journal.entries.some(entry=>entry.kind==='advent-release')) return;
-  journalAdd('advent-release');
-  save();
+  for(const kind of ['advent-release','artifact-layout']) {
+    if(state.journal.entries.some(entry=>entry.kind===kind)) continue;
+    journalAdd(kind);
+  }
 }
 
 function registerArtifactAchievements(definitions, checks) {
