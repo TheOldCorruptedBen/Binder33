@@ -1,0 +1,22 @@
+.artifact-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px}
+.artifact-card {background:#0b171b;border:1px solid #285052;border-radius:12px;padding:12px;min-width:0}
+.artifact-card p {margin:8px 0;color:#c0dedc}
+.artifact-card-heading,.advent-header,.artifact-button {display:flex;align-items:center;gap:8px}
+.artifact-card-heading small,.advent-header button {margin-left:auto}
+.artifact-icon {width:23px;height:23px;color:#58dcd3;flex:none;vertical-align:middle}
+.rpg-hero .artifact-icon {width:29px;height:29px;filter:drop-shadow(0 0 7px #58dcd3)}
+.artifact-button {border:1px solid #367571;background:#102527;color:#a6f1e9;text-align:left;min-height:44px}
+.artifact-button:focus-visible,.advent-grid button:focus-visible {outline:2px solid #a6f1e9;outline-offset:2px}
+.artifact-recharge {display:block;width:100%;height:6px;margin-top:8px;accent-color:#58dcd3}
+.advent-entry button {width:100%;justify-content:center}
+.advent-dialog {width:min(540px,calc(100% - 24px))}
+.advent-header h2 {margin:0}
+.advent-grid {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:16px 0}
+.advent-grid button {min-height:44px;padding:4px;background:#102529;color:#b1f5ee;border:1px solid #367571;font-weight:700}
+.advent-grid button:disabled {background:#0d171a;color:#789393;border-color:#263e41;opacity:1}
+.advent-grid .advent-opened {background:#1b3d3f;border-color:#58a39e}
+.advent-grid [aria-pressed=true] {outline:2px solid #58dcd3;outline-offset:1px}
+.advent-content {border-top:1px solid #367571;padding-top:12px}
+.advent-content h3 {margin-top:0}
+.advent-hint {border-left:2px solid #58dcd3;padding-left:9px;color:#b1ded9}
+.advent-answer .artifact-button,.binder-quiz-scores ~ .artifact-button {margin-top:12px}

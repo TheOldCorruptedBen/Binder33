@@ -1,0 +1,395 @@
+const artifactHalfHour = 30 * 60 * 1000;
+const artifactWeek = 7 * 24 * 60 * 60 * 1000;
+const artifactCalendarStart = '2026-12-01';
+const artifactDateFormat = new Intl.DateTimeFormat('fr-CA', {
+  timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit'
+});
+const artifactClockFormat = new Intl.DateTimeFormat('fr-FR', {
+  timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+});
+
+function artifactDay(date = new Date()) {
+  const parts = Object.fromEntries(artifactDateFormat.formatToParts(date).map(({type,value})=>[type,value]));
+  return parts.year+'-'+parts.month+'-'+parts.day;
+}
+
+const artifactDefinitions = {
+  pass: {name:'Le Passe-droit', type:'stock', description:'Valide la question en cours du quiz et passe à la suivante.', icon:'M4 6h16v12H4v-3a3 3 0 0 0 0-6V6zm7 6 2 2 4-4'},
+  hourglass: {name:'Le Sablier fêlé', type:'stock', description:'Repousse l’échéance de la journalière active de 30 minutes.', icon:'M5 3h14M5 21h14M7 3v4l10 10v4M17 3v4l-3 3m-4 4-3 3v4m2-2 3-3 3 3'},
+  compass: {name:'La Boussole voilée', type:'stock', description:'Révèle un indice supplémentaire pour l’énigme active de l’Avent.', icon:'M12 2v3m0 14v3M2 12h3m14 0h3m-6-4-2 6-6 2 2-6z', circle:true},
+  seal: {name:'Le Sceau de constance', type:'stock', description:'Les prochaines journalières validées aujourd’hui rapportent 100 % de leur XP.', icon:'M12 2l8 3v6c0 5-4 8-8 11-4-3-8-6-8-11V5zm-4 9 3 3 5-5'},
+  mirror: {name:'Le Miroir du 33/', type:'date', description:'Duplique l’XP d’une carte ajoutée pendant la Journée du 33/.', icon:'M12 2l7 5v10l-7 5-7-5V7zm-3 9 5-5m-2 10 4-4'},
+  token: {name:'Le Jeton du colporteur', type:'month', description:'Accorde 20 XP pour une exploration clôturée ce mois-ci avec une carte ajoutée.', icon:'M8 9h8l2 7H6zm2 0V7a2 2 0 0 1 4 0v2', circle:true},
+  dormant: {name:'La Relique scellée', type:'dormant', description:'« Trois mondes m’ont donné un visage. Une seule corne me trahit. »', icon:'M12 2l8 5-2 12-6 3-6-3L4 7zm0 6v8m-3-4h6'},
+  ornament: {name:'L’Ornement de l’Avent', type:'ornament', description:'À équiper sur le profil Joueur.', icon:'M12 2l2 7 7 3-7 2-2 8-2-8-7-2 7-3zm6 2v4m-2-2h4'},
+  trace: {name:'L’Éclat de la mémoire', type:'recharge', recharge:artifactWeek, description:'Accorde 25 XP lorsque l’éclat est rechargé.', icon:'M4 5h16v15H4zM8 5V2m8 3V2M4 9h16m-8 2 1 2 2 1-2 1-1 2-1-2-2-1 2-1'},
+  knot: {name:'Le Nœud des routes', type:'stock', description:'Accorde immédiatement 40 XP.', icon:'M8 7l4-4 4 4-8 10-4-4 8-10m4 14-4 4-4-4 8-10 4 4-8 10'},
+  archive: {name:'La Clef des archives', type:'recharge', recharge:artifactWeek*2, description:'Accorde 35 XP lorsque les archives ont rechargé la clef.', icon:'M14 4a5 5 0 1 1-4 8l-6 6v3h3v-3h3v-2l3-3'}
+};
+
+const adventTitle = 'Veilleur de l’Avent';
+const adventOrder = [17,3,14,22,6,1,11,19,8,24,4,16,21,10,2,13,7,23,12,5,20,15,9,18];
+const adventDoors = [
+  {item:'dormant'},
+  {xp:25},
+  {message:()=> 'Le Système compte '+state.cards.filter(c=>c.origin==='bulk').length+' cartes de fouille. Il a cessé de compter les fois où vous avez dit « juste un coup d’œil ». '},
+  {item:'pass'},
+  {riddle:'shadow'},
+  {xp:35},
+  {item:'hourglass'},
+  {hint:'« Trois mondes » désigne trois jeux de cartes différents. Le même nom figure dans chacun.'},
+  {message:()=> 'Agilité '+rpgMetrics().stats[4]+'. Le Système soupçonne les échoppes de vous saluer par votre prénom.'},
+  {item:'compass'},
+  {xp:40},
+  {message:()=> 'Trêve du Système. Chaque quête journalière validée le 12 décembre rapporte l’intégralité de son XP de base.'},
+  {riddle:'shield'},
+  {item:'seal'},
+  {hint:'La corne appartient à une créature violette. L’évolution qu’elle précède se sert aussi de sa corne.'},
+  {xp:45},
+  {item:'token'},
+  {message:()=> 'Votre record au quiz est de '+(Number(state.binderQuizRecord)||0)+' bonnes réponses. Le Système se réserve le droit de poser une question sur les illustrateurs.'},
+  {item:'pass'},
+  {title:true},
+  {item:'mirror'},
+  {xp:55},
+  {item:'hourglass'},
+  {hint:'La créature cherchée est de type Poison, et sa première forme s’appelle Nidoran♂.', xp:65}
+];
+
+const adventRiddles = {
+  relic:{text:artifactDefinitions.dormant.description, answer:'nidorino', extra:'Ses longues oreilles sont bien visibles, même quand sa tête est baissée.'},
+  shadow:{text:'On me trouve endormi en travers du chemin. Il faut jouer d’un instrument pour me faire bouger.', answer:'ronflex', extra:'J’ai l’habitude d’avaler des quantités démesurées de nourriture avant de me rendormir.', alternate:'snorlax'},
+  shield:{text:'On me choisit au début du combat. Je porte le nom de celui dont la lame et l’anneau sont aussi célèbres que moi.', answer:'bouclier de doran', extra:'Je protège celui qui me porte à son bras.', alternate:"doran's shield"}
+};
+
+function artifactInventory() {
+  const rpg=state.rpg;
+  rpg.artifacts??={};
+  return rpg.artifacts;
+}
+
+function adventProgress() {
+  state.rpg.advent??={opened:{},solved:{}};
+  return state.rpg.advent;
+}
+
+function awardArtifact(id) {
+  const inventory=artifactInventory();
+  const entry=inventory[id]??={quantity:0};
+  if(artifactDefinitions[id].type==='stock') entry.quantity++;
+}
+
+function syncArtifacts() {
+  if(!state.rpg?.awake) return;
+  const inventory=artifactInventory();
+  const discoveries=[
+    ['trace',()=>state.cards.filter(card=>card.vestige===true).length>=4],
+    ['knot',()=>new Set((state.explorations||[]).filter(e=>e.end).flatMap(e=>(e.shops||[]).map(norm))).size>=6],
+    ['archive',()=>Object.values(state.binderQuizKnowledge||{}).filter(category=>category.correct>=8).length>=5]
+  ];
+  for(const [id,eligible] of discoveries) {
+    if(inventory[id]||!eligible()) continue;
+    awardArtifact(id);
+    rpgNotice('Artefact découvert',artifactDefinitions[id].name);
+  }
+}
+
+function artifactSvg(id) {
+  const definition=artifactDefinitions[id];
+  return `<svg class="artifact-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+    stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    ${definition.circle?'<circle cx="12" cy="12" r="9"/>':''}<path d="${definition.icon}"/></svg>`;
+}
+
+function artifactAvailable(id, date=new Date()) {
+  const entry=state.rpg?.artifacts?.[id];
+  if(!entry) return false;
+  const definition=artifactDefinitions[id], day=artifactDay(date);
+  switch(definition.type) {
+    case 'stock': return entry.quantity>0;
+    case 'date': return Number(day.slice(-2))+Number(day.slice(5,7))===33 && entry.lastUsed!==day;
+    case 'month': return entry.lastUsed!==day.slice(0,7);
+    case 'recharge': return +date >= (entry.usedAt||0)+definition.recharge;
+    default: return false;
+  }
+}
+
+function spendArtifact(id, date=new Date()) {
+  if(checkBinderStorage()||!artifactAvailable(id,date)) return false;
+  const entry=artifactInventory()[id], type=artifactDefinitions[id].type;
+  entry.uses=(Number(entry.uses)||0)+1;
+  if(type==='stock') entry.quantity--;
+  if(type==='date') entry.lastUsed=artifactDay(date);
+  if(type==='month') entry.lastUsed=artifactDay(date).slice(0,7);
+  if(type==='recharge') entry.usedAt=+date;
+  return true;
+}
+
+function dailyArtifactTruce(date=new Date()) {
+  const day=artifactDay(date);
+  return day==='2026-12-12'||state.rpg?.artifactTruce===day;
+}
+
+function extendedDailyPeriod(date, period) {
+  const extension=state.rpg?.dailyExtension;
+  if(!extension||extension.period===period||+date<extension.until-artifactHalfHour||+date>=extension.until) return period;
+  const quest=state.rpg.quests?.daily;
+  return quest?.period===extension.period&&!quest.done&&!quest.failed?extension.period:period;
+}
+
+function extendDailyQuest() {
+  const quest=state.rpg.quests?.daily, now=new Date();
+  if(!canExtendDaily(quest)||!spendArtifact('hourglass',now)) return;
+  const reset=new Date(quest.period+'T09:00:00');
+  reset.setDate(reset.getDate()+1);
+  state.rpg.dailyExtension={period:quest.period,until:+reset+artifactHalfHour};
+  save();
+  render();
+}
+
+function canExtendDaily(quest) {
+  return quest?.cadence==='daily'&&quest.period===rpgPeriod('daily')&&!quest.done&&!quest.failed
+    &&state.rpg.dailyExtension?.period!==quest.period&&artifactAvailable('hourglass');
+}
+
+function artifactButton(id,label=artifactDefinitions[id].name) {
+  return `<button type="button" class="artifact-button" data-artifact-use="${id}">${artifactSvg(id)}${esc(label)}</button>`;
+}
+
+function artifactMirrorCard() {
+  const today=artifactDay();
+  const ids=new Set(state.journal.entries.filter(entry=>entry.kind==='acquisitions').flatMap(entry=>
+    (entry.cards||[]).filter(card=>{
+      const timestamp=Date.parse(card.at||entry.at);
+      return Number.isFinite(timestamp)&&artifactDay(new Date(timestamp))===today;
+    }).map(card=>card.id)));
+  return state.cards.find(card=>card.binder33Xp===true&&ids.has(card.id));
+}
+
+function artifactExploration() {
+  const month=artifactDay().slice(0,7);
+  return (state.explorations||[]).some(e=>e.end&&artifactDay(new Date(e.end)).startsWith(month)&&exCards(e).length);
+}
+
+function artifactUse(id) {
+  if(id==='hourglass') return extendDailyQuest();
+  const now=new Date();
+  if(id==='ornament') {
+    if(checkBinderStorage()||!artifactInventory().ornament) return;
+    state.rpg.artifactOrnament=!state.rpg.artifactOrnament;
+  } else {
+    const card=id==='mirror'?artifactMirrorCard():null;
+    if(id==='mirror'&&!card||id==='token'&&!artifactExploration()||id==='seal'&&dailyArtifactTruce(now)) return;
+    if(!spendArtifact(id,now)) return;
+    if(id==='seal') state.rpg.artifactTruce=artifactDay(now);
+    const xp={
+      mirror:()=>Math.round(10*rpgWeight(card)*(rpgLanguageFactors(state.cards).get(card.id)??1))*2,
+      token:()=>binder33Xp(20,now), trace:()=>binder33Xp(25,now),
+      knot:()=>binder33Xp(40,now), archive:()=>binder33Xp(35,now)
+    }[id]?.()||0;
+    state.rpg.bonus=(state.rpg.bonus||0)+xp;
+    if(xp) rpgNotice(artifactDefinitions[id].name,'+'+xp+' XP');
+  }
+  save();
+  render();
+}
+
+function artifactPanel() {
+  const now=new Date(), inventory=artifactInventory();
+  const visible=Object.keys(artifactDefinitions).filter(id=>inventory[id]&&(id!=='dormant'||!inventory.ornament));
+  return `<section class="rpg-panel" aria-labelledby="artifact-heading"><h3 id="artifact-heading">Artefacts</h3>
+    ${!visible.length?'<p class="muted">Aucun artefact découvert.</p>':''}
+    <div class="artifact-grid">${visible.map(id=>{
+      const definition=artifactDefinitions[id], entry=inventory[id];
+      const available=artifactAvailable(id,now), recharging=definition.type==='recharge';
+      const progress=!entry.usedAt?1:Math.min(1,Math.max(0,(+now-entry.usedAt)/definition.recharge));
+      const canUse=available&&(
+        ['trace','knot','archive'].includes(id)||id==='seal'&&!dailyArtifactTruce(now)
+        ||id==='mirror'&&artifactMirrorCard()||id==='token'&&artifactExploration()
+      );
+      const status=definition.type==='stock'?'× '+entry.quantity:
+        definition.type==='date'?(available?'Journée du 33/':'Prochaine Journée du 33/') :
+        definition.type==='month'&&!available?'Disponible le mois prochain':'';
+      return `<article class="artifact-card">
+        <div class="artifact-card-heading">${artifactSvg(id)}<strong>${definition.name}</strong>${status?`<small>${status}</small>`:''}</div>
+        <p>${definition.description}</p>
+        ${id==='ornament'?artifactButton(id,state.rpg.artifactOrnament?'Retirer':'Équiper'):canUse?artifactButton(id,'Utiliser'):''}
+        ${recharging?`<small>${available?'Prêt':'En recharge'}</small><progress class="artifact-recharge" value="${progress}" max="1" data-used-at="${entry.usedAt||0}" data-duration="${definition.recharge}" aria-label="Recharge de ${definition.name}"></progress>`:''}
+      </article>`;
+    }).join('')}</div></section>`;
+}
+
+function adventDoorAvailable(day, today=artifactDay()) {
+  return Number.isInteger(day)&&day>=1&&day<=24&&today>='2026-12-'+String(day).padStart(2,'0');
+}
+
+function adventPanel() {
+  const today=artifactDay();
+  if(today<artifactCalendarStart) return '';
+  const count=Object.keys(state.rpg.advent?.opened||{}).length;
+  return `<section class="rpg-panel advent-entry">
+    <h3>Calendrier de l’Avent 33/</h3>
+    <button class="artifact-button" type="button" id="advent-open">Ouvrir le calendrier · ${count}/24</button>
+    ${today==='2026-12-12'?'<p>Trêve active aujourd’hui · Journalières à 100 % d’XP</p>':''}
+  </section>`;
+}
+
+function claimAdventDoor(day) {
+  const progress=adventProgress();
+  if(!adventDoorAvailable(day)||checkBinderStorage()||progress.opened[day]) return false;
+  const door=adventDoors[day-1];
+  const entry={};
+  if(door.item) awardArtifact(door.item);
+  if(door.xp) {
+    entry.xp=binder33Xp(door.xp);
+    state.rpg.bonus=(state.rpg.bonus||0)+entry.xp;
+  }
+  if(door.message) entry.message=door.message();
+  progress.opened[day]=entry;
+  save();
+  return true;
+}
+
+function adventRiddleContent(id) {
+  const riddle=adventRiddles[id], progress=adventProgress();
+  if(progress.solved[id]) return '<p role="status">Énigme résolue.</p>';
+  const hints=id==='relic'?adventDoors.filter((door,i)=>door.hint&&progress.opened[i+1]).map(door=>door.hint):[];
+  if(progress.extra?.[id]) hints.push(riddle.extra);
+  return `<p>${esc(riddle.text)}</p>${hints.map(hint=>'<p class="advent-hint">'+esc(hint)+'</p>').join('')}
+    ${!progress.extra?.[id]&&artifactAvailable('compass')?artifactButton('compass','Révéler un indice'):''}
+    <form class="advent-answer">
+      <label for="advent-card-search">Chercher dans la collection</label>
+      <input id="advent-card-search" autocomplete="off" type="search">
+      <label for="advent-card-choice">Carte proposée</label>
+      <select id="advent-card-choice" required></select>
+      <button class="artifact-button" type="submit">Désigner cette carte</button>
+      <p role="status"></p>
+    </form>`;
+}
+
+function bindAdventRiddle(dialog,id,draw) {
+  const form=dialog.querySelector('.advent-answer');
+  if(!form) return;
+  const search=form.querySelector('input'), select=form.querySelector('select');
+  const filter=()=>{
+    const cards=state.cards.filter(c=>norm(c.name+' '+c.ref+' '+c.tcg).includes(norm(search.value)));
+    select.innerHTML='<option value="">Choisir une carte</option>'+cards.map(c=>
+      `<option value="${esc(c.id)}">${esc([c.name,c.ref,c.tcg,c.lang].filter(Boolean).join(' · '))}</option>`).join('');
+  };
+  search.oninput=filter;
+  filter();
+  const compass=dialog.querySelector('[data-artifact-use="compass"]');
+  if(compass) compass.onclick=()=>{
+    const progress=adventProgress();
+    if(progress.extra?.[id]||!spendArtifact('compass')) return;
+    progress.extra??={};
+    progress.extra[id]=true;
+    save();
+    draw();
+  };
+  form.onsubmit=event=>{
+    event.preventDefault();
+    if(checkBinderStorage()) return;
+    const progress=adventProgress(), riddle=adventRiddles[id];
+    if(progress.solved[id]) return;
+    const card=state.cards.find(c=>String(c.id)===select.value);
+    const name=norm(card?.name).replace(/’/g,"'");
+    if(!name||![riddle.answer,riddle.alternate].includes(name)) {
+      form.querySelector('[role="status"]').textContent='Le Système reste silencieux. Vous pouvez réessayer.';
+      return;
+    }
+    progress.solved[id]=true;
+    if(id==='relic') awardArtifact('ornament');
+    else state.rpg.bonus=(state.rpg.bonus||0)+binder33Xp(30);
+    save();
+    draw();
+  };
+}
+
+function openAdventCalendar() {
+  if(document.querySelector('dialog[open]')) return;
+  const dialog=document.createElement('dialog');
+  dialog.className='rpg-modal advent-dialog';
+  dialog.setAttribute('aria-labelledby','advent-heading');
+  let selected=0;
+  let renderedDay;
+  function draw() {
+    renderedDay=artifactDay();
+    const progress=adventProgress(), record=progress.opened[selected], door=adventDoors[selected-1];
+    const riddle=record&&(door.item==='dormant'?'relic':door.riddle);
+    const detail=record?`<section class="advent-content" aria-live="polite">
+      <h3>Case ${selected}</h3>
+      ${door.item?`<div class="artifact-card-heading">${artifactSvg(door.item)}<strong>${artifactDefinitions[door.item].name}</strong></div>`:''}
+      ${record.xp?'<p>+'+record.xp+' XP</p>':''}
+      ${record.message?'<p>'+esc(record.message)+'</p>':''}
+      ${door.hint?'<p>'+esc(door.hint)+'</p>':''}
+      ${door.title?'<p>Titre débloqué · '+adventTitle+'</p><button class="artifact-button" type="button" data-advent-title>'+(state.rpg.adventTitleEquipped?'Retirer le titre':'Équiper le titre')+'</button>':''}
+      ${riddle?adventRiddleContent(riddle):door.item?'<p>'+artifactDefinitions[door.item].description+'</p>':''}
+    </section>`:'';
+    dialog.innerHTML=`<div class="advent-header"><h2 id="advent-heading">Calendrier de l’Avent 33/</h2>
+      <button type="button" data-advent-close aria-label="Fermer le calendrier">×</button></div>
+      <div class="advent-grid">${adventOrder.map(day=>{
+        const opened=!!progress.opened[day], available=adventDoorAvailable(day,renderedDay);
+        return `<button type="button" data-advent-day="${day}" ${available?'':'disabled'}
+          aria-pressed="${selected===day}" aria-label="Case ${day}${opened?', ouverte':available?'':', verrouillée'}"
+          class="${opened?'advent-opened':''}">${day}</button>`;
+      }).join('')}</div>${detail}`;
+    dialog.querySelector('[data-advent-close]').onclick=()=>dialog.close();
+    dialog.querySelectorAll('[data-advent-day]').forEach(button=>button.onclick=()=>{
+      const day=Number(button.dataset.adventDay);
+      if(!progress.opened[day]&&!claimAdventDoor(day)) return;
+      selected=day;
+      draw();
+      dialog.querySelector('[data-advent-day="'+day+'"]').focus({preventScroll:true});
+    });
+    if(riddle) bindAdventRiddle(dialog,riddle,draw);
+    const title=dialog.querySelector('[data-advent-title]');
+    if(title) title.onclick=()=>{
+      if(checkBinderStorage()) return;
+      state.rpg.adventTitleEquipped=!state.rpg.adventTitleEquipped;
+      save();
+      draw();
+      dialog.querySelector('[data-advent-title]').focus();
+    };
+  }
+  draw();
+  document.body.append(dialog);
+  dialog.showModal();
+  const timer=setInterval(()=>{if(renderedDay!==artifactDay()) draw()},1000);
+  dialog.addEventListener('close',()=>{clearInterval(timer);dialog.remove();render()},{once:true});
+}
+
+function artifactRefreshPlayer() {
+  if(page!=='player'||document.hidden||document.querySelector('dialog[open]')) return;
+  if($('#artifact-heading')&&(artifactPlayerDay!==artifactDay()||
+    [...document.querySelectorAll('.artifact-recharge')].some(bar=>{
+      const progress=Math.min(1,Math.max(0,(Date.now()-Number(bar.dataset.usedAt))/Number(bar.dataset.duration)));
+      if(bar.value<1&&progress===1) return true;
+      bar.value=progress;
+      return false;
+    }))) render();
+}
+
+let artifactPlayerDay;
+
+function adventReleaseJournal() {
+  if(state.journal.entries.some(entry=>entry.kind==='advent-release')) return;
+  journalAdd('advent-release');
+  save();
+}
+
+function registerArtifactAchievements(definitions, checks) {
+  const count=()=>Object.keys(state.rpg?.artifacts||{}).length;
+  const uses=()=>Object.values(state.rpg?.artifacts||{}).filter(entry=>entry.uses>0).length;
+  const entries=[
+    [{id:'artifact-first',name:'Premier contact',t:0,goal:1,secret:false,desc:'Découvrir un artefact.'},count],
+    [{id:'artifact-use',name:'De la théorie à la pratique',t:1,goal:1,secret:false,desc:'Utiliser un artefact.'},uses],
+    [{id:'artifact-variety',name:'Arsenal du Système',t:2,goal:3,secret:false,desc:'Utiliser trois artefacts différents.'},uses],
+    [{id:'artifact-echo',name:'L’Écho du sceau',t:3,goal:1,secret:true,flavor:'Un visage derrière le sceau.',desc:'Éveiller la Relique de l’Avent.'},()=>Number(!!state.rpg?.advent?.solved?.relic)],
+    [{id:'artifact-return',name:'La Seconde Étincelle',t:4,goal:2,secret:true,flavor:'Une lueur finit par revenir.',desc:'Utiliser deux fois le même artefact rechargeable.'},()=>Math.max(0,...Object.entries(state.rpg?.artifacts||{}).filter(([id])=>artifactDefinitions[id]?.type==='recharge').map(([,entry])=>entry.uses||0))]
+  ];
+  for(const [definition,check] of entries) {
+    definitions.push(definition);
+    checks.push(check);
+  }
+}
