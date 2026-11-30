@@ -711,8 +711,11 @@ function claimAdventDoor(day) {
   const door=adventDoors[day-1];
   const entry={};
   if(door.item) awardArtifact(door.item,'calendar');
-  if(door.xp) {
-    entry.xp=binder33Xp(door.xp);
+  const earlySolve=door.hint && progress.solved.relic && Object.keys(door).length===1;
+  const reward=earlySolve?15:door.xp;
+  if(earlySolve) entry.message='J’avais préparé un indice. Vous auriez au moins pu faire semblant d’hésiter.';
+  if(reward) {
+    entry.xp=binder33Xp(reward);
     state.rpg.bonus=(state.rpg.bonus||0)+entry.xp;
   }
   if(door.message) entry.message=door.message();
