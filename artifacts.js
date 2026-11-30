@@ -89,6 +89,31 @@ function adventProgress() {
   return state.rpg.advent;
 }
 
+const artifactHints = {
+  pass:'Les archives pourraient se souvenir d’une réponse donnée dans le silence.',
+  hourglass:'Il reste peut-être quelques grains de plus que prévu.',
+  compass:'L’aiguille s’agite près des énigmes laissées sans réponse.',
+  seal:'Les récompenses du jour semblent toutes peser le même poids.',
+  mirror:'Certains jours, le reflet d’une carte a le même poids que l’original.',
+  token:'Il tinte quand une route se termine et que le registre se ferme.',
+  ornament:'Le sceau a laissé de quoi faire briller un nom.',
+  trace:'Un peu de l’élan des anciennes pages est resté prisonnier dans l’éclat.',
+  knot:'Les routes nouées ensemble gardent assez de force pour un dernier pas.',
+  archive:'Une réserve d’élan attend derrière la serrure, si la clef est prête.'
+};
+const artifactConditions = {
+  trace:'Avoir réuni au moins 4 Vestiges du Passé.',
+  archive:'Avoir répondu correctement à au moins 8 questions dans chacune de 5 catégories du quiz.',
+  knot:'Avoir visité au moins 6 échoppes distinctes lors d’explorations clôturées.'
+};
+
+function artifactEffect(id) {
+  const definition=artifactDefinitions[id], entry=state.rpg?.artifacts?.[id];
+  if(id==='dormant') return 'Porte une inscription à déchiffrer.';
+  return entry?.uses||entry?.usedAt||entry?.lastUsed||id==='ornament'&&state.rpg.artifactOrnament
+    ?definition.description:artifactHints[id];
+}
+
 const artifactOrigins = {
   calendar:'Trouvé dans le Calendrier de l’Avent 33/.',
   relic:'Obtenu en résolvant l’énigme de la Relique de l’Avent.'
@@ -166,14 +191,14 @@ function extendedDailyPeriod(date, period) {
   return quest?.period===extension.period&&!quest.done&&!quest.failed?extension.period:period;
 }
 
-function extendDailyQuest() {
+function extendDailyQuest(button) {
   const quest=state.rpg.quests?.daily, now=new Date();
   if(!canExtendDaily(quest)||!spendArtifact('hourglass',now)) return;
   const reset=new Date(quest.period+'T09:00:00');
   reset.setDate(reset.getDate()+1);
   state.rpg.dailyExtension={period:quest.period,until:+reset+artifactHalfHour};
   save();
-  render();
+  animateArtifactUse('hourglass',button,render);
 }
 
 function canExtendDaily(quest) {
@@ -200,27 +225,52 @@ function artifactExploration() {
   return (state.explorations||[]).some(e=>e.end&&artifactDay(new Date(e.end)).startsWith(month)&&exCards(e).length);
 }
 
-function artifactUse(id) {
-  if(id==='hourglass') return extendDailyQuest();
+function animateArtifactUse(id,button,done=()=>{}) {
+  const icon=button?.closest('.artifact-card')?.querySelector('.artifact-card-icon')||button?.querySelector('.artifact-icon');
+  if(!icon||matchMedia('(prefers-reduced-motion: reduce)').matches) return done();
+  const kind=artifactDefinitions[id].type==='stock'?'break':'glitch';
+  if(button) button.disabled=true;
+  icon.classList.add('artifact-'+kind);
+  if(kind==='break') {
+    const svg=icon.matches('svg')?icon:icon.querySelector('svg');
+    if(svg&&svg!==icon) {
+      for(const side of ['left','right']) {
+        const part=svg.cloneNode(true);
+        part.classList.add('artifact-fragment','artifact-fragment-'+side);
+        icon.append(part);
+      }
+    }
+  }
+  setTimeout(done,380);
+}
+
+function artifactUse(id,button) {
+  if(id==='hourglass') return extendDailyQuest(button);
   const now=new Date();
+  let xp=0;
   if(id==='ornament') {
     if(checkBinderStorage()||!artifactInventory().ornament) return;
     state.rpg.artifactOrnament=!state.rpg.artifactOrnament;
+    artifactInventory().ornament.uses=1;
   } else {
     const card=id==='mirror'?artifactMirrorCard():null;
     if(id==='mirror'&&!card||id==='token'&&!artifactExploration()||id==='seal'&&dailyArtifactTruce(now)) return;
     if(!spendArtifact(id,now)) return;
     if(id==='seal') state.rpg.artifactTruce=artifactDay(now);
-    const xp={
+    xp={
       mirror:()=>Math.round(10*rpgWeight(card)*(rpgLanguageFactors(state.cards).get(card.id)??1))*2,
       token:()=>binder33Xp(20,now), trace:()=>binder33Xp(25,now),
       knot:()=>binder33Xp(40,now), archive:()=>binder33Xp(35,now)
     }[id]?.()||0;
     state.rpg.bonus=(state.rpg.bonus||0)+xp;
-    if(xp) rpgNotice(artifactDefinitions[id].name,'+'+xp+' XP');
   }
   save();
-  render();
+  const finished=()=>{
+    if(xp) rpgNotice(artifactDefinitions[id].name,'+'+xp+' XP');
+    render();
+  };
+  if(id==='ornament'&&!state.rpg.artifactOrnament) finished();
+  else animateArtifactUse(id,button,finished);
 }
 
 function artifactPanel() {
@@ -241,20 +291,22 @@ function artifactPanel() {
       const status=definition.type==='stock'?'× '+entry.quantity:
         definition.type==='date'?(artifactAvailable(id,now)?'Journée du 33/':'Prochaine Journée du 33/') :
         definition.type==='month'&&!artifactAvailable(id,now)?'Disponible le mois prochain':'';
-      return `<div class="artifact-card">
+      const condition=artifactConditions[id]||artifactOrigin(id,entry.source);
+      const muted=!ready&&!['ornament','dormant'].includes(id);
+      return `<div class="artifact-card${muted?' artifact-unavailable':''}">
         <div class="artifact-card-layout">
           <div class="artifact-card-icon">${artifactSvg(id)}</div>
           <div class="artifact-card-info">
             <div class="artifact-card-heading"><strong>${definition.name}</strong>${status?`<small>${status}</small>`:''}</div>
-            <p>${id==='dormant'?'Porte une inscription à déchiffrer.':definition.description}</p>
-            ${artifactOrigin(id,entry.source)?`<small class="artifact-source">${esc(artifactOrigin(id,entry.source))}</small>`:''}
+            <p>${esc(artifactEffect(id))}</p>
         <small class="artifact-obtained">${Number.isFinite(Date.parse(entry.obtainedAt))
           ?'Obtenu le '+artifactObtainedFormat.format(new Date(entry.obtainedAt)):'Date d’obtention inconnue'}</small>
-        ${id==='ornament'?artifactButton(id,state.rpg.artifactOrnament?'Retirer':'Équiper'):canUse?artifactButton(id,'Utiliser'):''}
           </div>
         </div>
+        ${id==='ornament'?artifactButton(id,state.rpg.artifactOrnament?'Retirer':'Équiper'):canUse?artifactButton(id,'Utiliser l’artefact'):''}
         ${recharging?`<small>${ready?'Prêt':'En recharge'}</small><progress class="artifact-recharge" value="${progress}" max="1" data-used-at="${entry.usedAt||0}" data-duration="${definition.recharge}" aria-label="Recharge de ${definition.name}"></progress>`:''}
         <hr class="artifact-divider">
+        ${condition?`<small class="artifact-source">${esc(condition)}</small>`:''}
         <p class="artifact-quote">« ${esc(artifactQuotes[id]||definition.description.replace(/^« | »$/g,''))} »</p>
       </div>`;
   }).join('');
@@ -299,7 +351,7 @@ function adventRiddleContent(id) {
   const hints=id==='relic'?adventDoors.filter((door,i)=>door.hint&&progress.opened[i+1]).map(door=>door.hint):[];
   if(progress.extra?.[id]) hints.push(riddle.extra);
   return `<p>${esc(riddle.text)}</p>${hints.map(hint=>'<p class="advent-hint">'+esc(hint)+'</p>').join('')}
-    ${!progress.extra?.[id]&&artifactAvailable('compass')?artifactButton('compass','Révéler un indice'):''}
+    ${!progress.extra?.[id]&&artifactAvailable('compass')?artifactButton('compass','Utiliser la Boussole voilée'):''}
     <form class="advent-answer">
       <label for="advent-card-search">Chercher dans la collection</label>
       <input id="advent-card-search" autocomplete="off" type="search">
@@ -328,7 +380,7 @@ function bindAdventRiddle(dialog,id,draw) {
     progress.extra??={};
     progress.extra[id]=true;
     save();
-    draw();
+    animateArtifactUse('compass',compass,()=>{if(dialog.open) draw()});
   };
   form.onsubmit=event=>{
     event.preventDefault();
@@ -367,7 +419,7 @@ function openAdventCalendar() {
       ${record.message?'<p>'+esc(record.message)+'</p>':''}
       ${door.hint?'<p>'+esc(door.hint)+'</p>':''}
       ${door.title?'<p>Titre débloqué · '+adventTitle+'</p><button class="artifact-button" type="button" data-advent-title>'+(state.rpg.adventTitleEquipped?'Retirer le titre':'Équiper le titre')+'</button>':''}
-      ${riddle?adventRiddleContent(riddle):door.item?'<p>'+artifactDefinitions[door.item].description+'</p>':''}
+      ${riddle?adventRiddleContent(riddle):door.item?'<p>'+esc(artifactEffect(door.item))+'</p>':''}
     </section>`:'';
     dialog.innerHTML=`<div class="advent-header"><h2 id="advent-heading">Calendrier de l’Avent 33/</h2>
       <button type="button" data-advent-close aria-label="Fermer le calendrier">×</button></div>

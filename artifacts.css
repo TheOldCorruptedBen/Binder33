@@ -41,3 +41,32 @@
 .artifact-source {display:block}
 .artifact-divider {border:0;border-top:1px solid #285052;margin:12px 0 8px}
 .artifact-card .artifact-quote {font-size:.82rem;margin:0}
+
+.artifact-card > .artifact-button {width:100%;justify-content:center;margin:0 0 10px}
+.artifact-source {color:#b4cece;margin-bottom:6px}
+.artifact-unavailable {filter:grayscale(1);opacity:.72}
+.artifact-card-icon {position:relative}
+.artifact-break > svg:first-child {animation:artifact-break .38s both}
+.artifact-break.artifact-icon {animation:artifact-break .38s both}
+.artifact-fragment {position:absolute}
+.artifact-fragment-left {clip-path:polygon(0 0,55% 0,43% 48%,54% 60%,38% 100%,0 100%);animation:artifact-fragment .38s both;--fragment-x:-12px;--fragment-rotate:-16deg}
+.artifact-fragment-right {clip-path:polygon(55% 0,100% 0,100% 100%,38% 100%,54% 60%,43% 48%);animation:artifact-fragment .38s both;--fragment-x:12px;--fragment-rotate:16deg}
+.artifact-glitch .artifact-icon,.artifact-glitch.artifact-icon {animation:artifact-glitch .38s steps(1,end) both}
+@keyframes artifact-break {
+  0%,35% {opacity:1;transform:translateX(-2px) rotate(-5deg)}
+  15%,45% {opacity:1;transform:translateX(2px) rotate(5deg)}
+  50%,100% {opacity:0}
+}
+@keyframes artifact-fragment {
+  0%,49% {opacity:0;transform:translate(0)}
+  50% {opacity:1}
+  100% {opacity:0;transform:translate(var(--fragment-x),8px) rotate(var(--fragment-rotate))}
+}
+@keyframes artifact-glitch {
+  0% {opacity:1}
+  18% {transform:translateX(-5px) skewX(14deg);clip-path:inset(5% 0 48%)}
+  36% {transform:translateX(4px);clip-path:inset(44% 0 10%);opacity:.55}
+  54% {opacity:.85;clip-path:inset(8% 0 0)}
+  72% {opacity:.35;transform:translateX(-3px);clip-path:inset(32% 0 40%)}
+  88%,100% {opacity:0}
+}
