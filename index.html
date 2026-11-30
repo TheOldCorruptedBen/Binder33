@@ -593,8 +593,8 @@ body>nav [data-page="player"]>svg.quest-feedback-error{animation:quest-player-sh
 #shop-location button{margin-top:8px}
 </style><link rel="stylesheet" href="artifacts.css"></head><body><main><header>BINDER<em>33/</em> <span class="app-version"></span><div id="collector-title" hidden></div></header><section id="binder-storage-notice" hidden><p role="status">Le Binder a été modifié dans un autre onglet.</p><button type="button" id="binder-storage-refresh">Charger la dernière sauvegarde</button></section><div id="view"></div></main><nav><button data-page="collection"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M8 9h8M8 13h8"/></svg><span>Collection</span></button><button data-page="stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10h4v10M10 20V4h4v16M16 20v-7h4v7"/></svg><span>Stats</span></button><button data-page="achievements"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h8v7a4 4 0 0 1-8 0zM8 5H4v3a4 4 0 0 0 4 4M16 5h4v3a4 4 0 0 1-4 4M12 14v6M8 21h8"/></svg><span>Exploits</span></button><button data-page="journal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6C9 3 5 3 2 5v15c4-2 7-1 10 1 3-2 6-3 10-1V5c-3-2-7-2-10 1v15"/></svg><span>Journal</span></button><button data-page="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/><circle cx="12" cy="12" r="7"/></svg><span>Réglages</span></button></nav><dialog id="editor"></dialog><dialog id="trio-review" class="trio-review" aria-labelledby="trio-review-title"></dialog><dialog id="companion-erasure" aria-labelledby="erasure-title"></dialog><dialog id="deleteConfirm" aria-labelledby="deleteTitle"></dialog><dialog id="memory-dialog" class="memory-dialog" aria-label="Le Souvenir oublié"></dialog><script src="artifacts.js"></script><script>
 // Single public version after the System awakening.
-const binderRelease = '2.10.14';
-const binderDevelopmentCount = 329;
+const binderRelease = '2.10.15';
+const binderDevelopmentCount = 330;
 const binderEra = 'L’Ère des artefacts';
 function binderVersion() { return binderRelease; }
 const fields={ref:'Référence',name:'Nom',rarity:'Rareté',type:'Type',tcg:'TCG',publisher:'Éditeur',illustrator:'Illustrateur',set:'Set',lang:'Langue',notes:'Notes'}, keys=['tcg','set','rarity','type','lang','publisher','illustrator'];const optionalCardLists=new Set(['publisher','illustrator']);let state,page='collection',query='',sort='binder',filters={},currentPage=1,pageSize=33;const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])), norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim(), ordered=a=>[...new Set(a)].sort((a,b)=>a.localeCompare(b,'fr',{numeric:true,sensitivity:'base'}));const binderStorageKey='binder33-v1';
@@ -3493,7 +3493,7 @@ const rpgKnowledgeQuestions=[
 ];
 function rpgQuestion(k){const pool=binderQuizBank();return pool[Math.floor(Math.random()*pool.length)]||null}
 const dailyQuestDelay=3*60*60*1000;
-const dailyQuestXp=(quest,date)=>dailyArtifactTruce(date)?15:([15,7.5,3.75][(quest.dailyNumber||1)-1]??1);
+const dailyQuestXp=(quest,date,level=quest.tasks?.[0]?.riddle?.level||0)=>(dailyArtifactTruce(date)?15:([15,7.5,3.75][(quest.dailyNumber||1)-1]??1))*riddleRates[level]/100;
 const dailyQuestXpText=quest=>dailyQuestXp(quest).toLocaleString('fr-FR')+' XP';
 function dailyQuestUnlock(quest) {
   if(!quest?.rewarded&&!quest?.failed) return 0;
@@ -3627,6 +3627,7 @@ function questCardRequest(excluded=[]) {
 }
 function questMatches(request, card) {
   if(card.vestige) return false;
+  if(request.names) return request.names.includes(riddleKey(card.name));
   if(request.page) return Math.floor(state.cards.indexOf(card)/pageSize)+1===request.page;
   return (!request.tcgId||tcgCanonical(card.tcg)===request.tcgId)
     && Object.entries(request.fields).every(([key,value])=>(key==='publisher'?cardPublishers(card).some(name=>norm(name)===norm(value)):cardFieldKey(card,key)===(key==='tcg'?tcgCanonical(value):norm(value))))
@@ -4240,6 +4241,41 @@ function questTask(kind, count=1, gates=[]) {
   }
   return task;
 }
+const riddleRates=[100,95,90,70,30];
+const riddleLore=[
+  [['ronflex','snorlax'],'On a tracé une route. Quelqu’un a décidé que ce serait son lit.','Quelques notes suffiraient à libérer le passage.'],
+  [['izo','izou','izō'],'Au pays des sabres, je confie ma vie à deux armes qui tonnent.','J’ai navigué sous le pavillon de Barbe Blanche.'],
+  [['perona'],'Mes compagnons traversent les murs. Mes adversaires perdent jusqu’à l’envie de se battre.','Un pessimiste a un jour mis mon pouvoir en échec.'],
+  [['lucario ex'],'Les yeux fermés, je peux encore sentir qui s’approche.','L’aura me sert aussi bien de regard que de projectile.'],
+  [['bouclier de doran',"doran's shield"],'Mon créateur a aussi laissé un anneau et une lame. On me choisit pour tenir bon.','On me porte au bras au début du combat.']
+];
+function riddleKey(name) {
+  return norm(name).replace(/[’‘]/g,"'");
+}
+function dailyRiddlePool(prior) {
+  const used=new Set((state.rpg.questArchive||[]).filter(e=>e.type==='daily'&&e.quest?.rewarded).map(e=>e.quest.tasks?.[0]?.riddle?.key));
+  for(const q of [prior,state.rpg.quests.daily]) if(q?.rewarded) used.add(q.tasks?.[0]?.riddle?.key);
+  const pool=new Map();
+  for(const card of state.cards) {
+    if(card.vestige||!card.name) continue;
+    const name=riddleKey(card.name);
+    if(name==='nidorino'&&state.rpg.advent?.solved?.relic) continue;
+    const lore=riddleLore.find(([aliases])=>aliases.map(riddleKey).includes(name));
+    const key=lore?riddleKey(lore[0][0]):name;
+    if(!used.has(key)&&!pool.has(key)&&name.length>=3) pool.set(key,{key,card,lore});
+  }
+  return [...pool.values()];
+}
+function makeDailyRiddle(pool,seed) {
+  const authored=pool.filter(item=>item.lore);
+  const choices=authored.length?authored:pool;
+  const {key,card,lore}=choices[questSeed(seed)%choices.length];
+  const letters=Array.from(card.name.trim());
+  const mask=letters.map((c,i)=>i%3===1&&c.trim()?'_':c).join('');
+  const prompt=lore?lore[1]:'Un nom a perdu son ordre dans les archives. Ses lettres, espaces oubliés, sont « '+letters.filter(c=>c.trim()).sort().join(' ')+' ». Quelle carte le porte ?';
+  const hints=[lore?lore[2]:'Son nom commence par « '+letters[0]+' ».','Cherchez du côté de '+card.tcg+'.','Une version figure dans le set '+card.set+'.','Les archives restituent « '+mask+' ».'];
+  return {kind:'search',target:1,progress:0,done:false,selectedIds:[],riddle:{key,hints,level:0},requests:[{fields:{},text:prompt,names:(lore?lore[0]:[card.name]).map(riddleKey)}]};
+}
 function questDailyFamily(period,prior) {
   const families=['fragments','search','quiz','cards'];
   if(binderQuizBank().length>=binderQuizThreshold.daily) families.push('endlessQuiz');
@@ -4265,10 +4301,12 @@ function questDailyFamily(period,prior) {
 function questCreate(cadence,period,prior) {
   const quest={kind:'cycle',cadence,period,tasks:[],index:0,correct:0,done:false,rewarded:false,qs:[]};
   if(cadence==='daily') {
-    const family=questDailyFamily(period,prior);
+    const roll=period+':riddle:'+((prior?.dailyNumber||0)+1);
+    const pool=prior?.family!=='riddle'&&questSeed(roll)%8===0?dailyRiddlePool(prior):[];
+    const family=pool.length?'riddle':questDailyFamily(period,prior);
     quest.dailyNumber=prior?(prior.dailyNumber||1)+1:1;
     quest.family=family;
-    quest.tasks=[family==='endlessQuiz'?binderQuizQuest(cadence):questTask(family,family==='fragments'?2+questSeed(period+'fragments')%5:family==='quiz'?3+questSeed(period+'quiz')%5:1)];
+    quest.tasks=[family==='riddle'?makeDailyRiddle(pool,roll):family==='endlessQuiz'?binderQuizQuest(cadence):questTask(family,family==='fragments'?2+questSeed(period+'fragments')%5:family==='quiz'?3+questSeed(period+'quiz')%5:1)];
   }
   if(cadence==='weekly') {
     const friday=systemCallShift(period,4);
@@ -4418,6 +4456,7 @@ function questActionKind(task) {
   return task.kind==='seal'?(task.progress<task.fragments.length?'fragments':'search'):task.kind;
 }
 function questTaskText(task) {
+  if(task.riddle) return [task.requests[0].text,...task.riddle.hints.slice(0,task.riddle.level)].join(' ');
   switch(task.kind) {
     case 'fragments': return 'Retrouvez '+task.target+' fragments.';
     case 'search': return 'Le Système souhaite '+task.requests[Math.min(task.progress,task.requests.length-1)].text+'.';
@@ -4493,7 +4532,7 @@ function dailyQuestNextPanel(quest) {
 
 function questCyclePanel(quest,label) {
   const cadence=quest.cadence;
-  const name={daily:{fragments:'Chasse aux fragments',search:'Recherche d’une carte',quiz:'Quiz des archives',endlessQuiz:'Défi du Quiz du Binder 33',cards:'Ajout à l’Expédition'}[quest.family],weekly:'Les repères de la semaine',monthly:'Les Sentiers de l’Expédition'}[cadence];
+  const name={daily:{riddle:'L’Énigme des archives',fragments:'Chasse aux fragments',search:'Recherche d’une carte',quiz:'Quiz des archives',endlessQuiz:'Défi du Quiz du Binder 33',cards:'Ajout à l’Expédition'}[quest.family],weekly:'Les repères de la semaine',monthly:'Les Sentiers de l’Expédition'}[cadence];
   const day=rpgPeriod('daily');
   const progress=quest.tasks.filter(task=>task.done).length;
   const waiting=cadence==='daily'&&(quest.done||quest.failed);
@@ -4517,8 +4556,13 @@ function questCyclePanel(quest,label) {
     const actionKind=questActionKind(task);
     let controls='';
     if(active && ['search','fragments'].includes(actionKind)) {
-      controls='<button class="primary" data-quest-launch="'+token+'">'+(actionKind==='search'?'Lancer la recherche':'Lancer la chasse')+'</button>';
+      controls='<button class="primary" data-quest-launch="'+token+'">'+(task.riddle?'Désigner une carte':actionKind==='search'?'Lancer la recherche':'Lancer la chasse')+'</button>';
       if(actionKind==='fragments' && task.fragments.some(fragment=>fragment.gate)) controls+='<p><small>'+task.fragments.filter(fragment=>day>=fragment.gate).length+' fragments disponibles sur '+task.target+'</small></p>';
+    }
+    if(active&&task.riddle&&task.riddle.level<4) {
+      const next=task.riddle.level+1;
+      const xp=binder33Xp(dailyQuestXp(quest,new Date(),next));
+      controls+='<button type="button" data-riddle-hint="'+token+'">Révéler un indice · conserver '+riddleRates[next]+' % ('+xp.toLocaleString('fr-FR',{maximumFractionDigits:5})+' XP)</button>';
     }
     if(active && task.kind==='endlessQuiz') {
       const creditedToday=cadence==='weekly' && task.days?.includes(day);
@@ -4544,6 +4588,13 @@ function questAction(token=activeQuestAction) {
   return task && quest.period===period && questTaskAvailable(quest,task)?{quest,task}:null;
 }
 function questBindPlayer() {
+  document.querySelectorAll('[data-riddle-hint]').forEach(button=>button.onclick=()=>{
+    const riddle=questAction(button.dataset.riddleHint)?.task.riddle;
+    if(!riddle||riddle.level>=4||checkBinderStorage()) return;
+    riddle.level++;
+    save();
+    render();
+  });
   document.querySelectorAll('[data-binder-quiz]').forEach(button=>button.onclick=()=>openBinderQuiz());
   document.querySelectorAll('[data-quest-launch]').forEach(button=>button.onclick=()=>{
     const action=questAction(button.dataset.questLaunch);
