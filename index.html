@@ -553,19 +553,24 @@ body>nav [data-page="player"]>svg.quest-feedback-error{animation:quest-player-sh
 #shop-map-content{margin-top:12px}
 .shop-map-regions{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
 .shop-map-regions button[aria-pressed="true"]{border-color:#ff5252;color:#ff7474;background:#2a1919}
-.shop-map-svg{display:block;width:100%;height:auto;background:#151313;border:1px solid #663232;border-radius:14px}
+.shop-map-svg{display:block;width:100%;height:auto;background:#151313;border:1px solid #663232;border-radius:14px;touch-action:none;user-select:none}
 .shop-map-outlines{fill:none;stroke:#ff5252;stroke-width:1.6;stroke-linejoin:round;pointer-events:none}
-.shop-map-svg [data-map-shop]{cursor:pointer}
+.shop-map-svg [data-map-group]{cursor:pointer}
 .shop-map-pin{fill:#ff5252;stroke:#ffd1c9;stroke-width:2}
-.shop-map-svg [aria-pressed="true"] .shop-map-pin,.shop-map-svg [data-map-shop]:focus-visible .shop-map-pin{fill:#ffe1d8;stroke:#ff5252;stroke-width:4}
+.shop-map-svg [aria-pressed="true"] .shop-map-pin,.shop-map-svg [data-map-group]:focus-visible .shop-map-pin{fill:#ffe1d8;stroke:#ff5252;stroke-width:4}
+.shop-map-outlines path{vector-effect:non-scaling-stroke}
+.shop-map-count{text-anchor:middle;font-size:12px;font-weight:800;fill:#fff;pointer-events:none}
+.shop-map-svg [aria-pressed="true"] .shop-map-count{fill:#501919}
+.shop-map-controls{display:flex;gap:8px;justify-content:flex-end;margin-bottom:8px}
+.shop-map-controls button{min-width:44px;min-height:44px}
 #shop-map-details .stat-panel{margin-top:12px}
 #shop-map-details p{margin:6px 0 0}
 #shop-location{min-width:0;margin:0;padding:0;border:0}
 #shop-location button{margin-top:8px}
 </style></head><body><main><header>BINDER<em>33/</em> <span class="app-version"></span><div id="collector-title" hidden></div></header><section id="binder-storage-notice" hidden><p role="status">Le Binder a été modifié dans un autre onglet.</p><button type="button" id="binder-storage-refresh">Charger la dernière sauvegarde</button></section><div id="view"></div></main><nav><button data-page="collection"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M8 9h8M8 13h8"/></svg><span>Collection</span></button><button data-page="stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10h4v10M10 20V4h4v16M16 20v-7h4v7"/></svg><span>Stats</span></button><button data-page="achievements"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h8v7a4 4 0 0 1-8 0zM8 5H4v3a4 4 0 0 0 4 4M16 5h4v3a4 4 0 0 1-4 4M12 14v6M8 21h8"/></svg><span>Exploits</span></button><button data-page="journal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6C9 3 5 3 2 5v15c4-2 7-1 10 1 3-2 6-3 10-1V5c-3-2-7-2-10 1v15"/></svg><span>Journal</span></button><button data-page="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/><circle cx="12" cy="12" r="7"/></svg><span>Réglages</span></button></nav><dialog id="editor"></dialog><dialog id="trio-review" class="trio-review" aria-labelledby="trio-review-title"></dialog><dialog id="companion-erasure" aria-labelledby="erasure-title"></dialog><dialog id="deleteConfirm" aria-labelledby="deleteTitle"></dialog><dialog id="memory-dialog" class="memory-dialog" aria-label="Le Souvenir oublié"></dialog><script>
 // Single public version after the System awakening.
-const binderRelease = '2.9.29';
-const binderDevelopmentCount = 306;
+const binderRelease = '2.9.30';
+const binderDevelopmentCount = 307;
 function binderVersion() { return binderRelease; }
 const fields={ref:'Référence',name:'Nom',rarity:'Rareté',type:'Type',tcg:'TCG',publisher:'Éditeur',illustrator:'Illustrateur',set:'Set',lang:'Langue',notes:'Notes'}, keys=['tcg','set','rarity','type','lang','publisher','illustrator'];const optionalCardLists=new Set(['publisher','illustrator']);let state,page='collection',query='',sort='binder',filters={},currentPage=1,pageSize=33;const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])), norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim(), ordered=a=>[...new Set(a)].sort((a,b)=>a.localeCompare(b,'fr',{numeric:true,sensitivity:'base'}));const binderStorageKey='binder33-v1';
 let savedBinderState;
@@ -778,7 +783,7 @@ function shopNames(){return ordered([...(Array.isArray(state.shopNames)?state.sh
 function shopRows(cards=state.cards){const m=new Map();for(const c of cards){if(!['booster','bulk','purchase'].includes(c.origin)||!c.shop)continue;const key=norm(c.shop);if(!m.has(key))m.set(key,{name:c.shop,cards:[]});m.get(key).cards.push(c)}return [...m.values()].sort((a,b)=>b.cards.length-a.cards.length||a.name.localeCompare(b.name,'fr'))}
 const shopMapRegions={'Africa':'Afrique','Asia':'Asie','Europe':'Europe','North America':'Amérique du Nord','South America':'Amérique du Sud','Oceania':'Océanie','Americas':'Amériques'};
 const shopCountryNames=new Intl.DisplayNames(['fr'],{type:'region'});
-let shopMapData, shopMapRegion, shopMapSelected;
+let shopMapData, shopMapRegion;
 function loadShopMap(){
  return shopMapData??=fetch('./shop-map-countries.json').then(response=>{
   if(!response.ok)throw Error('Carte indisponible');
@@ -823,40 +828,24 @@ async function renderShopMap(){
   if(!regions.includes(shopMapRegion))shopMapRegion=regions.includes('Europe')?'Europe':regions[0];
   const shown=mapped.filter(row=>countries[row.location.country][0]===shopMapRegion);
   const regionButtons=regions.map(region=>`<button type="button" data-map-region="${esc(region)}" aria-pressed="${region===shopMapRegion}">${esc(shopMapRegions[region]||region)}</button>`).join('');
-  const map=shown.length?shopMapSvg(countries,shown):'';
+  const map=shown.length?shopMapGeometry(countries,shown):null;
   content.innerHTML=`${regions.length>1?'<div class="shop-map-regions" role="group" aria-label="Région">'+regionButtons+'</div>':''}
-   ${map}<div id="shop-map-details" aria-live="polite"></div>
+   ${map?`<div class="shop-map-controls"><button type="button" id="shop-map-minus" aria-label="Dézoomer">−</button><button type="button" id="shop-map-plus" aria-label="Zoomer">+</button><button type="button" id="shop-map-reset">Recentrer</button></div>
+   <svg class="shop-map-svg" viewBox="0 0 600 420" role="group" aria-label="Échoppes en ${esc(shopMapRegions[shopMapRegion]||shopMapRegion)}"><g class="shop-map-outlines" aria-hidden="true">${map.paths}</g><g class="shop-map-markers"></g></svg>`:''}<div id="shop-map-details" aria-live="polite"></div>
    <p class="muted">${missing?missing+' '+(missing===1?'échoppe reste à localiser':'échoppes restent à localiser')+'. ':''}<small>Contours © Natural Earth (domaine public) · Villes GeoNames</small></p>`;
-  const select=(index,focus=false)=>{
-   const location=shown[index].location;
-   shopMapSelected=shown[index].name;
-   content.querySelectorAll('[data-map-shop]').forEach(pin=>pin.setAttribute('aria-pressed',String(Number(pin.dataset.mapShop)===index)));
-   const nearby=shown.filter(row=>row.location.country===location.country&&row.location.lat===location.lat&&row.location.lon===location.lon);
-   const details=content.querySelector('#shop-map-details');
-   details.innerHTML=`<section class="stat-panel" tabindex="-1"><strong>${esc(location.city)} · ${esc(shopCountryNames.of(location.country))}</strong>${nearby.map(row=>`<p>${esc(row.name)} · ${row.cards.length} ${row.cards.length===1?'carte':'cartes'}</p>`).join('')}</section>`;
-   if(focus)details.firstElementChild.focus({preventScroll:true});
-  };
   content.querySelectorAll('[data-map-region]').forEach(button=>button.onclick=async()=>{
    shopMapRegion=button.dataset.mapRegion;
-   shopMapSelected='';
    await renderShopMap();
    $('#shop-map-content [aria-pressed="true"]')?.focus();
   });
-  content.querySelectorAll('[data-map-shop]').forEach(pin=>{
-   pin.onclick=()=>select(Number(pin.dataset.mapShop));
-   pin.onkeydown=event=>{
-    if(event.key==='Enter'||event.key===' '){event.preventDefault();select(Number(pin.dataset.mapShop),true)}
-   };
-  });
-  const selected=shown.findIndex(row=>row.name===shopMapSelected);
-  if(selected>=0)select(selected);
+  if(map)bindShopMapInteraction(content,map.points,shown);
  }catch{
   if(!content.isConnected)return;
   content.innerHTML='<p>La carte est momentanément indisponible.</p><button type="button">Réessayer</button>';
   content.querySelector('button').onclick=renderShopMap;
  }
 }
-function shopMapSvg(countries,rows){
+function shopMapGeometry(countries,rows){
  const shapes=[...new Set(rows.map(row=>row.location.country))].flatMap(code=>countries[code][1]);
  // Use one longitude window for all shapes and pins in the region, including across the date line.
  const longitudes=[...shapes.flatMap(ring=>ring.map(point=>point[0])),...rows.map(row=>row.location.lon)].sort((a,b)=>a-b);
@@ -878,17 +867,121 @@ function shopMapSvg(countries,rows){
   return [(300+(x-(minX+maxX)/2)*scale).toFixed(2),(210+(y-(minY+maxY)/2)*scale).toFixed(2)];
  };
  const paths=shapes.map(ring=>'<path d="M'+ring.map(point=>place(point).join(' ')).join(' L')+' Z"/>').join('');
- const pins=new Set();
- const markers=rows.map(({name,location},index)=>{
-  const [x,y]=place([location.lon,location.lat]);
-  const key=[location.country,location.lon,location.lat].join(':');
-  if(pins.has(key))return '';
-  pins.add(key);
-  const label=name+' · '+location.city;
-  const pressed=rows.some(row=>row.name===shopMapSelected&&row.location.country===location.country&&row.location.lat===location.lat&&row.location.lon===location.lon);
-  return `<g transform="translate(${x} ${y})" data-map-shop="${index}" tabindex="0" role="button" aria-pressed="${pressed}" aria-label="${esc(label)}"><circle r="20" fill="transparent"/><circle r="7" class="shop-map-pin"/></g>`;
- }).join('');
- return `<svg class="shop-map-svg" viewBox="0 0 600 420" role="group" aria-label="Échoppes en ${esc(shopMapRegions[shopMapRegion]||shopMapRegion)}"><g class="shop-map-outlines" aria-hidden="true">${paths}</g>${markers}</svg>`;
+ return {paths,points:rows.map(({location})=>place([location.lon,location.lat]).map(Number))};
+}
+function bindShopMapInteraction(content,points,rows){
+ const svg=content.querySelector('.shop-map-svg');
+ const outlines=svg.querySelector('.shop-map-outlines');
+ const markers=svg.querySelector('.shop-map-markers');
+ const details=content.querySelector('#shop-map-details');
+ const zoomIn=content.querySelector('#shop-map-plus');
+ const zoomOut=content.querySelector('#shop-map-minus');
+ const reset=content.querySelector('#shop-map-reset');
+ const width=600,height=420,maxZoom=64;
+ let zoom=1,x=0,y=0,groups=[],selected=null;
+ const clamp=(value,min,max)=>Math.min(max,Math.max(min,value));
+ function draw(){
+  outlines.setAttribute('transform',`translate(${x} ${y}) scale(${zoom})`);
+  const units=width/(svg.clientWidth||width);
+  groups=[];
+  points.forEach(([px,py],index)=>{
+   const sx=px*zoom+x,sy=py*zoom+y;
+   if(sx<0||sx>width||sy<0||sy>height)return;
+   const group=groups.find(group=>Math.hypot(group.x-sx,group.y-sy)<44*units);
+   if(group)group.indices.push(index);
+   else groups.push({x:sx,y:sy,indices:[index]});
+  });
+  markers.innerHTML=groups.map(({x,y,indices},i)=>{
+   const count=indices.length,row=rows[indices[0]];
+   const label=count>1?count+' échoppes':row.name+' · '+row.location.city;
+   return `<g transform="translate(${x} ${y}) scale(${units})" data-map-group="${i}" tabindex="0" role="button" aria-pressed="${selected!==null&&indices.includes(selected)}" aria-label="${esc(label)}"><circle r="22" fill="transparent"/><circle r="${count>1?13:6}" class="shop-map-pin"/>${count>1?`<text class="shop-map-count" y="0.36em">${count}</text>`:''}</g>`;
+  }).join('');
+  zoomIn.disabled=zoom>=maxZoom;
+  zoomOut.disabled=reset.disabled=zoom===1;
+ }
+ function camera(next,px,py,sx,sy){
+  zoom=clamp(next,1,maxZoom);
+  x=clamp(sx-px*zoom,width*(1-zoom),0);
+  y=clamp(sy-py*zoom,height*(1-zoom),0);
+  draw();
+ }
+ function zoomAt(next,sx=width/2,sy=height/2){
+  camera(next,(sx-x)/zoom,(sy-y)/zoom,sx,sy);
+ }
+ function activate(index,keyboard){
+  const group=groups[index];
+  if(!group)return;
+  const coordinates=group.indices.map(i=>points[i]);
+  const [px,py]=coordinates[0];
+  if(zoom<maxZoom&&coordinates.some(([a,b])=>a!==px||b!==py)){
+   const average=coordinates.reduce(([a,b],[c,d])=>[a+c/coordinates.length,b+d/coordinates.length],[0,0]);
+   camera(zoom*2,...average,width/2,height/2);
+   if(keyboard){
+    const next=groups.findIndex(candidate=>candidate.indices.includes(group.indices[0]));
+    markers.querySelector(`[data-map-group="${next}"]`)?.focus();
+   }
+   return;
+  }
+  selected=group.indices[0];
+  markers.querySelectorAll('[data-map-group]').forEach(pin=>pin.setAttribute('aria-pressed',String(Number(pin.dataset.mapGroup)===index)));
+  const location=rows[selected].location;
+  const sameCity=group.indices.every(i=>rows[i].location.city===location.city&&rows[i].location.country===location.country);
+  const title=sameCity?location.city+' · '+shopCountryNames.of(location.country):'Échoppes proches';
+  details.innerHTML=`<section class="stat-panel" tabindex="-1"><strong>${esc(title)}</strong>${group.indices.map(i=>{
+   const row=rows[i];
+   return `<p>${esc(row.name)}${sameCity?'':' · '+esc(row.location.city)} · ${row.cards.length} ${row.cards.length===1?'carte':'cartes'}</p>`;
+  }).join('')}</section>`;
+  if(keyboard)details.firstElementChild.focus({preventScroll:true});
+ }
+ zoomIn.onclick=()=>zoomAt(zoom*2);
+ zoomOut.onclick=()=>zoomAt(zoom/2);
+ reset.onclick=()=>{selected=null;details.replaceChildren();camera(1,0,0,0,0)};
+ const pointers=new Map();
+ let dragged=false;
+ function position(event){
+  const rect=svg.getBoundingClientRect();
+  return [(event.clientX-rect.left)*width/rect.width,(event.clientY-rect.top)*height/rect.height];
+ }
+ function metrics(){
+  const [a,b]=pointers.values();
+  return b?[(a[0]+b[0])/2,(a[1]+b[1])/2,Math.max(1,Math.hypot(a[0]-b[0],a[1]-b[1]))]:[...a,1];
+ }
+ svg.onpointerdown=event=>{
+  if(event.button!==0||pointers.size===2)return;
+  if(!pointers.size)dragged=false;
+  pointers.set(event.pointerId,position(event));
+  if(pointers.size===2)dragged=true;
+ };
+ svg.onpointermove=event=>{
+  if(!pointers.has(event.pointerId))return;
+  const [beforeX,beforeY,beforeDistance]=metrics();
+  const next=position(event),previous=pointers.get(event.pointerId);
+  if(!dragged&&Math.hypot(next[0]-previous[0],next[1]-previous[1])<5)return;
+  dragged=true;
+  if(!svg.hasPointerCapture(event.pointerId))svg.setPointerCapture(event.pointerId);
+  pointers.set(event.pointerId,next);
+  const [afterX,afterY,afterDistance]=metrics();
+  camera(zoom*afterDistance/beforeDistance,(beforeX-x)/zoom,(beforeY-y)/zoom,afterX,afterY);
+ };
+ const release=event=>pointers.delete(event.pointerId);
+ svg.onpointerup=svg.onpointercancel=svg.onlostpointercapture=release;
+ svg.onpointerleave=event=>{if(!svg.hasPointerCapture(event.pointerId))release(event)};
+ svg.onclick=event=>{
+  const pin=event.target.closest('[data-map-group]');
+  if(pin&&!dragged)activate(Number(pin.dataset.mapGroup),false);
+ };
+ svg.onkeydown=event=>{
+  const pin=event.target.closest('[data-map-group]');
+  if(pin&&(event.key==='Enter'||event.key===' ')){event.preventDefault();activate(Number(pin.dataset.mapGroup),true)}
+ };
+ draw();
+ if(typeof ResizeObserver!=='undefined'){
+  const observer=new ResizeObserver(()=>{
+   if(svg.isConnected)draw();
+   else observer.disconnect();
+  });
+  observer.observe(svg);
+ }
 }
 function bindShopLocation(pane){
  const q=id=>pane.querySelector('#'+id);
@@ -1559,7 +1652,7 @@ function binderStatsKpis(cardCount){
     <div><strong>${fullPages} / ${binderCapacity/binderPageSlots}</strong><small>Pages remplies</small></div>
   </div>`;
 }
-function renderStats(){const n=state.cards.length,distinct=k=>new Set(state.cards.filter(c=>c[k]).map(c=>k==='set'?setGroupKey(c.tcg,c.set):k==='tcg'?tcgCanonical(c.tcg):c[k])).size;$('#view').innerHTML='<h2>Statistiques</h2>'+curiosityPanel()+constellationPanel()+'<section class="stat-panel stat-hero"><small>MA COLLECTION</small><strong>'+n+'</strong><span>Cartes collectionnées</span></section><div class="stat-kpis">'+[['TCG',distinct('tcg')],['Sets',distinct('set')],['Langues',distinct('lang')]].map(([k,v])=>'<div><strong>'+v+'</strong><small>'+k+'</small></div>').join('')+'</div>'+binderStatsKpis(n)+"<div class=\"stat-chapter\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"m15.5 8.5-2.5 6-5 1 2-5z\"/></svg><span>Les Mondes Explorés</span></div>"+statGroup('tcg')+natureStats()+statGroup('set')+statGroup('rarity')+statGroup('type')+colorStats()+statGroup('lang')+"<div class=\"stat-chapter\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"9\" cy=\"8\" r=\"3\"/><path d=\"M3 20v-2a6 6 0 0 1 12 0v2M17 5a3 3 0 0 1 0 6M17 14a5 5 0 0 1 4 5\"/></svg><span>Les Compagnons de Route</span></div>"+contributorPanel()+"<div class=\"stat-chapter\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M6 3h12l5 7-11 12L1 10zM1 10h22M6 3l3 7 3 12 3-12 3-7\"/></svg><span>Les Trésors de l’Expédition</span></div>"+trioPanel()+refletPanels()+relicStatsPanel()+vestigeStatsPanel()+"<div class=\"stat-chapter\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"m12 19 7-7 3-8-8 3-7 7-2 6 6-2zM14 10l-4 4M4 21h16\"/></svg><span>Les Artisans des Mondes</span></div>"+publisherStats()+illustratorStats()+"<div class=\"stat-chapter\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M5 3h14M5 21h14M7 3v4c0 3 5 5 5 5s5-2 5-5V3M7 21v-4c0-3 5-5 5-5s5 2 5 5v4\"/></svg><span>Les Échos du Temps</span></div>"+timeStats()+"<div class=\"stat-chapter\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M12 6c-3-2-7-2-10-1v15c3-1 7-1 10 1 3-2 7-2 10-1V5c-3-1-7-1-10 1zM12 6v15\"/></svg><span>Les Chroniques de l’Expédition</span></div>"+originStats()+shopStats()+expeditionRecords()+exStats()+'<div class="stat-chapter" style="color:#58dcd3"><svg viewBox="0 0 24 24" aria-hidden="true" style="stroke:#58dcd3">'+rpgStatIcons.Intelligence+'</svg><span>Les Archives du Savoir</span></div>'+binderQuizKnowledgeStats();bindConstellation();$('#shop-map-open').onclick=()=>{shopMapSelected='';shopMapRegion=null;page='shop-map';render();document.querySelector('main').scrollTop=0};$('#trio-review-open').onclick=()=>showTrioReview();document.querySelectorAll('[data-vestige-card]').forEach(b=>b.onclick=()=>{const c=state.cards.find(c=>String(c.id)===b.dataset.vestigeCard);if(c)edit(c)});document.querySelectorAll('[data-stat-fold]').forEach(d=>d.ontoggle=()=>{if(d.open)openStatSections.add(d.dataset.statFold);else openStatSections.delete(d.dataset.statFold)});$('#sky-open').onclick=()=>{page='sky';render();document.querySelector('main').scrollTop=0};$('#companions-open').onclick=()=>{page='companions';render();document.querySelector('main').scrollTop=0};$('#curiosity-next').onclick=()=>{$('#curiosity-text').textContent=nextCuriosity()};document.querySelectorAll('[data-stat-key]').forEach(b=>b.onclick=()=>{filters=b.dataset.statKey==='set'?{setGroup:b.dataset.statValue}:{[b.dataset.statKey]:b.dataset.statValue};query='';currentPage=1;page='collection';render();document.querySelector('main').scrollTop=0})}
+function renderStats(){const n=state.cards.length,distinct=k=>new Set(state.cards.filter(c=>c[k]).map(c=>k==='set'?setGroupKey(c.tcg,c.set):k==='tcg'?tcgCanonical(c.tcg):c[k])).size;$('#view').innerHTML='<h2>Statistiques</h2>'+curiosityPanel()+constellationPanel()+'<section class="stat-panel stat-hero"><small>MA COLLECTION</small><strong>'+n+'</strong><span>Cartes collectionnées</span></section><div class="stat-kpis">'+[['TCG',distinct('tcg')],['Sets',distinct('set')],['Langues',distinct('lang')]].map(([k,v])=>'<div><strong>'+v+'</strong><small>'+k+'</small></div>').join('')+'</div>'+binderStatsKpis(n)+"<div class=\"stat-chapter\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"m15.5 8.5-2.5 6-5 1 2-5z\"/></svg><span>Les Mondes Explorés</span></div>"+statGroup('tcg')+natureStats()+statGroup('set')+statGroup('rarity')+statGroup('type')+colorStats()+statGroup('lang')+"<div class=\"stat-chapter\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"9\" cy=\"8\" r=\"3\"/><path d=\"M3 20v-2a6 6 0 0 1 12 0v2M17 5a3 3 0 0 1 0 6M17 14a5 5 0 0 1 4 5\"/></svg><span>Les Compagnons de Route</span></div>"+contributorPanel()+"<div class=\"stat-chapter\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M6 3h12l5 7-11 12L1 10zM1 10h22M6 3l3 7 3 12 3-12 3-7\"/></svg><span>Les Trésors de l’Expédition</span></div>"+trioPanel()+refletPanels()+relicStatsPanel()+vestigeStatsPanel()+"<div class=\"stat-chapter\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"m12 19 7-7 3-8-8 3-7 7-2 6 6-2zM14 10l-4 4M4 21h16\"/></svg><span>Les Artisans des Mondes</span></div>"+publisherStats()+illustratorStats()+"<div class=\"stat-chapter\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M5 3h14M5 21h14M7 3v4c0 3 5 5 5 5s5-2 5-5V3M7 21v-4c0-3 5-5 5-5s5 2 5 5v4\"/></svg><span>Les Échos du Temps</span></div>"+timeStats()+"<div class=\"stat-chapter\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M12 6c-3-2-7-2-10-1v15c3-1 7-1 10 1 3-2 7-2 10-1V5c-3-1-7-1-10 1zM12 6v15\"/></svg><span>Les Chroniques de l’Expédition</span></div>"+originStats()+shopStats()+expeditionRecords()+exStats()+'<div class="stat-chapter" style="color:#58dcd3"><svg viewBox="0 0 24 24" aria-hidden="true" style="stroke:#58dcd3">'+rpgStatIcons.Intelligence+'</svg><span>Les Archives du Savoir</span></div>'+binderQuizKnowledgeStats();bindConstellation();$('#shop-map-open').onclick=()=>{shopMapRegion=null;page='shop-map';render();document.querySelector('main').scrollTop=0};$('#trio-review-open').onclick=()=>showTrioReview();document.querySelectorAll('[data-vestige-card]').forEach(b=>b.onclick=()=>{const c=state.cards.find(c=>String(c.id)===b.dataset.vestigeCard);if(c)edit(c)});document.querySelectorAll('[data-stat-fold]').forEach(d=>d.ontoggle=()=>{if(d.open)openStatSections.add(d.dataset.statFold);else openStatSections.delete(d.dataset.statFold)});$('#sky-open').onclick=()=>{page='sky';render();document.querySelector('main').scrollTop=0};$('#companions-open').onclick=()=>{page='companions';render();document.querySelector('main').scrollTop=0};$('#curiosity-next').onclick=()=>{$('#curiosity-text').textContent=nextCuriosity()};document.querySelectorAll('[data-stat-key]').forEach(b=>b.onclick=()=>{filters=b.dataset.statKey==='set'?{setGroup:b.dataset.statValue}:{[b.dataset.statKey]:b.dataset.statValue};query='';currentPage=1;page='collection';render();document.querySelector('main').scrollTop=0})}
 function render(){observeFinishShine();migrateTcgIdentities();exBanner();for(const c of state.cards){if(Array.isArray(c.colors)&&c.colors.includes('Crème'))c.colors=[...new Set(c.colors.map(v=>v==='Crème'?'Gris':v))];}publisherInit();illustratorInit();timeInit();journalInit();memorySync();migrateAchievementNames();companionSync();checkAchievements();updateCapsule();renderCollectorTitle();rpgSync();showBinder33Day();questRefresh();document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===(['sky','shop-map'].includes(page)?'stats':page)));if(['pending','quiz','passed','failed'].includes(state.rpg?.urgent?.status)&&!state.rpg.urgent.resultShown)queueMicrotask(rpgUrgentPrompt);if(page==='player'){if(rpgSanctionScreen('player'))return;if(state.rpg?.awake){rpgQuest('daily');rpgQuest('weekly');rpgQuest('monthly');rpgWeeklySync();rpgMonthlySync(null)}renderPlayer();return}if(state.rpg?.awake&&['collection','stats','journal'].includes(page)&&!rpgSanctionActive(page==='stats'?'stats':page)){rpgQuest('daily');rpgQuest('weekly');rpgQuest('monthly');rpgWeeklySync();rpgMonthlySync(null);rpgTrackVisit(page)}queueMicrotask(()=>{rpgPlaceFragment();if(page!=='collection')questRenderAction()});if(page==='sky'||page==='shop-map'){if(rpgSanctionScreen('stats'))return;if(page==='sky')renderSky();else renderShopMap();return}if(page==='companions'){renderCompanions();return}if(page==='journal'){if(rpgSanctionScreen('journal'))return;renderJournal();return}if(page==='achievements'){renderAchievements();return}if(page==='collection'){ const hunting=!!questSearchRequest(); $('#view').innerHTML=`<div class="row"><div><small>MA COLLECTION</small><h2>${state.cards.length} ${(state.cards.length)===1?'carte':'cartes'}</h2></div><button class="primary" id="add" ${rpgSanctionActive('add')?'disabled title="ACCÈS REFUSÉ : ajout de carte temporairement interdit"':''} aria-label="Poursuivre l’expédition : ajouter une carte"><svg class="expedition-rose" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 13C6 13 4 8 7 5C9 3 11 4 12 5C14 2 19 4 19 8C19 11 16 13 12 13Z"/><path d="M7 5C7 9 11 11 15 9C18 7 15 4 12 5C9 6 11 9 13 8"/><path d="M12 13V22M12 18C8 18 5 16 5 14C9 14 12 16 12 18M12 20C16 20 19 17 19 15C15 15 12 18 12 20"/></svg><span>Poursuivre…</span></button></div><div class="collection-search"><input id="search" placeholder="Nom, référence…" value="${esc(hunting?'':query)}" ${hunting?'disabled':''}><button type="button" id="search-clear" aria-label="Effacer la recherche" ${!hunting&&query?"":"hidden"}><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="row" style="margin:12px 0"><select id="sort" style="width:auto" ${hunting?'disabled':''}><option value="binder">Ordre Binder</option><option value="yearAsc">Année : ancienne → récente</option><option value="yearDesc">Année : récente → ancienne</option>${['name','tcg','ref','rarity','set','lang','type'].map(k=>`<option value="${k}">${fields[k]}</option>`).join('')}</select><button id="filter" ${hunting?'disabled':''}>Filtres<span id="filter-dot" hidden aria-label="Filtres actifs"></span></button></div><div id="active-filter" class="active-filter"></div><div id="filters" class="hidden">${keys.map(k=>`<label>${fields[k]}</label><select data-filter="${k}">${select(k,filters[k])}</select>`).join('')}<label>Famille de raretés</label><select data-filter="rarityFamily"><option value="">Toutes</option>${rarityFamilies().map(f=>`<option value="${esc(f.id)}" ${filters.rarityFamily===f.id?'selected':''}>${esc(f.name)}</option>`).join('')}</select><label>Année de sortie</label><select data-filter="year"><option value="">Toutes</option>${[...years(state.cards),'unknown'].map(y=>`<option value="${y}" ${filters.year===String(y)?'selected':''}>${y==='unknown'?'Non renseignée':y}</option>`).join('')}</select><label>Origine</label><select data-filter="origin"><option value="">Toutes</option>${[['personal','L’Explorateur'],...originStatDefs].map(([k,label])=>`<option value="${k}" ${filters.origin===k?'selected':''}>${label}</option>`).join('')}</select><label>Contributeur</label><select data-filter="donor"><option value="">Tous</option>${donorNames().map(n=>`<option value="${esc(n)}" ${filters.donor===n?'selected':''}>${esc(n)}</option>`).join('')}</select><label>Vestiges du Passé</label><select data-filter="vestige"><option value="">Toutes</option><option value="yes" ${filters.vestige==='yes'?'selected':''}>Vestiges uniquement</option></select><label>Reliques légendaires</label><select data-filter="relic"><option value="">Toutes</option><option value="yes" ${filters.relic==='yes'?'selected':''}>Reliques uniquement</option></select><label>Couleur de la carte</label><select data-filter="color"><option value="">Toutes</option>${colorNames().map(n=>`<option ${filters.color===n?'selected':''} value="${esc(n)}">${esc(n)}</option>`).join('')}</select></div><div class="row" style="margin:16px 0 4px"><small id="range"></small></div><div id="pagination-top" class="binder-pagination"></div><div id="cards"></div><button type="button" id="add-next" hidden aria-label="Pour celle qui vient maintenant : ajouter une carte"><svg class="expedition-rose" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 13C6 13 4 8 7 5C9 3 11 4 12 5C14 2 19 4 19 8C19 11 16 13 12 13Z"/><path d="M7 5C7 9 11 11 15 9C18 7 15 4 12 5C9 6 11 9 13 8"/><path d="M12 13V22M12 18C8 18 5 16 5 14C9 14 12 16 12 18M12 20C16 20 19 17 19 15C15 15 12 18 12 20"/></svg><span>Pour celle qui vient maintenant…</span></button><div id="pagination" class="binder-pagination"></div>`;$('#sort').value=hunting?'binder':sort;$('#add').disabled||=hunting;$('#sort').onchange=e=>{sort=e.target.value;currentPage=1;list()};$('#search').oninput=e=>{query=e.target.value;$('#search-clear').hidden=!query;currentPage=1;list()};$('#search-clear').onclick=()=>{const input=$('#search');input.value='';input.blur();input.dispatchEvent(new Event('input',{bubbles:true}));};$('#add').onclick=()=>edit();$('#add-next').onclick=()=>edit();$('#filter').onclick=()=>$('#filters').classList.toggle('hidden');document.querySelectorAll('[data-filter]').forEach(e=>e.onchange=()=>{filters[e.dataset.filter]=e.value;currentPage=1;list()});list()}else if(page==='stats'){if(rpgSanctionScreen('stats'))return;renderStats()}else settingsV2()}
 function renderPagination(pages){
  const go=value=>{const n=Number(value);if(!Number.isInteger(n)||n<1||n>pages||n===currentPage){document.querySelectorAll('.binder-page-number').forEach(e=>e.value=currentPage);return;}const scroller=$('main');if(document.activeElement?.matches('.binder-page-number'))document.activeElement.blur();scroller.scrollTop=0;currentPage=n;list();scroller.scrollTop=0;requestAnimationFrame(()=>{if(page==='collection'&&currentPage===n){scroller.scrollTop=0;}});};
