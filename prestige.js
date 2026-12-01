@@ -279,8 +279,7 @@ document.addEventListener('click',event=>{
   showPrestigeDetail(name, [
     ['Cartes offertes',count],
     ['Prestige des cartes',prestigeNumber(base)],
-    ['Bonus de contribution','+'+bonus+' %'],
-    ['Coefficient','×'+prestigeNumber(1+bonus/100)]
+    ['Bonus de contribution','+'+bonus+' %']
   ],total,'+5 % par tranche de 5 cartes offertes, jusqu’à +20 %.');
 });
 function showPrestigeDetail(title, rows, total, note='') {
