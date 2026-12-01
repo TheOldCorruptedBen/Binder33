@@ -234,10 +234,10 @@ function prestigeJewels() {
     const leaders = worlds.get(key);
     if(!leaders.length || leaders[0].value===row.value) leaders.push(row);
   }
-  return `<section class="stat-panel"><h3>Les Joyaux du Binder</h3>
+  return statFold('prestige-jewels','Les Joyaux du Binder',rows.length+(rows.length===1?' carte':' cartes'),`
     <div class="prestige-jewel-podium">${rows.slice(0,3).map((row,i)=>line(row,rank(i))).join('') || '<p class="muted">Aucune carte.</p>'}</div>
     ${rows.length>3?statFold('prestige-all','Classement complet',rows.length+' cartes',rows.map((row,i)=>line(row,rank(i))).join('')):''}
-    ${worlds.size?statFold('prestige-worlds','Joyaux des univers',worlds.size+' TCG',[...worlds.values()].flat().map(row=>line(row)).join('')):''}</section>`;
+    ${worlds.size?statFold('prestige-worlds','Joyaux des univers',worlds.size+' TCG',[...worlds.values()].flat().map(row=>line(row)).join('')):''}`);
 }
 function prestigeOpenCard(id) {
   const card = state.cards.find(c=>c.id===id);
