@@ -274,6 +274,7 @@ document.addEventListener('click',event=>{
 document.addEventListener('click',event=>{
   const button = event.target.closest('[data-prestige-donor]');
   if(!button) return;
+  event.preventDefault();
   const name = button.dataset.prestigeDonor;
   const {count,base,bonus,total} = prestigeDonorDetail(name);
   showPrestigeDetail(name, [
