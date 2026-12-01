@@ -40,3 +40,5 @@
 .first-edition-badge { --finish:var(--prestige-gold); white-space:nowrap; }
 .card-name-field { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:8px; }
 .card-name-field .first-edition-option { margin:0; gap:6px; font-size:.8rem; }
+
+.first-edition-badge sup, .first-edition-option sup { font-size:.72em; line-height:0; }
