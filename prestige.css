@@ -29,3 +29,10 @@
 @keyframes prestige-reveal { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:none; } }
 @keyframes prestige-light { from { opacity:.15; transform:scale(.88) rotate(-12deg); } to { opacity:1; transform:none; } }
 @media(prefers-reduced-motion:reduce) { .prestige-reveal[open], .prestige-reveal .prestige-emblem { animation:none; } }
+.donor-podium { display:flex; align-items:flex-end; gap:8px; text-align:center; }
+.donor-podium-entry, .donor-list-entry { position:relative; }
+.donor-filter-hit { position:absolute; z-index:1; inset:0; width:100%; padding:0; border:0; background:transparent; }
+.donor-podium-meta { display:flex; justify-content:center; align-items:center; flex-wrap:wrap; }
+.donor-podium-meta small, .prestige-donor-badge { font-size:12px; }
+.prestige-donor-badge { position:relative; z-index:2; min-height:28px; padding:0 3px; border:0; background:transparent; font-weight:400; }
+.donor-filter-hit:focus-visible, .prestige-donor-badge:focus-visible { outline:2px solid var(--prestige-gold); outline-offset:2px; }

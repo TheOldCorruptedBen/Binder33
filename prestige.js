@@ -153,7 +153,19 @@ function prestigePeople(cards, origin) {
   }
   return [...people.values()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'fr'));
 }
+function prestigeDonorDetail(name) {
+  const cards = state.cards.filter(card=>card.origin==='gift' && card.donor===name);
+  const base = prestigeTotal(cards);
+  const bonus = Math.min(20, Math.floor(cards.length/5)*5);
+  return {count:cards.length,base,bonus,total:base*(1+bonus/100)};
+}
+function prestigeDonorBadge(name) {
+  const {total} = prestigeDonorDetail(name);
+  return `<button type="button" class="prestige-donor-badge" data-prestige-donor="${esc(name)}"
+    aria-label="Détail du Prestige de ${esc(name)} : ${prestigeNumber(total)}">${prestigeMark(total)}</button>`;
+}
 function prestigePerson(name, origin) {
+  if(origin==='gift') return prestigeDonorDetail(name).total;
   return prestigePeople(state.cards,origin).find(([label])=>norm(label)===norm(name))?.[1] ?? 0;
 }
 function prestigeCardSnapshot(card) {
@@ -251,20 +263,37 @@ document.addEventListener('click',event=>{
   if(!button || questSearchRequest()) return;
   const card = state.cards.find(item=>String(item.id)===button.dataset.prestigeCard);
   if(!card) return;
-  const d = prestigeDetail(card), dialog = document.createElement('dialog');
-  dialog.className = 'prestige-dialog';
+  const d = prestigeDetail(card);
   const date = new Date(d.reference+(d.reference.length===7?'-01':'')+'T12:00:00').toLocaleDateString('fr-FR',{
     year:'numeric', month:'long', ...(d.reference.length===10?{day:'numeric'}:{})
   });
   const rows = [['Rareté',d.rarity],['Type','×'+prestigeNumber(d.type)],['Langue','×'+prestigeNumber(d.language)],
     ['Ancienneté','×'+prestigeNumber(d.age)],['Date de référence',date]];
-  dialog.innerHTML = `<h2>${prestigeDiamond} Prestige</h2><p>${esc(card.name)} · ${esc(card.ref)}</p><dl>${rows.map(([name,value])=>
-    `<dt>${esc(name)}</dt><dd>${esc(value)}</dd>`).join('')}<dt>Prestige final</dt><dd>${prestigeMark(d.total)}</dd></dl>
+  showPrestigeDetail(card.name+' · '+card.ref, rows, d.total);
+});
+document.addEventListener('click',event=>{
+  const button = event.target.closest('[data-prestige-donor]');
+  if(!button) return;
+  const name = button.dataset.prestigeDonor;
+  const {count,base,bonus,total} = prestigeDonorDetail(name);
+  showPrestigeDetail(name, [
+    ['Cartes offertes',count],
+    ['Prestige des cartes',prestigeNumber(base)],
+    ['Bonus de contribution','+'+bonus+' %'],
+    ['Coefficient','×'+prestigeNumber(1+bonus/100)]
+  ],total,'+5 % par tranche de 5 cartes offertes, jusqu’à +20 %.');
+});
+function showPrestigeDetail(title, rows, total, note='') {
+  const dialog = document.createElement('dialog');
+  dialog.className = 'prestige-dialog';
+  dialog.innerHTML = `<h2>${prestigeDiamond} Prestige</h2><p>${esc(title)}</p><dl>${rows.map(([name,value])=>
+    `<dt>${esc(name)}</dt><dd>${esc(String(value))}</dd>`).join('')}<dt>Prestige final</dt><dd>${prestigeMark(total)}</dd></dl>
+    ${note?`<p><small>${esc(note)}</small></p>`:''}
     <form method="dialog"><button autofocus>Fermer</button></form>`;
   dialog.addEventListener('close',()=>dialog.remove(),{once:true});
   document.body.append(dialog);
   dialog.showModal();
-});
+}
 function prestigeExploration(cards, exploration) {
   if(!cards.length && exploration.end && !exploration.prestigeTracked) {
     return '<p class="muted">Prestige historique indisponible.</p>';
