@@ -1,6 +1,6 @@
 'use strict';
 
-const prestigeScaleVersion = 1;
+const prestigeScaleVersion = 2;
 const prestigeFallback = '2026-11';
 const prestigeRarities = Object.fromEntries([
   ['Base','B',1], ['Normal','N',1], ['Common','C',1], ['Uncommon','U',2],
@@ -99,7 +99,7 @@ function prestigeRename(field, old, target, merge) {
   delete names[old];
 }
 
-function prestigeDetail(card) {
+function prestigeDetail(card, scale = prestigeScaleVersion) {
   const reference = card.prestigeReference || prestigeFallback;
   const rarityKey = prestigeToken('rarity',card.rarity,prestigeRarities);
   const [rarity, code] = prestigeRarities[rarityKey] || [1,''];
@@ -112,7 +112,10 @@ function prestigeDetail(card) {
       Number(validMonth(card.month) && +reference.slice(5,7)<Number(card.month)));
   }
   const age = [1,1.25,1.5,2,2.5,3,3.5,4][Math.min(7,Math.floor(years/5))];
-  return {rarity,type,language,age,reference,total:rarity*type*language*age};
+  const total = rarity*type*language*age;
+  if(scale===1) return {rarity,type,language,age,reference,total};
+  const edition = card.firstEdition===true ? 1.25 : 1;
+  return {rarity,type,language,age,reference,edition,total:total*edition};
 }
 
 const prestigeValue = card => prestigeDetail(card).total;
@@ -186,7 +189,7 @@ function prestigeNovemberPayload() {
   return JSON.stringify(state.cards.slice().sort((a,b)=>a.id-b.id).map(card=>[
     ...fields.map(field=>String(card[field]??'')),
     dates.get(String(card.id))||'',times.get(String(card.id))||'',card.prestigeReference,
-    prestigeDetail(card),tcgCanonical(card.tcg),tcgLabel(tcgCanonical(card.tcg),card.tcg)
+    prestigeDetail(card,1),tcgCanonical(card.tcg),tcgLabel(tcgCanonical(card.tcg),card.tcg)
   ]));
 }
 const prestigeNovemberDigest = '7160282c62ea997a73bffc627b59170c9a08788d6dc0ff90070f31930c6faeb1';
@@ -195,7 +198,9 @@ function prestigeNovember() {
   const binder = state, capsule = binder.capsules?.[prestigeFallback];
   if(!capsule || capsule.prestige || capsule.cards!==150 || binder.cards.length!==150 ||
     capsule.at!=='2026-11-30T22:59:40.377Z' || !crypto.subtle || prestigeNovemberPending===binder) return;
-  const payload = prestigeNovemberPayload(), snapshot = prestigeSnapshot(binder.cards);
+  const payload = prestigeNovemberPayload();
+  const snapshot = prestigeSnapshot(binder.cards.map(card=>({...card,firstEdition:false})));
+  snapshot.scale = 1;
   prestigeNovemberPending = binder;
   crypto.subtle.digest('SHA-256',new TextEncoder().encode(payload)).then(bytes=>{
     const hex = [...new Uint8Array(bytes)].map(b=>b.toString(16).padStart(2,'0')).join('');
@@ -268,7 +273,8 @@ document.addEventListener('click',event=>{
     year:'numeric', month:'long', ...(d.reference.length===10?{day:'numeric'}:{})
   });
   const rows = [['Rareté',d.rarity],['Type','×'+prestigeNumber(d.type)],['Langue','×'+prestigeNumber(d.language)],
-    ['Ancienneté','×'+prestigeNumber(d.age)],['Date de référence',date]];
+    ['Ancienneté','×'+prestigeNumber(d.age)],
+    ...(d.edition>1?[['Première édition','×'+prestigeNumber(d.edition)]]:[]),['Date de référence',date]];
   showPrestigeDetail(card.name+' · '+card.ref, rows, d.total);
 });
 document.addEventListener('click',event=>{
@@ -448,6 +454,7 @@ function prestigeBindCsv(pane, columns, getRows) {
         const card = Object.fromEntries(fieldsByColumn.flatMap((field,i)=>field?[[field,row[i].trim()]]:[]));
         if(required.some(field=>!card[field])) throw Error('Une carte a des champs obligatoires vides.');
         delete card.prestigeValue;
+        card.firstEdition = ['oui','true','1'].includes(norm(card.firstEdition));
         const color = card.color;
         delete card.color;
         if(card.year && !validYear(card.year) || card.month && (!card.year || !validMonth(card.month))) {
@@ -494,5 +501,5 @@ function prestigeBindCsv(pane, columns, getRows) {
   };
 }
 function prestigeCsvCardKey(card) {
-  return JSON.stringify([tcgCanonical(card.tcg),norm(card.set),norm(card.ref),norm(card.lang),norm(card.type)]);
+  return JSON.stringify([tcgCanonical(card.tcg),norm(card.set),norm(card.ref),norm(card.lang),norm(card.type),card.firstEdition===true]);
 }
