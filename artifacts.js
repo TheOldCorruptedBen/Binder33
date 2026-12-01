@@ -21,7 +21,7 @@ const artifactDefinitions = {
   mirror: {name:'Le Miroir du 33/', type:'date', description:'Duplique l’XP d’une carte ajoutée pendant la Journée du 33/.', icon:'M12 2l7 5v10l-7 5-7-5V7zm-3 9 5-5m-2 10 4-4'},
   token: {name:'Le Jeton du colporteur', type:'month', description:'Accorde 20 XP pour une exploration clôturée ce mois-ci avec une carte ajoutée.', icon:'M8 9h8l2 7H6zm2 0V7a2 2 0 0 1 4 0v2', circle:true},
   dormant: {name:'La Relique scellée', type:'dormant', description:'« Trois mondes m’ont donné un visage. Une seule corne me trahit. »', icon:'M12 2l8 5-2 12-6 3-6-3L4 7zm0 6v8m-3-4h6'},
-  ornament: {name:'L’Ornement de l’Avent', type:'ornament', description:'À équiper sur le profil Joueur.', icon:'M12 2l2 7 7 3-7 2-2 8-2-8-7-2 7-3zm6 2v4m-2-2h4'},
+  ornament: {name:'L’Ornement de l’Avent 2026', type:'ornament', description:'À équiper sur le profil Joueur.', icon:'M12 2l2 7 7 3-7 2-2 8-2-8-7-2 7-3zm6 2v4m-2-2h4'},
   trace: {name:'L’Éclat de la mémoire', type:'recharge', recharge:artifactWeek, description:'Accorde 25 XP lorsque l’éclat est rechargé.', icon:'M4 5h16v15H4zM8 5V2m8 3V2M4 9h16m-8 2 1 2 2 1-2 1-1 2-1-2-2-1 2-1'},
   knot: {name:'Le Nœud des routes', type:'stock', description:'Accorde immédiatement 40 XP.', icon:'M8 7l4-4 4 4-8 10-4-4 8-10m4 14-4 4-4-4 8-10 4 4-8 10'},
   archive: {name:'La Clef des archives', type:'recharge', recharge:artifactWeek*2, description:'Accorde 35 XP lorsque les archives ont rechargé la clef.', icon:'M14 4a5 5 0 1 1-4 8l-6 6v3h3v-3h3v-2l3-3'}
@@ -129,6 +129,7 @@ const artifactDiscoveryStories = {
 function awardArtifact(id, source) {
   const inventory=artifactInventory();
   const entry=inventory[id]??={quantity:0,obtainedAt:new Date().toISOString(),source};
+  if(id==='ornament') syncArtifactBreaks();
   journalArtifactDiscovery(id,entry);
   if(artifactDefinitions[id].type==='stock') entry.quantity++;
 }
@@ -511,8 +512,8 @@ function artifactSvg(id, illustrated=false) {
 
 function artifactAvailable(id, date=new Date()) {
   const entry=state.rpg?.artifacts?.[id];
-  if(!entry) return false;
-  const definition=artifactDefinitions[id], day=artifactDay(date);
+  if(!entry||artifactIsBroken(id,entry,date)) return false;
+  const definition=artifactDefinition(id), day=artifactDay(date);
   switch(definition.type) {
     case 'stock': return entry.quantity>0;
     case 'date': return Number(day.slice(-2))+Number(day.slice(5,7))===33 && entry.lastUsed!==day;
@@ -524,7 +525,7 @@ function artifactAvailable(id, date=new Date()) {
 
 function spendArtifact(id, date=new Date()) {
   if(checkBinderStorage()||!artifactAvailable(id,date)) return false;
-  const entry=artifactInventory()[id], type=artifactDefinitions[id].type;
+  const entry=artifactInventory()[id], type=artifactDefinition(id).type;
   entry.uses=(Number(entry.uses)||0)+1;
   if(type==='stock') entry.quantity--;
   if(type==='date') entry.lastUsed=artifactDay(date);
@@ -560,7 +561,7 @@ function canExtendDaily(quest) {
     &&state.rpg.dailyExtension?.period!==quest.period&&artifactAvailable('hourglass');
 }
 
-function artifactButton(id,label=artifactDefinitions[id].name) {
+function artifactButton(id,label=artifactDefinition(id).name) {
   return `<button type="button" class="artifact-button" data-artifact-use="${id}">${artifactSvg(id)}${esc(label)}</button>`;
 }
 
@@ -580,6 +581,7 @@ function artifactExploration() {
 }
 
 function animateArtifactUse(id,button,done=()=>{}) {
+  if(!artifactDefinitions[id]) return done();
   const icon=button?.closest('.artifact-card')?.querySelector('.artifact-card-icon')||button?.querySelector('.artifact-icon');
   if(!icon||matchMedia('(prefers-reduced-motion: reduce)').matches) return done();
   const kind=artifactDefinitions[id].type==='stock'?'break':'glitch';
@@ -599,6 +601,8 @@ function animateArtifactUse(id,button,done=()=>{}) {
 }
 
 function artifactUse(id,button) {
+  const entry=state.rpg?.artifacts?.[id];
+  if(!entry||artifactIsBroken(id,entry)) return;
   if(id==='hourglass') return extendDailyQuest(button);
   const now=new Date();
   let xp=0;
@@ -615,12 +619,12 @@ function artifactUse(id,button) {
       mirror:()=>Math.round(10*rpgWeight(card)*(rpgLanguageFactors(state.cards).get(card.id)??1))*2,
       token:()=>binder33Xp(20,now), trace:()=>binder33Xp(25,now),
       knot:()=>binder33Xp(40,now), archive:()=>binder33Xp(35,now)
-    }[id]?.()||0;
+    }[id]?.()||(entry.definition?binder33Xp(20,now):0);
     state.rpg.bonus=(state.rpg.bonus||0)+xp;
   }
   save();
   const finished=()=>{
-    if(xp) rpgNotice(artifactDefinitions[id].name,'+'+xp+' XP');
+    if(xp) rpgNotice(artifactDefinition(id).name,'+'+xp+' XP');
     render();
   };
   if(id==='ornament'&&!state.rpg.artifactOrnament) finished();
@@ -649,7 +653,7 @@ function bindArtifactCards(container) {
 }
 function artifactPanel() {
   const now=new Date(), inventory=artifactInventory();
-  const discovered=Object.keys(artifactDefinitions).filter(id=>inventory[id]);
+  const discovered=Object.keys(inventory).filter(id=>artifactDefinition(id)&&!artifactIsBroken(id,inventory[id]));
   const visible=discovered.filter(id=>id!=='dormant'||!inventory.ornament);
   const available=visible.filter(id=>id==='ornament'? !state.rpg.artifactOrnament : artifactAvailable(id,now)&&(
     (id!=='seal'||!dailyArtifactTruce(now))&&
@@ -660,10 +664,10 @@ function artifactPanel() {
   const label=(n,word)=>`${n} artefact${n>1?'s':''} ${word}${n>1?'s':''}`;
   const summary=label(count,'disponible')+' • '+label(visible.length,'découvert');
   const cards=visible.map(id=>{
-      const definition=artifactDefinitions[id], entry=inventory[id];
+      const definition=artifactDefinition(id), entry=inventory[id];
       const ready=available.includes(id), recharging=definition.type==='recharge';
       const progress=!entry.usedAt?1:Math.min(1,Math.max(0,(+now-entry.usedAt)/definition.recharge));
-      const canUse=ready&&['trace','knot','archive','seal','mirror','token'].includes(id);
+      const canUse=ready&&(entry.definition||['trace','knot','archive','seal','mirror','token'].includes(id));
       const status=definition.type==='stock'?'× '+entry.quantity:
         definition.type==='date'?(artifactAvailable(id,now)?'Journée du 33/':'Prochaine Journée du 33/') :
         definition.type==='month'&&!artifactAvailable(id,now)?'Disponible le mois prochain':'';
@@ -671,10 +675,10 @@ function artifactPanel() {
       const muted=!ready&&id!=='dormant';
       return `<details name="binder-artifact-cards" data-artifact-card="${id}" ${expandedArtifact===id?'open':''} style="--artifact-charge:${recharging?progress*100:0}%" class="artifact-card${recharging?' artifact-timed':''}${muted?' artifact-unavailable':''}">
         <summary class="artifact-card-layout" aria-label="${esc(definition.name)}">
-          <div class="artifact-card-icon">${artifactSvg(id,true)}</div>
+          <div class="artifact-card-icon">${artifactSvg(definition.art||id,true)}</div>
           <div class="artifact-card-info">
-            <div class="artifact-card-heading"><strong>${definition.name}</strong>${status?`<small>${status}</small>`:''}</div>
-            <p>${esc(artifactEffect(id))}</p>
+            <div class="artifact-card-heading"><strong>${esc(definition.name)}</strong>${status?`<small>${status}</small>`:''}</div>
+            <p>${esc(entry.definition?definition.description:artifactEffect(id))}</p>
         <small class="artifact-obtained">${Number.isFinite(Date.parse(entry.obtainedAt))
           ?'Obtenu le '+artifactObtainedFormat.format(new Date(entry.obtainedAt)):'Date d’obtention inconnue'}</small>
           </div>
@@ -687,7 +691,10 @@ function artifactPanel() {
       </details>`;
   }).join('');
   const body=cards?'<div class="artifact-grid">'+cards+'</div>':'<p class="muted">Aucun artefact découvert.</p>';
-  return statFold('artifacts','Artefacts',summary,body);
+  const tabs='<div class="season-tabs" role="group" aria-label="Catégorie des artefacts">'+
+    '<button class="artifact-button" data-artifact-tab="active" aria-pressed="'+!showBrokenArtifacts+'">Artefacts actifs</button>'+
+    '<button class="artifact-button" data-artifact-tab="broken" aria-pressed="'+showBrokenArtifacts+'">Artefacts brisés</button></div>';
+  return statFold('artifacts','Artefacts',summary,tabs+(showBrokenArtifacts?brokenArtifactPanel(inventory):body));
 }
 
 function adventDoorAvailable(day, today=artifactDay()) {
@@ -696,7 +703,7 @@ function adventDoorAvailable(day, today=artifactDay()) {
 
 function adventPanel() {
   const today=artifactDay();
-  if(today<artifactCalendarStart) return '';
+  if(today<artifactCalendarStart||today>='2026-12-25') return '';
   const count=Object.keys(state.rpg.advent?.opened||{}).length;
   return `<section class="rpg-panel advent-entry">
     <h3>Calendrier de l’Avent 33/</h3>
@@ -817,6 +824,27 @@ function openAdventCalendar() {
       dialog.querySelector('[data-advent-day="'+day+'"]').focus({preventScroll:true});
     });
     if(riddle) bindAdventRiddle(dialog,riddle,draw);
+    if(riddle&&artifactDay()>='2026-12-25'&&!progress.solved[riddle]) {
+      const field=document.createElement('label');
+      field.textContent='Autre voie. Combien de cases comporte le calendrier ? ';
+      const answer=document.createElement('input');
+      answer.type='number';
+      answer.inputMode='numeric';
+      const submit=document.createElement('button');
+      submit.type='button';
+      submit.className='artifact-button';
+      submit.textContent='Vérifier';
+      submit.onclick=()=>{
+        if(answer.valueAsNumber!==24||checkBinderStorage()||progress.solved[riddle]) return;
+        progress.solved[riddle]=true;
+        if(riddle==='relic') awardArtifact('ornament','relic');
+        else state.rpg.bonus=(state.rpg.bonus||0)+binder33Xp(30);
+        save();
+        draw();
+      };
+      field.append(answer,submit);
+      dialog.querySelector('.advent-content').append(field);
+    }
     const title=dialog.querySelector('[data-advent-title]');
     if(title) title.onclick=()=>{
       if(checkBinderStorage()) return;
@@ -885,4 +913,55 @@ function registerArtifactAchievements(definitions, checks) {
     definitions.push(definition);
     checks.push(check);
   }
+}
+
+let showBrokenArtifacts=false;
+
+function artifactDefinition(id) {
+  const definition=state.rpg?.artifacts?.[id]?.definition;
+  return artifactDefinitions[id]||
+    (definition&&['ornament','trace'].includes(definition.art)?{...definition,type:'stock'}:null);
+}
+
+function artifactBreakDay(id,entry) {
+  return id==='ornament'?'2027-01-01':entry.definition?entry.breakDay:null;
+}
+
+function artifactIsBroken(id,entry,now=new Date()) {
+  const day=artifactBreakDay(id,entry);
+  return Boolean(entry.brokenAt||day&&day<=artifactDay(now));
+}
+
+function syncArtifactBreaks(now=new Date()) {
+  let changed=false;
+  for(const [id,entry] of Object.entries(artifactInventory())) {
+    if(!artifactIsBroken(id,entry,now)||entry.brokenAt) continue;
+    const definition=artifactDefinition(id);
+    if(!definition) continue;
+    entry.brokenAt=artifactBreakDay(id,entry);
+    entry.history={name:definition.name,description:definition.description,art:definition.art||id};
+    if(id==='ornament') state.rpg.artifactOrnament=false;
+    seasonJournalOnce('artifact-fracture',id,{artifactName:definition.name,day:entry.brokenAt});
+    changed=true;
+  }
+  return changed;
+}
+
+function brokenArtifactIcon(id) {
+  const entry=artifactInventory()[id];
+  const art=entry?.history?.art||artifactDefinition(id)?.art||id;
+  return '<span class="artifact-fractured-icon">'+artifactSvg(art,true)+
+    '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M22 0 18 12 23 19 14 25 19 32 15 40M23 19l11 6M14 25l-9-3" fill="none" stroke="currentColor" stroke-width="2"/></svg></span>';
+}
+
+function brokenArtifactPanel(inventory) {
+  const cards=Object.entries(inventory).filter(([,entry])=>entry.brokenAt&&entry.history).map(([id,entry])=>
+    '<details name="binder-artifact-cards" data-artifact-card="'+esc(id)+'" class="artifact-card artifact-unavailable" '+
+    (expandedArtifact===id?'open':'')+'><summary class="artifact-card-layout"><div class="artifact-card-icon">'+
+    brokenArtifactIcon(id)+'</div><div class="artifact-card-info"><strong>'+esc(entry.history.name)+
+    '</strong><p>Brisé le '+esc(artifactObtainedFormat.format(new Date(entry.brokenAt+'T12:00:00Z')))+
+    '</p></div></summary><hr class="artifact-divider"><p>'+esc(entry.history.description)+'</p>'+
+    (Number.isFinite(Date.parse(entry.obtainedAt))?'<small>Obtenu le '+esc(artifactObtainedFormat.format(new Date(entry.obtainedAt)))+'</small>':'')+
+    '</details>').join('');
+  return cards?'<div class="artifact-grid">'+cards+'</div>':'<p class="muted">Aucun artefact brisé.</p>';
 }
