@@ -42,3 +42,5 @@
 .card-name-field .first-edition-option { margin:0; gap:6px; font-size:.8rem; }
 
 .first-edition-badge sup, .first-edition-option sup { font-size:.72em; line-height:0; }
+
+.card-name-detail { font-size:.84em; font-weight:500; overflow-wrap:anywhere; }
