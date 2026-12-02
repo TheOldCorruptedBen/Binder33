@@ -1,6 +1,6 @@
 'use strict';
 
-const prestigeScaleVersion = 3;
+const prestigeScaleVersion = 4;
 const prestigeRepeatFactor = 0.99;
 const prestigeFallback = '2026-11';
 const prestigeRarities = Object.fromEntries([
@@ -100,13 +100,16 @@ function prestigeRename(field, old, target, merge) {
   delete names[old];
 }
 
-function prestigeRepeatFactorFor(card, cards) {
+function prestigeRepeatFactorFor(card, cards, scale) {
   const ref = norm(card.ref), tcg = tcgCanonical(card.tcg);
   const set = norm(card.set), type = norm(card.type);
   if(!ref || !tcg || !set || !type) return 1;
+  const sameSet = scale===3
+    ? other=>norm(other.set)===set
+    : other=>setGroupKey(other.tcg,other.set)===setGroupKey(card.tcg,card.set);
   return cards.some(other=>other.id < card.id && norm(other.ref)===ref &&
-    norm(other.set)===set && norm(other.type)===type &&
-    tcgCanonical(other.tcg)===tcg) ? prestigeRepeatFactor : 1;
+    norm(other.type)===type && tcgCanonical(other.tcg)===tcg &&
+    sameSet(other)) ? prestigeRepeatFactor : 1;
 }
 
 function prestigeDetail(card, scale = prestigeScaleVersion, collection = state.cards, editionScale = scale) {
@@ -125,7 +128,7 @@ function prestigeDetail(card, scale = prestigeScaleVersion, collection = state.c
   const total = rarity*type*language*age;
   if(scale===1) return {rarity,type,language,age,reference,total};
   const edition = editionScale>=2 && card.firstEdition===true ? 1.25 : 1;
-  const repetition = scale>=3 ? prestigeRepeatFactorFor(card,collection) : 1;
+  const repetition = scale>=3 ? prestigeRepeatFactorFor(card,collection,scale) : 1;
   return {rarity,type,language,age,reference,edition,repetition,total:total*edition*repetition};
 }
 
@@ -206,7 +209,11 @@ function prestigeNovemberPayload() {
   ]));
 }
 const prestigeNovemberDigest = '7160282c62ea997a73bffc627b59170c9a08788d6dc0ff90070f31930c6faeb1';
-const prestigeNovemberSnapshotDigest = '247e25aba4404d0c107978ac848e0e4a4cd09fc24ae9f151167b83aa57b75edf';
+const prestigeNovemberSnapshotDigests = {
+  1:['247e25aba4404d0c107978ac848e0e4a4cd09fc24ae9f151167b83aa57b75edf'],
+  3:['d19daa654047c7babec59760772aff73102f229b73d091191e4bea3430a8b929',
+     'aa9f2741fd057462b455067fb023a167d5faec814869587b0be77856d2f153ee']
+};
 
 // The archived snapshot stores totals only. Apply the verified differences
 // from the original seal without publishing the collection or companion names.
@@ -214,11 +221,13 @@ function prestigeCorrectNovember(snapshot) {
   const adjust = (rows, differences) => rows
     .map(([name,value,...rest],i)=>[name,value-(differences[i]||0),...rest])
     .sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'fr'));
-  const total = snapshot.total-0.1875;
+  const legacy = snapshot.scale===1;
+  const total = snapshot.total-(legacy ? 0.2575 : 0.07);
   const {roman,title} = prestigeHonor(total);
   return {...snapshot,total,average:total/snapshot.count,level:roman,title,
-    tcgs:adjust(snapshot.tcgs,{1:0.1225,3:0.02,4:0.045}),
-    companions:adjust(snapshot.companions,{7:0.025}),scale:prestigeScaleVersion};
+    tcgs:adjust(snapshot.tcgs,legacy ? {1:0.1725,3:0.02,4:0.065} : {1:0.05,4:0.02}),
+    companions:adjust(snapshot.companions,legacy ? {7:0.025,9:0.02} : {9:0.02}),
+    scale:prestigeScaleVersion};
 }
 
 let prestigeNovemberPending;
@@ -227,17 +236,17 @@ function prestigeNovember() {
   if(!capsule || capsule.cards!==150 || capsule.at!=='2026-11-30T22:59:40.377Z' ||
     !globalThis.crypto?.subtle || prestigeNovemberPending===capsule) return;
   const original = capsule.prestige;
-  if(original ? original.scale!==1 : binder.cards.length!==150) return;
+  const expected = original ? prestigeNovemberSnapshotDigests[original.scale] : [prestigeNovemberDigest];
+  if(!Array.isArray(expected) || (!original && binder.cards.length!==150)) return;
   const payload = original ? JSON.stringify(original) : prestigeNovemberPayload();
-  const expected = original ? prestigeNovemberSnapshotDigest : prestigeNovemberDigest;
-  const snapshot = original ? null : prestigeSnapshot(binder.cards,prestigeScaleVersion,1);
+  const snapshot = original || prestigeSnapshot(binder.cards,1);
   prestigeNovemberPending = capsule;
   crypto.subtle.digest('SHA-256',new TextEncoder().encode(payload)).then(bytes=>{
     const hex = [...new Uint8Array(bytes)].map(b=>b.toString(16).padStart(2,'0')).join('');
-    if(hex!==expected || state!==binder || binder.capsules?.[prestigeFallback]!==capsule ||
+    if(!expected.includes(hex) || state!==binder || binder.capsules?.[prestigeFallback]!==capsule ||
       capsule.prestige!==original || (!original && payload!==prestigeNovemberPayload()) ||
       checkBinderStorage()) return;
-    capsule.prestige = original ? prestigeCorrectNovember(original) : snapshot;
+    capsule.prestige = prestigeCorrectNovember(snapshot);
     try{save()}catch(error){if(original) capsule.prestige = original; else delete capsule.prestige; throw error;}
     if(page==='journal') refreshCapsule();
   }).catch(error=>{
