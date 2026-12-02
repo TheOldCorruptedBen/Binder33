@@ -264,18 +264,20 @@ function prestigeTcgPanel() {
   const tabs = [['volume','Volume'],['diversity','Diversité'],['prestige','Prestige']];
   const display = n => prestigeTcgMode==='prestige' ? prestigeMark(n) :
     n+' '+(prestigeTcgMode==='volume'?'carte':'rareté')+(n===1?'':'s');
+  const ring = prestigeTcgMode==='volume'?statRing('tcg',rows,{total:state.cards.length,categoryLabel:'TCG'}):'';
   return `<section class="stat-panel"><h3>TCG <small>${rows.length}</small></h3>
     <div class="ex-tabs prestige-tabs" role="group" aria-label="Classement des TCG">${tabs.map(([mode,label])=>
       `<button type="button" aria-pressed="${mode===prestigeTcgMode}" onclick="prestigeTcgMode='${mode}';renderStats()">${label}</button>`).join('')}</div>
     ${tcgPodium(rows,display,prestigeTcgMode==='volume'?i=>i+1:i=>prestigePlace(rows,i))}
-    ${rows.length>3?statFold('tcg-rest','Autres TCG','',rows.slice(3).map(([name,value],i)=>
-      stats220Row(name,display(value),prestigeTcgMode==='volume'?i+4:prestigePlace(rows,i+3),{filter:'tcg',value:name})).join('')):''}</section>`;
+    ${rows.length>3?statFold('tcg-rest','Autres TCG','',ring+`<div data-viz-animate="rank-tcg-${prestigeTcgMode}">${rows.slice(3).map(([name,value],i)=>
+      stats220Row(name,display(value),prestigeTcgMode==='volume'?i+4:prestigePlace(rows,i+3),
+        {filter:'tcg',value:name,gauge:statGauge(value,rows[0][1])})).join('')}</div>`):ring}</section>`;
 }
 function prestigeGlobal() {
   const snap = prestigeSnapshot(state.cards), {progress,index} = prestigeHonor(snap.total);
   return `<section class="stat-panel prestige-panel"><h3>Prestige du Binder</h3>${prestigeEmblem}
     <p class="prestige-title"><strong>${snap.level}</strong> · ${esc(snap.title)}</p>
-    <div class="prestige-total">${prestigeMark(snap.total)}</div>
+    <div class="prestige-total viz-prestige" data-viz-animate="prestige-total">${prestigeMark(snap.total)}</div>
     <progress aria-label="Progression honorifique" max="1" value="${progress}"></progress>
     <small>${index===prestigeHonors.length-1?'Niveau honorifique maximal':'Vers le prochain niveau honorifique'}</small>
     <div class="stat-kpis"><div><strong>${prestigeNumber(snap.average)}</strong><small>Prestige moyen</small></div>
@@ -295,6 +297,7 @@ function prestigeJewels() {
     if(!leaders.length || leaders[0].value===row.value) leaders.push(row);
   }
   return statFold('prestige-jewels','Les Joyaux du Binder',rows.length+(rows.length===1?' carte':' cartes'),`
+    ${statJewel(rows[0] && prestigeCardSnapshot(rows[0].card,rows[0].value))}
     <div class="prestige-jewel-podium">${rows.slice(0,3).map((row,i)=>line(row,rank(i))).join('') || '<p class="muted">Aucune carte.</p>'}</div>
     ${rows.length>3?statFold('prestige-all','Classement complet',rows.length+' cartes',rows.map((row,i)=>line(row,rank(i))).join('')):''}
     ${worlds.size?statFold('prestige-worlds','Joyaux des univers',worlds.size+' TCG',[...worlds.values()].flat().map(row=>line(row)).join('')):''}`);
@@ -352,15 +355,12 @@ function prestigeExploration(cards, exploration) {
   return `<div class="prestige-exploration"><p>Prestige des découvertes ${prestigeMark(total)} · Moyenne ${prestigeNumber(cards.length?total/cards.length:0)}</p>
     ${best?`<p>Joyau de l’exploration · ${esc(best.card.name)} · ${esc(best.card.ref)} ${prestigeMark(best.value)}</p>`:''}</div>`;
 }
-function prestigeCapsule(snapshot, previous, expanded) {
+function prestigeCapsule(snapshot, previous, month) {
   if(!snapshot) return '<p class="muted">Prestige historique indisponible.</p>';
-  const list = (title,rows) => '<div class="capcompare"><strong>'+title+'</strong>'+rows.map(([name,value])=>
-    '<div>'+esc(name)+prestigeMark(value)+'</div>').join('')+'</div>';
-  return `<div class="capcompare"><strong>Prestige · ${snapshot.level} · ${esc(snapshot.title)}</strong>
-    <div>Total ${prestigeMark(snapshot.total)}</div><div>Moyenne ${prestigeMark(snapshot.average)}</div>
-    ${previous?`<div>Évolution mensuelle <span>${prestigeNumber(previous.total)} → ${prestigeNumber(snapshot.total)}</span></div>`:''}
-    ${expanded?`<div>Version du barème <span>${snapshot.scale}</span></div>${snapshot.jewel?`<div>${esc(snapshot.jewel.name)} · ${esc(snapshot.jewel.ref)} ${prestigeMark(snapshot.jewel.value)}</div>`:''}
-    ${list('TCG',snapshot.tcgs)}${list('Compagnons',snapshot.companions)}`:''}</div>`;
+  const emphasis = month?` class="viz-prestige" data-viz-animate="capsule-prestige-${esc(month)}"`:'';
+  return `<div class="capcompare"><strong>Prestige · ${esc(snapshot.level)} · ${esc(snapshot.title)}</strong>
+    <div${emphasis}>Total ${prestigeMark(snapshot.total)}</div><div>Moyenne ${prestigeMark(snapshot.average)}</div>
+    ${previous?`<div>Évolution mensuelle <span>${prestigeNumber(previous.total)} → ${prestigeNumber(snapshot.total)}</span></div>`:''}</div>`;
 }
 function prestigeAcquired(card, now) {
   card.prestigeReference ||= journalDay(now);
