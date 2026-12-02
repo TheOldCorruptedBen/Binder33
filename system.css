@@ -1,0 +1,396 @@
+/* System surfaces opt in through their own component selectors. */
+:is(.rpg-hero, .rpg-panel, .rpg-modal, .daily-echo, .system-era,
+    :where(#editor[open]:has(#quest-choose-card)), [data-stat-fold="artifacts"], .b33-fragment) {
+  --sys-cyan: #62dce4;
+  --sys-ink: #e3f7fa;
+  --sys-muted: #9dc2c8;
+  --sys-line: #35636d;
+  --sys-highlight: #91e8ee;
+  --sys-paper: #09171e;
+  --sys-raised: #112a33;
+  --sys-grid: #66dbe814;
+  --sys-mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  --sys-entry: 220ms;
+}
+
+/* Shared frame. Only the decorative layers are clipped, keeping focus rings,
+   scrollbars and any controls free of clipping at the bevels. */
+:is(.rpg-hero, .rpg-panel, .daily-echo, [data-stat-fold="artifacts"],
+    .artifact-card, .advent-content, .advent-grid > button) {
+  position: relative;
+}
+.daily-echo { position: fixed; }
+
+:is(.rpg-hero, .rpg-panel, .rpg-modal, .daily-echo, .system-era,
+    :where(#editor[open]:has(#quest-choose-card)), [data-stat-fold="artifacts"], .artifact-card,
+    .advent-content, .advent-dialog .advent-grid > button) {
+  --sys-cut: 8px;
+  --sys-edge: 1px;
+  --sys-frame: var(--sys-line);
+  --sys-surface: linear-gradient(132deg, var(--sys-raised), var(--sys-paper) 72%);
+  --sys-shape: polygon(var(--sys-cut) 0, calc(100% - var(--sys-cut)) 0,
+    100% var(--sys-cut), 100% calc(100% - var(--sys-cut)),
+    calc(100% - var(--sys-cut)) 100%, var(--sys-cut) 100%,
+    0 calc(100% - var(--sys-cut)), 0 var(--sys-cut));
+  isolation: isolate;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--sys-ink);
+}
+
+:is(.rpg-hero, .rpg-panel, .rpg-modal, .daily-echo, .system-era,
+    :where(#editor[open]:has(#quest-choose-card)), [data-stat-fold="artifacts"], .artifact-card,
+    .advent-content, .advent-dialog .advent-grid > button)::before,
+:is(.rpg-hero, .rpg-panel, .rpg-modal, .daily-echo, .system-era,
+    :where(#editor[open]:has(#quest-choose-card)), [data-stat-fold="artifacts"], .artifact-card,
+    .advent-content, .advent-dialog .advent-grid > button)::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  clip-path: var(--sys-shape);
+}
+
+:is(.rpg-hero, .rpg-panel, .rpg-modal, .daily-echo, .system-era,
+    :where(#editor[open]:has(#quest-choose-card)), [data-stat-fold="artifacts"], .artifact-card,
+    .advent-content, .advent-dialog .advent-grid > button)::before {
+  z-index: -2;
+  inset: 0;
+  background: var(--sys-frame);
+}
+
+:is(.rpg-hero, .rpg-panel, .rpg-modal, .daily-echo, .system-era,
+    :where(#editor[open]:has(#quest-choose-card)), [data-stat-fold="artifacts"], .artifact-card,
+    .advent-content, .advent-dialog .advent-grid > button)::after {
+  z-index: -1;
+  inset: var(--sys-edge);
+  /* The backing extends through long panels and modal scroll content. */
+  background: var(--sys-surface);
+}
+
+:is(.rpg-modal, .system-era, .daily-echo, :where(#editor[open]:has(#quest-choose-card))) {
+  /* Maintain a legible scroll surface behind the decorative frame. */
+  background: var(--sys-paper);
+}
+
+:is(.rpg-hero, .rpg-panel.binder-quiz-card, .rpg-panel.season-entry, .rpg-panel.advent-entry,
+    .rpg-modal, .system-era, :where(#editor[open]:has(#quest-choose-card))) {
+  --sys-cut: 14px;
+  --sys-frame: linear-gradient(140deg, var(--sys-highlight), var(--sys-line) 38%,
+    var(--sys-line) 72%, var(--sys-cyan));
+  --sys-surface:
+    repeating-linear-gradient(0deg, transparent 0 19px, var(--sys-grid) 19px 20px),
+    repeating-linear-gradient(90deg, transparent 0 19px, var(--sys-grid) 19px 20px),
+    radial-gradient(ellipse at 68% 0, var(--sys-raised), var(--sys-paper) 75%);
+}
+
+:is(.rpg-hero, .rpg-panel, .rpg-modal, .daily-echo, .system-era,
+    :where(#editor[open]:has(#quest-choose-card)), [data-stat-fold="artifacts"]) h2 {
+  overflow-wrap: anywhere;
+}
+
+:is(.rpg-hero, .system-class, .rpg-modal, .system-era, .daily-echo) > small,
+:is(.rpg-quest-card-kind, .rpg-quest-card-status, .rpg-quest-next-label,
+    .rpg-quest-card-progress > small, .binder-quiz-scores small,
+    .binder-quiz-result-record > span, .binder-quiz-correction > span,
+    .binder-quiz-card-record small, .advent-content > h3, .daily-echo-head small) {
+  font-family: var(--sys-mono);
+  letter-spacing: .055em;
+  color: var(--sys-muted);
+}
+
+:is(.rpg-hero, .rpg-modal) > small:first-child,
+.advent-content > h3,
+.rpg-quest-card-kind { color: var(--sys-cyan); }
+
+.rpg-hero { padding: clamp(18px, 5vw, 32px); }
+.rpg-hero h2 { font-size: clamp(1.65rem, 6vw, 2.4rem); }
+.rpg-hero .rpg-player-title { color: var(--sys-highlight); }
+.rpg-hero p { color: var(--sys-muted); }
+
+:is(.rpg-stat, .rpg-call-grid > div, .rpg-quest-next, .rpg-quest-month-summary,
+    .binder-quiz-card-record, .binder-quiz-clues, .binder-quiz-scores > div,
+    .binder-quiz-result-record, .binder-quiz-correction, .artifact-card-icon) {
+  min-width: 0;
+  border: 1px solid var(--sys-line);
+  border-radius: 2px 8px;
+  background: var(--sys-paper);
+}
+
+.rpg-stat-grid { gap: 8px; }
+.rpg-stat { gap: clamp(6px, 2vw, 12px); padding: 9px 7px; }
+.rpg-stat svg { width: clamp(19px, 5vw, 28px); }
+:is(.rpg-stat-text strong, .rpg-call-grid strong, .binder-quiz-scores strong,
+    .binder-quiz-final-score strong, .rpg-quest-card-progress) {
+  font-variant-numeric: tabular-nums;
+}
+.rpg-quest-card-heading { border-bottom: 1px solid var(--sys-line); padding-bottom: 8px; }
+.rpg-quest-card .rpg-quest-card-icon { border-radius: 2px 7px; }
+.rpg-quest-card .rpg-quest-card-status { border-radius: 2px 6px; }
+.rpg-panel.rpg-quest-complete {
+  --sys-frame: #467967;
+  --sys-raised: #142a29;
+  opacity: 1;
+}
+.rpg-quest-complete .rpg-quest-card-status { color: #9be7bf; }
+.rpg-panel.rpg-quest-waiting {
+  --sys-frame: #334d59;
+  --sys-raised: #192630;
+}
+.rpg-quest-waiting > :is(.rpg-quest-card-heading, h3) { opacity: .8; }
+.rpg-quest-card-segments span { border-radius: 0; }
+
+.rpg-progress {
+  height: 8px;
+  border-radius: 0;
+  background: #25414b;
+}
+.rpg-progress i {
+  background: repeating-linear-gradient(120deg, transparent 0 9px, #08394255 9px 11px),
+    linear-gradient(90deg, #287987, var(--sys-cyan));
+}
+.artifact-recharge { accent-color: var(--sys-cyan); }
+.artifact-divider { border-color: var(--sys-line); }
+
+:is(.rpg-panel, .rpg-modal, .daily-echo, .system-era,
+    :where(#editor[open]:has(#quest-choose-card)), [data-stat-fold="artifacts"]) button:not(.b33-fragment) {
+  min-height: 44px;
+  max-width: 100%;
+  border-radius: 2px 9px;
+  overflow-wrap: anywhere;
+}
+
+:is(.rpg-panel, .rpg-modal, .daily-echo, .system-era,
+    :where(#editor[open]:has(#quest-choose-card)), [data-stat-fold="artifacts"]) button:not(.b33-fragment, [data-advent-day], .binder-quiz-correct, .binder-quiz-wrong, .binder-quiz-card-play) {
+  background: linear-gradient(140deg, var(--sys-raised), var(--sys-paper));
+  color: var(--sys-highlight);
+  border-color: var(--sys-line);
+}
+
+:is(.rpg-panel, .rpg-modal, .daily-echo, .system-era,
+    :where(#editor[open]:has(#quest-choose-card)), [data-stat-fold="artifacts"]) button:focus-visible,
+.b33-fragment:focus-visible {
+  outline: 2px solid #aaf2f7;
+  outline-offset: -3px;
+}
+
+:is(.rpg-panel, .rpg-modal, [data-stat-fold="artifacts"]) button[aria-pressed="true"]:not([data-advent-day]) {
+  border-color: var(--sys-cyan);
+  box-shadow: inset 0 0 12px #62dce428;
+}
+
+:is(.rpg-panel, .rpg-modal) .binder-quiz-card-play,
+#editor[open]:has(#quest-choose-card) #quest-choose-card {
+  background: linear-gradient(120deg, #a2f1f3, #55cbd6);
+  color: #09262e;
+  border-color: var(--sys-highlight);
+}
+
+:is(.rpg-panel, .rpg-modal, [data-stat-fold="artifacts"]) button:disabled:not(.binder-quiz-correct, .binder-quiz-wrong) {
+  filter: saturate(.35);
+  box-shadow: none;
+}
+
+:is(.rpg-panel, .rpg-modal) :is(input, select) {
+  min-width: 0;
+  max-width: 100%;
+  border-radius: 2px 7px;
+  border-color: var(--sys-line);
+  background: var(--sys-paper);
+  color: var(--sys-ink);
+}
+
+:is(.rpg-modal, .system-era, :where(#editor[open]:has(#quest-choose-card))) {
+  --sys-dialog-gap: max(12px, env(safe-area-inset-left), env(safe-area-inset-right));
+  box-sizing: border-box;
+  max-width: calc(100% - 2 * var(--sys-dialog-gap));
+  max-height: 84vh;
+  max-height: min(84dvh, calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 24px));
+  padding: clamp(15px, 5vw, 25px);
+  overscroll-behavior: contain;
+}
+:is(.rpg-modal, .system-era, :where(#editor[open]:has(#quest-choose-card)))::backdrop {
+  background: #02080ce6;
+}
+
+.rpg-modal.binder-quiz-intro { background: var(--sys-paper); }
+.rpg-modal.rpg-intro {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  padding: max(18px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right))
+    max(18px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
+}
+.rpg-intro:not([open]) { display: none; }
+:is(.rpg-intro, .system-era, .binder33-day) {
+  --sys-edge: 2px;
+  --sys-grid: #66dbe81d;
+}
+.system-era {
+  --sys-highlight: #e4c782;
+  --sys-frame: linear-gradient(150deg, var(--sys-highlight), var(--sys-line) 48%, var(--sys-cyan));
+}
+.rpg-emergency {
+  --sys-highlight: #ffa1aa;
+  --sys-line: #854c59;
+  --sys-raised: #301b26;
+  --sys-grid: #ff82971b;
+  --sys-cyan: #ff9ca7;
+}
+.binder33-day-header { border-color: var(--sys-line); }
+
+.quest-session { gap: 10px; align-items: center; }
+.quest-session span { min-width: 0; overflow-wrap: anywhere; }
+.b33-fragment {
+  background: repeating-linear-gradient(0deg, transparent 0 9px, #062c3640 9px 10px),
+    linear-gradient(145deg, #8debf1e8, #32b9c9eb) !important;
+  box-shadow: inset 0 0 0 2px #c9fcff, inset 0 0 22px #0f7089;
+}
+.quest-feedback-halo {
+  background:
+    linear-gradient(90deg,#84e9ef 28px,transparent 28px) left top / 100% 2px,
+    linear-gradient(0deg,#84e9ef 28px,transparent 28px) right bottom / 2px 100%;
+  background-repeat: no-repeat;
+}
+.quest-feedback-point { font-family: ui-monospace, monospace; }
+
+.artifact-card.artifact-timed:not([open]) { background: var(--sys-paper); }
+.artifact-card.artifact-timed:not([open])::after {
+  background:
+    linear-gradient(90deg, var(--sys-cyan) var(--artifact-charge), #29454c var(--artifact-charge))
+    center top / calc(100% - 16px) 2px no-repeat, var(--sys-surface);
+}
+.artifact-card.artifact-unavailable {
+  --sys-frame: #46575a;
+  --sys-raised: #182529;
+}
+.artifact-unavailable.artifact-timed:not([open])::after { --sys-cyan: #a7afb0; }
+:is(.season-entry, .season-dialog) {
+  --sys-highlight: var(--season-color, #91e8ee);
+}
+.season-dialog { background: var(--sys-paper); }
+.season-entry > div { min-width: 0; }
+
+.advent-dialog.rpg-modal {
+  --sys-cut: 16px;
+  --sys-edge: 2px;
+  --sys-grid: #66dbe81b;
+  width: min(100%, 520px);
+  max-height: min(89dvh, calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 24px));
+  text-align: left;
+  background: var(--sys-paper);
+}
+.advent-header {
+  position: relative;
+  gap: 8px;
+  padding-bottom: 11px;
+  border-bottom: 1px solid var(--sys-line);
+}
+.advent-header::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: -1px;
+  width: 40px;
+  height: 5px;
+  pointer-events: none;
+  background: repeating-linear-gradient(120deg, transparent 0 3px, var(--sys-cyan) 3px 6px);
+  opacity: .7;
+}
+.advent-header h2 {
+  flex: 1;
+  line-height: 1.18;
+  font-size: clamp(1.12rem, 5vw, 1.6rem);
+}
+.advent-header h2 em { font-style: normal; color: var(--sys-cyan); }
+.advent-header > button {
+  flex: none;
+  width: 44px;
+  padding: 0;
+  font-size: 1.25rem;
+}
+
+.advent-grid { gap: clamp(5px, 2vw, 10px); }
+.advent-dialog .advent-grid > button {
+  --sys-cut: 9px;
+  min-height: clamp(44px, 11vw, 56px);
+  border-radius: 0;
+  color: var(--sys-muted);
+  font-size: clamp(1rem, 4vw, 1.35rem);
+  font-variant-numeric: tabular-nums;
+}
+.advent-grid [data-door-state="locked"] {
+  --sys-frame: #365761;
+  --sys-raised: #10232c;
+  cursor: default;
+}
+.advent-dialog .advent-grid [data-door-state="available"] {
+  --sys-edge: 2px;
+  --sys-frame: var(--sys-cyan);
+  --sys-surface: radial-gradient(ellipse, #245460, #15333e);
+  color: var(--sys-ink);
+}
+.advent-dialog .advent-grid [data-door-state="opened"] {
+  --sys-raised: #20434b;
+  color: #b7e9ed;
+}
+.advent-dialog .advent-grid [aria-pressed="true"] {
+  --sys-edge: 2px;
+  --sys-frame: var(--sys-highlight);
+  color: var(--sys-ink);
+  outline: none;
+}
+.advent-grid [data-advent-day] > span {
+  position: absolute;
+  inset: 2px 6px auto auto;
+  color: var(--sys-cyan);
+  font: 700 .69rem var(--sys-mono);
+}
+
+.advent-content {
+  --sys-cut: 9px;
+  padding: 13px;
+}
+.advent-content > p { line-height: 1.55; }
+.advent-content > :last-child { margin-bottom: 0; }
+.advent-content.system-transmission { --sys-frame: var(--sys-cyan); }
+.system-transmission:not(dialog)::after,
+dialog.system-transmission::after {
+  background:
+    linear-gradient(var(--sys-highlight),var(--sys-highlight)) left 4px top 4px / 12px 2px,
+    linear-gradient(var(--sys-highlight),var(--sys-highlight)) left 4px top 4px / 2px 12px,
+    linear-gradient(var(--sys-highlight),var(--sys-highlight)) right 4px bottom 4px / 12px 2px,
+    linear-gradient(var(--sys-highlight),var(--sys-highlight)) right 4px bottom 4px / 2px 12px,
+    var(--sys-surface);
+  background-repeat: no-repeat;
+}
+.advent-content.system-transmission > h3 { margin-bottom: 6px; }
+.daily-echo-head { padding-bottom: 8px; border-bottom: 1px solid var(--sys-line); }
+.daily-echo small { color: var(--sys-muted); }
+
+@media (hover: hover) {
+  .advent-grid [data-door-state]:not([data-door-state="locked"]):hover {
+    --sys-frame: var(--sys-highlight);
+    color: var(--sys-ink);
+  }
+  :is(.rpg-panel, .rpg-modal, .system-era, [data-stat-fold="artifacts"])
+  button:not(:disabled, [aria-disabled="true"], [data-advent-day]):hover {
+    border-color: var(--sys-highlight);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :is(.advent-dialog, .season-dialog, .binder-quiz-intro, .system-transmission, .rpg-emergency)[open] {
+    animation: system-entry var(--sys-entry) ease-out both;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rpg-intro .rpg-progress i { animation: none; }
+  .rpg-quest-complete { transition: none; }
+}
+@keyframes system-entry {
+  from { opacity: .45; }
+  to { opacity: 1; }
+}

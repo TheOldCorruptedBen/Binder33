@@ -410,7 +410,7 @@ function prestigePresentation() {
   const level = prestigePendingHonor;
   if(!opening && !level) return;
   const dialog = document.createElement('dialog');
-  dialog.className = 'prestige-dialog prestige-reveal';
+  dialog.className = 'prestige-dialog prestige-reveal'+(opening?' system-era':'');
   dialog.innerHTML = prestigeEmblem+(opening
     ? '<h2>L’Ère du Prestige</h2><p>Quelque chose s’éveille au cœur du Binder.</p>'
     : '<h2>'+esc(level.roman)+' · '+esc(level.title)+'</h2><p>Nouveau niveau honorifique</p>')+

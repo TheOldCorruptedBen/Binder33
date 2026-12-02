@@ -798,7 +798,7 @@ function openAdventCalendar() {
     renderedDay=artifactDay();
     const progress=adventProgress(), record=progress.opened[selected], door=adventDoors[selected-1];
     const riddle=record&&(door.item==='dormant'?'relic':door.riddle);
-    const detail=record?`<section class="advent-content" aria-live="polite">
+    const detail=record?`<section class="advent-content${record.message?' system-transmission':''}" aria-live="polite">
       <h3>Case ${selected}</h3>
       ${door.item?`<div class="artifact-card-heading">${artifactSvg(door.item,true)}<strong>${artifactDefinitions[door.item].name}</strong></div>`:''}
       ${record.xp?'<p>+'+record.xp+' XP</p>':''}
@@ -807,13 +807,16 @@ function openAdventCalendar() {
       ${door.title?'<p>Titre débloqué · '+adventTitle+'</p><button class="artifact-button" type="button" data-advent-title>'+(state.rpg.adventTitleEquipped?'Retirer le titre':'Équiper le titre')+'</button>':''}
       ${riddle?adventRiddleContent(riddle):door.item?'<p>'+esc(artifactEffect(door.item))+'</p>':''}
     </section>`:'';
-    dialog.innerHTML=`<div class="advent-header"><h2 id="advent-heading">Calendrier de l’Avent 33/</h2>
+    dialog.innerHTML=`<div class="advent-header"><h2 id="advent-heading">Calendrier de l’Avent <em>33/</em></h2>
       <button type="button" data-advent-close aria-label="Fermer le calendrier">×</button></div>
       <div class="advent-grid">${adventOrder.map(day=>{
         const opened=!!progress.opened[day];
+        const available=adventDoorAvailable(day,renderedDay);
         return `<button type="button" data-advent-day="${day}"
-          aria-pressed="${selected===day}" aria-label="Case ${day}${opened?', ouverte':''}"
-          class="${opened?'advent-opened':''}">${day}</button>`;
+          data-door-state="${opened?'opened':available?'available':'locked'}"
+          aria-pressed="${selected===day}" aria-disabled="${!opened&&!available}"
+          aria-label="Case ${day}, ${opened?'ouverte':available?'disponible':'verrouillée'}"
+          class="${opened?'advent-opened':''}">${day}${opened?'<span aria-hidden="true">✓</span>':''}</button>`;
       }).join('')}</div>${detail}`;
     dialog.querySelector('[data-advent-close]').onclick=()=>dialog.close();
     dialog.querySelectorAll('[data-advent-day]').forEach(button=>button.onclick=()=>{
