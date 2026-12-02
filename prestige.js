@@ -1,6 +1,7 @@
 'use strict';
 
-const prestigeScaleVersion = 2;
+const prestigeScaleVersion = 3;
+const prestigeRepeatFactor = 0.99;
 const prestigeFallback = '2026-11';
 const prestigeRarities = Object.fromEntries([
   ['Base','B',1], ['Normal','N',1], ['Common','C',1], ['Uncommon','U',2],
@@ -99,7 +100,16 @@ function prestigeRename(field, old, target, merge) {
   delete names[old];
 }
 
-function prestigeDetail(card, scale = prestigeScaleVersion) {
+function prestigeRepeatFactorFor(card, cards) {
+  const ref = norm(card.ref), tcg = tcgCanonical(card.tcg);
+  const set = norm(card.set), type = norm(card.type);
+  if(!ref || !tcg || !set || !type) return 1;
+  return cards.some(other=>other.id < card.id && norm(other.ref)===ref &&
+    norm(other.set)===set && norm(other.type)===type &&
+    tcgCanonical(other.tcg)===tcg) ? prestigeRepeatFactor : 1;
+}
+
+function prestigeDetail(card, scale = prestigeScaleVersion, collection = state.cards, editionScale = scale) {
   const reference = card.prestigeReference || prestigeFallback;
   const rarityKey = prestigeToken('rarity',card.rarity,prestigeRarities);
   const [rarity, code] = prestigeRarities[rarityKey] || [1,''];
@@ -114,14 +124,15 @@ function prestigeDetail(card, scale = prestigeScaleVersion) {
   const age = [1,1.25,1.5,2,2.5,3,3.5,4][Math.min(7,Math.floor(years/5))];
   const total = rarity*type*language*age;
   if(scale===1) return {rarity,type,language,age,reference,total};
-  const edition = card.firstEdition===true ? 1.25 : 1;
-  return {rarity,type,language,age,reference,edition,total:total*edition};
+  const edition = editionScale>=2 && card.firstEdition===true ? 1.25 : 1;
+  const repetition = scale>=3 ? prestigeRepeatFactorFor(card,collection) : 1;
+  return {rarity,type,language,age,reference,edition,repetition,total:total*edition*repetition};
 }
 
 const prestigeValue = card => prestigeDetail(card).total;
 const prestigeTotal = cards => cards.reduce((sum,card) => sum+prestigeValue(card),0);
-function prestigeRanked(cards) {
-  return cards.map(card => ({card,value:prestigeValue(card)}))
+function prestigeRanked(cards, value = prestigeValue) {
+  return cards.map(card => ({card,value:value(card)}))
     .sort((a,b) => b.value-a.value || a.card.id-b.card.id);
 }
 function prestigeHonor(total) {
@@ -130,7 +141,7 @@ function prestigeHonor(total) {
   const [minimum,roman,title] = prestigeHonors[index], next = prestigeHonors[index+1]?.[0];
   return {roman,title,index,progress:next ? (total-minimum)/(next-minimum) : 1};
 }
-function prestigeWorlds(cards, mode) {
+function prestigeWorlds(cards, mode, value = prestigeValue) {
   const groups = new Map();
   for(const card of cards) {
     const id = tcgCanonical(card.tcg);
@@ -140,18 +151,18 @@ function prestigeWorlds(cards, mode) {
   }
   return [...groups].map(([id,group]) => [
     tcgLabel(id,group[0].tcg),
-    mode==='diversity' ? new Set(group.map(card=>rarityKey(card.rarity)).filter(Boolean)).size : prestigeTotal(group),
+    mode==='diversity' ? new Set(group.map(card=>rarityKey(card.rarity)).filter(Boolean)).size : group.reduce((sum,card)=>sum+value(card),0),
     id
   ]).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'fr'));
 }
-function prestigePeople(cards, origin) {
+function prestigePeople(cards, origin, value = prestigeValue) {
   const field = origin === 'gift' ? 'donor' : 'boosterChooser';
   const people = new Map();
   for(const card of cards) {
     if(card.origin !== origin || !norm(card[field])) continue;
     const label = card[field], key = norm(label);
     const person = people.get(key) || [label,0];
-    person[1] += prestigeValue(card);
+    person[1] += value(card);
     people.set(key,person);
   }
   return [...people.values()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'fr'));
@@ -171,15 +182,17 @@ function prestigePerson(name, origin) {
   if(origin==='gift') return prestigeDonorDetail(name).total;
   return prestigePeople(state.cards,origin).find(([label])=>norm(label)===norm(name))?.[1] ?? 0;
 }
-function prestigeCardSnapshot(card) {
-  return {id:card.id,name:card.name,ref:card.ref,tcg:card.tcg,rarity:card.rarity,lang:card.lang,value:prestigeValue(card)};
+function prestigeCardSnapshot(card, value = prestigeValue(card)) {
+  return {id:card.id,name:card.name,ref:card.ref,tcg:card.tcg,rarity:card.rarity,lang:card.lang,value};
 }
-function prestigeSnapshot(cards) {
-  const total = prestigeTotal(cards);
-  const {roman,title} = prestigeHonor(total), best = prestigeRanked(cards)[0]?.card;
+function prestigeSnapshot(cards, scale = prestigeScaleVersion, editionScale = scale) {
+  const value = card => prestigeDetail(card,scale,cards,editionScale).total;
+  const total = cards.reduce((sum,card)=>sum+value(card),0);
+  const {roman,title} = prestigeHonor(total);
+  const best = prestigeRanked(cards,value)[0];
   return {total,count:cards.length,average:cards.length ? total/cards.length : 0,
-    level:roman,title,tcgs:prestigeWorlds(cards,'prestige'),companions:prestigePeople(cards,'gift'),
-    jewel:best ? prestigeCardSnapshot(best) : null, scale:prestigeScaleVersion};
+    level:roman,title,tcgs:prestigeWorlds(cards,'prestige',value),companions:prestigePeople(cards,'gift',value),
+    jewel:best ? prestigeCardSnapshot(best.card,best.value) : null,scale};
 }
 
 // Verify the exact reference collection without distributing the user's export.
@@ -193,23 +206,44 @@ function prestigeNovemberPayload() {
   ]));
 }
 const prestigeNovemberDigest = '7160282c62ea997a73bffc627b59170c9a08788d6dc0ff90070f31930c6faeb1';
+const prestigeNovemberSnapshotDigest = '247e25aba4404d0c107978ac848e0e4a4cd09fc24ae9f151167b83aa57b75edf';
+
+// The archived snapshot stores totals only. Apply the verified differences
+// from the original seal without publishing the collection or companion names.
+function prestigeCorrectNovember(snapshot) {
+  const adjust = (rows, differences) => rows
+    .map(([name,value,...rest],i)=>[name,value-(differences[i]||0),...rest])
+    .sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'fr'));
+  const total = snapshot.total-0.1875;
+  const {roman,title} = prestigeHonor(total);
+  return {...snapshot,total,average:total/snapshot.count,level:roman,title,
+    tcgs:adjust(snapshot.tcgs,{1:0.1225,3:0.02,4:0.045}),
+    companions:adjust(snapshot.companions,{7:0.025}),scale:prestigeScaleVersion};
+}
+
 let prestigeNovemberPending;
 function prestigeNovember() {
   const binder = state, capsule = binder.capsules?.[prestigeFallback];
-  if(!capsule || capsule.prestige || capsule.cards!==150 || binder.cards.length!==150 ||
-    capsule.at!=='2026-11-30T22:59:40.377Z' || !crypto.subtle || prestigeNovemberPending===binder) return;
-  const payload = prestigeNovemberPayload();
-  const snapshot = prestigeSnapshot(binder.cards.map(card=>({...card,firstEdition:false})));
-  snapshot.scale = 1;
-  prestigeNovemberPending = binder;
+  if(!capsule || capsule.cards!==150 || capsule.at!=='2026-11-30T22:59:40.377Z' ||
+    !globalThis.crypto?.subtle || prestigeNovemberPending===capsule) return;
+  const original = capsule.prestige;
+  if(original ? original.scale!==1 : binder.cards.length!==150) return;
+  const payload = original ? JSON.stringify(original) : prestigeNovemberPayload();
+  const expected = original ? prestigeNovemberSnapshotDigest : prestigeNovemberDigest;
+  const snapshot = original ? null : prestigeSnapshot(binder.cards,prestigeScaleVersion,1);
+  prestigeNovemberPending = capsule;
   crypto.subtle.digest('SHA-256',new TextEncoder().encode(payload)).then(bytes=>{
     const hex = [...new Uint8Array(bytes)].map(b=>b.toString(16).padStart(2,'0')).join('');
-    if(hex!==prestigeNovemberDigest || state!==binder || capsule.prestige ||
-      payload!==prestigeNovemberPayload() || checkBinderStorage()) return;
-    capsule.prestige = snapshot;
-    save();
+    if(hex!==expected || state!==binder || binder.capsules?.[prestigeFallback]!==capsule ||
+      capsule.prestige!==original || (!original && payload!==prestigeNovemberPayload()) ||
+      checkBinderStorage()) return;
+    capsule.prestige = original ? prestigeCorrectNovember(original) : snapshot;
+    try{save()}catch(error){if(original) capsule.prestige = original; else delete capsule.prestige; throw error;}
     if(page==='journal') refreshCapsule();
-  }).catch(console.warn);
+  }).catch(error=>{
+    if(prestigeNovemberPending===capsule) prestigeNovemberPending = null;
+    console.warn(error);
+  });
 }
 
 let prestigeTcgMode = 'volume';
@@ -274,7 +308,8 @@ document.addEventListener('click',event=>{
   });
   const rows = [['Rareté',d.rarity],['Type','×'+prestigeNumber(d.type)],['Langue','×'+prestigeNumber(d.language)],
     ['Ancienneté','×'+prestigeNumber(d.age)],
-    ...(d.edition>1?[['Première édition','×'+prestigeNumber(d.edition)]]:[]),['Date de référence',date]];
+    ...(d.edition>1?[['Première édition','×'+prestigeNumber(d.edition)]]:[]),
+    ...(d.repetition<1?[['Malus de répétition','−1 %']]:[]),['Date de référence',date]];
   showPrestigeDetail(card.name+' · '+card.ref, rows, d.total);
 });
 document.addEventListener('click',event=>{
