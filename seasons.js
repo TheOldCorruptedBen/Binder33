@@ -223,7 +223,7 @@ function openSeason(event, archived=false) {
   const dialog=seasonDialog(event.title+' '+event.year,
     (event.id==='epiphany'?seasonGalette(used):seasonIllustration(event))+
     (step?(late?'<p>Reconstituer la trace '+step+' sur '+event.length+'.</p><label>Quel nombre porte le Binder ? <input type="number" inputmode="numeric" data-season-recall></label>':'')+choices:'')+
-    awakening+'<div class="season-memories">'+memories+'</div>');
+    awakening+'<div class="season-memories">'+memories+'</div>'+systemFooter(event.key.replaceAll('-','_').toUpperCase()));
   if(!dialog) return;
   dialog.style.setProperty('--season-color',event.color);
   dialog.querySelectorAll('[data-season-choice]').forEach(button=>button.onclick=()=>{
@@ -261,8 +261,8 @@ function seasonPanel() {
   const events=seasonActive(today).filter(event=>event.key!=='advent-2026');
   const archive=seasonArchive(today)[0];
   return events.map(event=>'<section class="rpg-panel season-entry" style="--season-color:'+event.color+'">'+
-    seasonIllustration(event)+'<div><h3>'+esc(event.title)+'</h3><button class="artifact-button" data-season-open="'+event.key+'">Participer</button></div></section>').join('')+
-    (archive?'<section class="rpg-panel season-entry"><button class="artifact-button" data-season-open="'+archive.key+'">Écouter le murmure des archives</button></section>':'');
+    seasonIllustration(event)+'<div><h3>'+esc(event.title)+'</h3><button class="artifact-button" data-season-open="'+event.key+'">Participer</button></div>'+systemFooter(event.key.replaceAll('-','_').toUpperCase())+'</section>').join('')+
+    (archive?'<section class="rpg-panel season-entry"><button class="artifact-button" data-season-open="'+archive.key+'">Écouter le murmure des archives</button>'+systemFooter('SEASON_ARCHIVE')+'</section>':'');
 }
 
 function seasonBind(container) {

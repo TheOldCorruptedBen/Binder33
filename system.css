@@ -67,8 +67,8 @@
   background: var(--sys-paper);
 }
 
-:is(.rpg-hero, .rpg-panel.binder-quiz-card, .rpg-panel.season-entry, .rpg-panel.advent-entry,
-    .rpg-modal, .system-era, :where(#editor[open]:has(#quest-choose-card))) {
+:is(.rpg-hero, .rpg-panel, .rpg-modal, .system-era, .system-knowledge-module,
+    [data-stat-fold="artifacts"], .artifact-card, :where(#editor[open]:has(#quest-choose-card))) {
   --sys-surface:
     repeating-linear-gradient(0deg, transparent 0 19px, var(--sys-grid) 19px 20px),
     repeating-linear-gradient(90deg, transparent 0 19px, var(--sys-grid) 19px 20px),
@@ -613,7 +613,7 @@
 
 .system-advent-progress { display: grid; gap: 7px; margin-block: 13px 10px; }
 .system-advent-progress-label,
-.system-advent-footer {
+.system-footer {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
@@ -638,12 +638,16 @@
   background: var(--sys-cyan);
   box-shadow: 0 0 4px #62dce442;
 }
-.system-advent-footer {
+.system-footer {
   flex-wrap: wrap;
   margin-top: 13px;
   padding-top: 9px;
   border-top: 1px solid var(--sys-line);
+  text-align: left;
+  overflow-wrap: anywhere;
 }
+.season-entry { flex-wrap: wrap; }
+:is(.season-entry, .quest-session) > .system-footer { flex-basis: 100%; margin-top: 0; }
 .advent-content.system-transmission::before { filter: drop-shadow(0 0 3px #62dce442); }
 .advent-content[data-transmission-kind="reward"] .system-signal > span:first-child { color: #b7e5d7; }
 .advent-content[data-transmission-kind="riddle"] .system-signal > span:first-child { color: #bed6f7; }
@@ -655,9 +659,6 @@
     radial-gradient(ellipse at 50% 0, var(--sys-raised), var(--sys-paper) 80%);
 }
 .system-transmission-compact { --sys-corner-length: 9px; }
-:is(.advent-content, .system-report).system-transmission {
-  --sys-surface: linear-gradient(150deg, var(--sys-raised), var(--sys-paper) 78%);
-}
 .system-signal {
   display: flex;
   align-items: center;
@@ -701,7 +702,7 @@
   .system-transmission-new > .system-signal { animation: system-entry var(--sys-entry) ease-out both; }
 }
 
-/* The quiz archive is the only Stats category using System frames. */
+/* Knowledge archive module. */
 .b33-knowledge > h3 {
   display: flex;
   align-items: center;

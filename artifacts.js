@@ -702,7 +702,7 @@ function artifactPanel() {
   const tabs='<div class="season-tabs" role="group" aria-label="Catégorie des artefacts">'+
     '<button class="artifact-button" data-artifact-tab="active" aria-pressed="'+!showBrokenArtifacts+'">Artefacts actifs</button>'+
     '<button class="artifact-button" data-artifact-tab="broken" aria-pressed="'+showBrokenArtifacts+'">Artefacts brisés</button></div>';
-  return statFold('artifacts','Artefacts',summary,tabs+(showBrokenArtifacts?brokenArtifactPanel(inventory):body));
+  return statFold('artifacts','Artefacts',summary,tabs+(showBrokenArtifacts?brokenArtifactPanel(inventory):body)+systemFooter('MOD_ARTEFACTS'));
 }
 
 function adventDoorAvailable(day, today=artifactDay()) {
@@ -717,6 +717,7 @@ function adventPanel() {
     <h3>Calendrier de l’Avent 33/</h3>
     <button class="artifact-button" type="button" id="advent-open">Ouvrir le calendrier · ${count}/24</button>
     ${today==='2026-12-12'?'<p>Trêve active aujourd’hui · Journalières à 100 % d’XP</p>':''}
+    ${systemFooter('ADVENT_2026')}
   </section>`;
 }
 
@@ -854,7 +855,7 @@ function openAdventCalendar() {
           aria-pressed="${selected===day}" aria-label="Case ${day}${status}"
           class="${opened?'advent-opened':''}">${adventTileCorner}${adventTileCorner}${day}${opened?'<span aria-hidden="true">✓</span>':''}</button>`;
       }).join('')}</div>${detail}
-      <footer class="system-advent-footer"><span>SYS://ADVENT_${edition.year}</span><span>◈ ${status}</span></footer>`;
+      ${systemFooter('ADVENT_'+edition.year,status)}`;
     dialog.querySelector('[data-advent-close]').onclick=()=>dialog.close();
     dialog.querySelectorAll('[data-advent-day]').forEach(button=>button.onclick=()=>{
       const day=Number(button.dataset.adventDay);
