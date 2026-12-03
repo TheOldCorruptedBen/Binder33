@@ -589,12 +589,13 @@ body>nav [data-page="player"]>svg.quest-feedback-error{animation:quest-player-sh
 .shop-map-controls button{min-width:44px;min-height:44px}
 #shop-map-details .stat-panel{margin-top:12px}
 #shop-map-details p{margin:6px 0 0}
+#shop-map-content small a{color:inherit}
 #shop-location{min-width:0;margin:0;padding:0;border:0}
 #shop-location button{margin-top:8px}
 </style><link rel="stylesheet" href="artifacts.css"><link rel="stylesheet" href="prestige.css"><link rel="stylesheet" href="statistics.css"><link rel="stylesheet" href="system.css"></head><body><main><header>BINDER<em>33/</em> <span class="app-version"></span><div id="collector-title" hidden></div></header><section id="binder-storage-notice" hidden><p role="status">Le Binder a été modifié dans un autre onglet.</p><button type="button" id="binder-storage-refresh">Charger la dernière sauvegarde</button></section><div id="view"></div></main><nav><button data-page="collection"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M8 9h8M8 13h8"/></svg><span>Collection</span></button><button data-page="stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10h4v10M10 20V4h4v16M16 20v-7h4v7"/></svg><span>Stats</span></button><button data-page="achievements"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h8v7a4 4 0 0 1-8 0zM8 5H4v3a4 4 0 0 0 4 4M16 5h4v3a4 4 0 0 1-4 4M12 14v6M8 21h8"/></svg><span>Exploits</span></button><button data-page="journal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6C9 3 5 3 2 5v15c4-2 7-1 10 1 3-2 6-3 10-1V5c-3-2-7-2-10 1v15"/></svg><span>Journal</span></button><button data-page="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/><circle cx="12" cy="12" r="7"/></svg><span>Réglages</span></button></nav><dialog id="editor"></dialog><dialog id="trio-review" class="trio-review" aria-labelledby="trio-review-title"></dialog><dialog id="companion-erasure" aria-labelledby="erasure-title"></dialog><dialog id="deleteConfirm" aria-labelledby="deleteTitle"></dialog><dialog id="memory-dialog" class="memory-dialog" aria-label="Le Souvenir oublié"></dialog><script src="artifacts.js"></script><script src="prestige.js"></script><script src="seasons.js"></script><script src="statistics.js"></script><script>
 // Single public version after the System awakening.
-const binderRelease = '3.3.3';
-const binderDevelopmentCount = 351;
+const binderRelease = '3.3.4';
+const binderDevelopmentCount = 352;
 const binderEra = 'L’Ère du Prestige';
 function binderVersion() { return binderRelease; }
 const fields={ref:'Référence',name:'Nom',rarity:'Rareté',type:'Type',tcg:'TCG',publisher:'Éditeur',illustrator:'Illustrateur',set:'Set',lang:'Langue',notes:'Notes'}, keys=['tcg','set','rarity','type','lang','publisher','illustrator'];const optionalCardLists=new Set(['publisher','illustrator']);let state,page='collection',query='',sort='binder',filters={},currentPage=1,pageSize=33;const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])), norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim(), ordered=a=>[...new Set(a)].sort((a,b)=>a.localeCompare(b,'fr',{numeric:true,sensitivity:'base'}));const binderStorageKey='binder33-v1';
@@ -874,36 +875,48 @@ function loadShopFranceBoundaries(){
   return response.json();
  }).catch(()=>{shopFranceBoundaries=null;return null});
 }
+const shopGermanyMapFolder='./shop-map-germany/';
+const shopGermanyCredit=' · Limites allemandes VG250 © <a href="https://www.bkg.bund.de">BKG</a> (2026) <a href="https://www.govdata.de/dl-de/by-2-0">dl-de/by-2-0</a> (données modifiées), <a href="https://sgx.geodatenzentrum.de/web_public/gdz/datenquellen/datenquellen_vg_nuts.pdf">sources</a>';
+function loadShopMapGzip(url){
+ return fetch(url).then(response=>{
+  if(!response.ok||!response.body)throw Error('Limites indisponibles');
+  return new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).json();
+ });
+}
+let shopGermanyBoundaries;
+function loadShopGermanyBoundaries(){
+ return shopGermanyBoundaries??=loadShopMapGzip(shopGermanyMapFolder+'boundaries.json.gz')
+  .catch(()=>{shopGermanyBoundaries=null;return null});
+}
 // Metropolitan commune boundaries, IGN ADMIN EXPRESS COG 2018 (Licence Ouverte).
 const shopCommuneGrid=[[-1,14],[-1,15],[-1,16],[-2,15],[-2,16],[0,14],[0,15],[0,16],[0,17],[1,14],[1,15],[1,16],[2,13],[2,14],[2,15],[2,16],[3,13],[3,14]];
 const shopCommuneCache=new Map();
-function loadShopCommuneTile(id){
- if(!shopCommuneCache.has(id)){
-  const request=fetch('./shop-map-communes/'+id+'.json.gz').then(response=>{
-   if(!response.ok||!response.body)throw Error('Limites communales indisponibles');
-   return new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).json();
-  }).catch(()=>{
-   shopCommuneCache.delete(id);
+function loadShopCommuneTile(url){
+ if(!shopCommuneCache.has(url)){
+  const request=loadShopMapGzip(url).catch(()=>{
+   shopCommuneCache.delete(url);
    return [];
   });
-  shopCommuneCache.set(id,request);
+  shopCommuneCache.set(url,request);
  }
- return shopCommuneCache.get(id);
+ return shopCommuneCache.get(url);
 }
-function bindShopCommuneLayer(layer,tiles,place){
+function bindShopCommuneLayer(layer,tiles){
  let key='',revision=0;
  return (visible,zoom,x,y,width,height)=>{
   const shown=visible?tiles.filter(tile=>tile.right*zoom+x>=0&&tile.left*zoom+x<=width&&tile.bottom*zoom+y>=0&&tile.top*zoom+y<=height):[];
-  const next=shown.map(tile=>tile.id).join(',');
+  const next=shown.map(tile=>tile.url).join(',');
   layer.setAttribute('display',next?'inline':'none');
   if(next===key)return;
   key=next;
   const pending=++revision;
   if(!next){layer.replaceChildren();return}
-  Promise.all(shown.map(tile=>loadShopCommuneTile(tile.id))).then(data=>{
+  Promise.all(shown.map(tile=>loadShopCommuneTile(tile.url))).then(data=>{
    if(pending!==revision||!layer.isConnected)return;
    const path=document.createElementNS('http://www.w3.org/2000/svg','path');
-   path.setAttribute('d',data.flat().map(line=>'M'+line.map(([lon,lat])=>place([lon/10000,lat/10000]).join(' ')).join(' L')).join(' '));
+   path.setAttribute('d',data.flatMap((lines,index)=>lines.map(line=>
+    'M'+line.map(([lon,lat])=>shown[index].place([lon/10000,lat/10000]).join(' ')).join(' L')
+   )).join(' '));
    layer.replaceChildren(path);
   });
  };
@@ -947,13 +960,17 @@ async function renderShopMap(){
   const shown=mapped.filter(row=>countries[row.location.country][0]===shopMapRegion);
   const regionButtons=regions.map(region=>`<button type="button" data-map-region="${esc(region)}" aria-pressed="${region===shopMapRegion}">${esc(shopMapRegions[region]||region)}</button>`).join('');
   const france=shown.some(row=>row.location.country==='FR');
-  const boundaries=france?await loadShopFranceBoundaries():null;
+  const germany=shown.some(row=>row.location.country==='DE');
+  const [boundaries,germanBoundaries]=await Promise.all([
+   france?loadShopFranceBoundaries():null,
+   germany?loadShopGermanyBoundaries():null
+  ]);
   if(!content.isConnected)return;
-  const map=shown.length?shopMapGeometry(countries,shown,boundaries,france):null;
+  const map=shown.length?shopMapGeometry(countries,shown,boundaries,france,germanBoundaries):null;
   content.innerHTML=`${regions.length>1?'<div class="shop-map-regions" role="group" aria-label="Région">'+regionButtons+'</div>':''}
    ${map?`<div class="shop-map-controls"><button type="button" id="shop-map-minus" aria-label="Dézoomer">−</button><button type="button" id="shop-map-plus" aria-label="Zoomer">+</button><button type="button" id="shop-map-reset">Recentrer</button></div>
    <svg class="shop-map-svg" viewBox="0 0 600 420" role="group" aria-label="Échoppes en ${esc(shopMapRegions[shopMapRegion]||shopMapRegion)}"><g class="shop-map-geography" aria-hidden="true"><g class="shop-map-neighbors">${map.neighbors}</g><g class="shop-map-admin shop-map-admin-communes" display="none"></g><g class="shop-map-admin shop-map-admin-paris" display="none">${map.paris}</g><g class="shop-map-admin shop-map-admin-regions" display="none">${map.regions}</g><g class="shop-map-admin shop-map-admin-departments" display="none">${map.departments}</g><g class="shop-map-outlines">${map.paths}</g></g><g class="shop-map-markers"></g></svg>`:''}<div id="shop-map-details" aria-live="polite"></div>
-   <p class="muted">${missing?missing+' '+(missing===1?'échoppe reste à localiser':'échoppes restent à localiser')+'. ':''}<small>Contours Natural Earth · Villes GeoNames${boundaries?' · Limites françaises IGN ADMIN EXPRESS COG 2018 (Licence Ouverte)':''}${france?' · Arrondissements Ville de Paris':''}</small></p>`;
+   <p class="muted">${missing?missing+' '+(missing===1?'échoppe reste à localiser':'échoppes restent à localiser')+'. ':''}<small>Contours Natural Earth · Villes GeoNames${boundaries?' · Limites françaises IGN ADMIN EXPRESS COG 2018 (Licence Ouverte)':''}${france?' · Arrondissements Ville de Paris':''}${germanBoundaries?shopGermanyCredit:''}</small></p>`;
   content.querySelectorAll('[data-map-region]').forEach(button=>button.onclick=async()=>{
    shopMapRegion=button.dataset.mapRegion;
    await renderShopMap();
@@ -1010,7 +1027,7 @@ function shopMapNeighborPaths(countries,explored,shapes,place){
 }
 // Arrondissement outlines from https://opendata.paris.fr/explore/dataset/arrondissements/
 const shopParisArrondissements=[[[2.36469,48.88437],[2.36837,48.8841],[2.36879,48.88389],[2.369,48.88345],[2.36922,48.88321],[2.37018,48.88274],[2.37028,48.87799],[2.37699,48.87206],[2.37289,48.87056],[2.36964,48.86957],[2.36761,48.86883],[2.36552,48.8682],[2.36383,48.8675],[2.36326,48.86784],[2.35638,48.86885],[2.34788,48.8707],[2.34791,48.87402],[2.34825,48.87579],[2.34911,48.87748],[2.34929,48.87905],[2.34986,48.88063],[2.34959,48.88349],[2.34951,48.88373],[2.3593,48.88443],[2.36469,48.88437]],[[2.3658,48.88554],[2.36469,48.88437],[2.3593,48.88443],[2.34951,48.88373],[2.347,48.88343],[2.33982,48.88202],[2.3372,48.88242],[2.33244,48.88385],[2.32944,48.88455],[2.32814,48.88371],[2.32743,48.88352],[2.32559,48.8875],[2.33015,48.90104],[2.37029,48.90186],[2.37017,48.90162],[2.37017,48.90143],[2.37039,48.89663],[2.37179,48.89541],[2.37052,48.89464],[2.37002,48.89403],[2.36831,48.89008],[2.36758,48.88865],[2.36679,48.88664],[2.3658,48.88554]],[[2.33978,48.88203],[2.347,48.88343],[2.34951,48.88373],[2.34959,48.88349],[2.34986,48.88063],[2.34929,48.87905],[2.34911,48.87748],[2.34825,48.87579],[2.34791,48.87402],[2.34788,48.8707],[2.34004,48.87198],[2.32584,48.86956],[2.32675,48.87314],[2.32705,48.87374],[2.32658,48.87558],[2.32685,48.87563],[2.32718,48.88348],[2.32814,48.88371],[2.32944,48.88455],[2.33244,48.88385],[2.3372,48.88242],[2.33978,48.88203]],[[2.39624,48.85415],[2.39844,48.85133],[2.39926,48.84884],[2.39912,48.8481],[2.39592,48.84838],[2.38378,48.85021],[2.38012,48.85045],[2.37882,48.85063],[2.37355,48.85193],[2.37189,48.85242],[2.3713,48.85268],[2.37032,48.85326],[2.36914,48.85316],[2.36677,48.86302],[2.36425,48.86725],[2.36383,48.8675],[2.36552,48.8682],[2.36761,48.86883],[2.36964,48.86957],[2.37289,48.87056],[2.37699,48.87206],[2.37798,48.87109],[2.38308,48.86718],[2.38346,48.86645],[2.3873,48.86309],[2.38752,48.86276],[2.38958,48.85853],[2.39227,48.85769],[2.39444,48.85657],[2.39507,48.85564],[2.39624,48.85415]],[[2.33381,48.84061],[2.33673,48.83965],[2.33974,48.83885],[2.34207,48.83836],[2.34159,48.83481],[2.34114,48.83249],[2.34135,48.8294],[2.34157,48.82853],[2.34163,48.82788],[2.34169,48.82604],[2.34144,48.82367],[2.34173,48.82269],[2.34204,48.82209],[2.34268,48.82119],[2.34388,48.82036],[2.34463,48.81954],[2.3441,48.81763],[2.34397,48.81577],[2.34308,48.81609],[2.34171,48.81634],[2.33373,48.81676],[2.33175,48.81704],[2.33237,48.81822],[2.3012,48.82515],[2.3085,48.83108],[2.31993,48.84052],[2.32137,48.83978],[2.32184,48.84017],[2.32149,48.84101],[2.32471,48.84362],[2.33381,48.84061]],[[2.36851,48.85573],[2.36914,48.85316],[2.3665,48.84737],[2.36443,48.84614],[2.36249,48.84762],[2.35982,48.84918],[2.35917,48.84948],[2.35371,48.85122],[2.35252,48.85139],[2.34991,48.85204],[2.34682,48.85334],[2.34459,48.85405],[2.3459,48.85531],[2.34705,48.85708],[2.34756,48.85735],[2.35016,48.86199],[2.35334,48.86127],[2.3569,48.86007],[2.35937,48.85832],[2.36175,48.85725],[2.36445,48.85641],[2.36851,48.85573]],[[2.36443,48.84614],[2.36603,48.84493],[2.36495,48.84427],[2.36479,48.84396],[2.36182,48.83996],[2.35182,48.83678],[2.347,48.83732],[2.33974,48.83885],[2.33673,48.83965],[2.33679,48.8407],[2.33712,48.84076],[2.3373,48.84093],[2.34084,48.84735],[2.34268,48.85036],[2.34428,48.85375],[2.34459,48.85405],[2.34682,48.85334],[2.34991,48.85204],[2.35252,48.85139],[2.35371,48.85122],[2.35917,48.84948],[2.35982,48.84918],[2.36249,48.84762],[2.36443,48.84614]],[[2.35152,48.86443],[2.35095,48.86341],[2.33066,48.86819],[2.32997,48.86851],[2.32801,48.86992],[2.34004,48.87198],[2.34788,48.8707],[2.35426,48.86933],[2.35152,48.86443]],[[2.32584,48.86956],[2.32516,48.86945],[2.32532,48.86901],[2.32357,48.86649],[2.3209,48.86306],[2.31854,48.86378],[2.30159,48.86347],[2.30152,48.86452],[2.3002,48.86506],[2.2999,48.86533],[2.29891,48.86856],[2.29753,48.87093],[2.29504,48.87378],[2.29816,48.87808],[2.30914,48.88042],[2.31666,48.88133],[2.32718,48.88348],[2.32685,48.87563],[2.32658,48.87558],[2.32705,48.87374],[2.32675,48.87314],[2.32584,48.86956]],[[2.41277,48.87547],[2.41363,48.87254],[2.41401,48.8689],[2.41386,48.86408],[2.41409,48.86231],[2.41643,48.84879],[2.41599,48.84661],[2.39912,48.8481],[2.39926,48.84884],[2.39843,48.85135],[2.39507,48.85564],[2.39444,48.85657],[2.39227,48.85769],[2.38958,48.85853],[2.38752,48.86276],[2.3873,48.86309],[2.38346,48.86645],[2.38308,48.86718],[2.37798,48.87109],[2.37699,48.87206],[2.38059,48.87301],[2.38257,48.8734],[2.38496,48.87376],[2.38677,48.8746],[2.38855,48.87479],[2.38978,48.87534],[2.3904,48.87545],[2.39177,48.87546],[2.39533,48.87525],[2.3973,48.87543],[2.39893,48.87548],[2.40253,48.876],[2.40597,48.87701],[2.40694,48.87722],[2.40837,48.87772],[2.41082,48.87842],[2.4125,48.87638],[2.41277,48.87547]],[[2.34459,48.85405],[2.34428,48.85375],[2.34268,48.85036],[2.34084,48.84735],[2.3373,48.84093],[2.33712,48.84076],[2.33679,48.8407],[2.33673,48.83965],[2.3202,48.84511],[2.31915,48.84551],[2.31657,48.84682],[2.31936,48.84785],[2.32414,48.85023],[2.32664,48.85126],[2.32719,48.85163],[2.32842,48.85182],[2.32931,48.85261],[2.33046,48.85446],[2.33084,48.8552],[2.33327,48.85826],[2.33245,48.85851],[2.33291,48.85935],[2.33755,48.85839],[2.34086,48.85656],[2.34286,48.85486],[2.34459,48.85405]],[[2.29932,48.85217],[2.30088,48.85118],[2.30096,48.85123],[2.30734,48.84714],[2.30804,48.84739],[2.31053,48.84799],[2.31373,48.84593],[2.31657,48.84682],[2.31915,48.84551],[2.32471,48.84362],[2.32149,48.84101],[2.32184,48.84017],[2.32137,48.83978],[2.31993,48.84052],[2.3085,48.83108],[2.3012,48.82515],[2.29222,48.82714],[2.28332,48.83088],[2.27903,48.83246],[2.27551,48.82959],[2.27274,48.82793],[2.26783,48.82784],[2.26763,48.82796],[2.26732,48.83149],[2.26761,48.83172],[2.26957,48.83282],[2.27004,48.833],[2.26785,48.83456],[2.2673,48.83465],[2.26296,48.8339],[2.26517,48.83617],[2.26759,48.83852],[2.26978,48.84087],[2.27571,48.84696],[2.27955,48.85006],[2.28811,48.85612],[2.28894,48.85746],[2.28984,48.85824],[2.29932,48.85217]],[[2.29517,48.87396],[2.29504,48.87378],[2.29493,48.87381],[2.2798,48.87865],[2.27996,48.8787],[2.28091,48.88288],[2.28566,48.88657],[2.29154,48.88945],[2.29506,48.88987],[2.29869,48.89177],[2.3075,48.89594],[2.31227,48.89774],[2.31852,48.89963],[2.32039,48.90076],[2.33015,48.90104],[2.32559,48.8875],[2.32743,48.88352],[2.31666,48.88133],[2.30914,48.88042],[2.29816,48.87808],[2.29517,48.87396]],[[2.41388,48.83357],[2.41555,48.83367],[2.41699,48.83395],[2.41887,48.83452],[2.42225,48.83569],[2.42164,48.83677],[2.42129,48.83826],[2.42086,48.83962],[2.42042,48.8405],[2.41986,48.84107],[2.41957,48.84153],[2.41942,48.84248],[2.41953,48.84269],[2.41988,48.84304],[2.41988,48.84343],[2.422,48.84445],[2.42211,48.8445],[2.42252,48.84425],[2.42287,48.84388],[2.4237,48.84269],[2.42444,48.84203],[2.4248,48.8419],[2.42474,48.84177],[2.43364,48.84099],[2.43368,48.84119],[2.43719,48.84089],[2.43794,48.84457],[2.44051,48.84435],[2.44062,48.84489],[2.44081,48.84487],[2.44087,48.8452],[2.44069,48.84521],[2.44077,48.84592],[2.44653,48.84575],[2.44641,48.84493],[2.44938,48.84464],[2.45807,48.84345],[2.46081,48.84293],[2.46238,48.8425],[2.46348,48.84208],[2.46431,48.84167],[2.46566,48.84074],[2.46652,48.83997],[2.46724,48.83908],[2.46937,48.83706],[2.46976,48.83645],[2.46971,48.83556],[2.46953,48.83495],[2.46935,48.83454],[2.46903,48.83409],[2.46843,48.83357],[2.46635,48.83247],[2.46555,48.83169],[2.46516,48.831],[2.46462,48.82924],[2.46452,48.82861],[2.46461,48.82763],[2.46509,48.82754],[2.46523,48.82767],[2.46618,48.82733],[2.46576,48.82628],[2.46536,48.825],[2.46515,48.82499],[2.46525,48.8245],[2.46472,48.82328],[2.46291,48.8202],[2.46264,48.81934],[2.46252,48.81927],[2.4628,48.81903],[2.45977,48.81754],[2.4592,48.81733],[2.45925,48.81724],[2.45863,48.81701],[2.45715,48.81702],[2.45327,48.81724],[2.45083,48.81781],[2.44964,48.81796],[2.44762,48.81803],[2.44214,48.81798],[2.4398,48.81837],[2.43735,48.81822],[2.43747,48.8191],[2.43696,48.81937],[2.43609,48.81959],[2.43513,48.81965],[2.4345,48.81937],[2.43432,48.81939],[2.43418,48.81928],[2.4343,48.82016],[2.43248,48.82142],[2.43289,48.82169],[2.43262,48.8219],[2.43219,48.82162],[2.43037,48.82288],[2.43069,48.82323],[2.42984,48.82354],[2.42797,48.82399],[2.426,48.82423],[2.42442,48.82427],[2.42007,48.82414],[2.41902,48.8243],[2.41734,48.8247],[2.41635,48.82483],[2.41284,48.8248],[2.41163,48.82491],[2.41061,48.82509],[2.40959,48.82543],[2.40863,48.8259],[2.40754,48.82658],[2.40474,48.82863],[2.4039,48.82908],[2.40249,48.82965],[2.39572,48.82773],[2.39435,48.82751],[2.39026,48.82573],[2.38693,48.82806],[2.38442,48.83021],[2.37893,48.83449],[2.37708,48.83601],[2.37309,48.83967],[2.36443,48.84614],[2.3665,48.84737],[2.36913,48.85315],[2.37028,48.85326],[2.37189,48.85242],[2.37355,48.85193],[2.37882,48.85063],[2.38012,48.85045],[2.38378,48.85021],[2.39592,48.84838],[2.41599,48.84661],[2.41569,48.84511],[2.41351,48.83788],[2.4123,48.83462],[2.41122,48.83386],[2.41279,48.83363],[2.41388,48.83357]],[[2.27427,48.87837],[2.27749,48.87796],[2.2798,48.87865],[2.29504,48.87378],[2.29753,48.87093],[2.29891,48.86856],[2.2999,48.86533],[2.3002,48.86506],[2.30152,48.86452],[2.30159,48.86347],[2.30048,48.86342],[2.29895,48.86322],[2.29743,48.86285],[2.29637,48.86251],[2.2942,48.86152],[2.29178,48.85978],[2.28913,48.85766],[2.28885,48.85734],[2.28811,48.85612],[2.27955,48.85006],[2.27571,48.84696],[2.26978,48.84087],[2.26759,48.83852],[2.26517,48.83617],[2.26296,48.8339],[2.25515,48.83481],[2.25165,48.83891],[2.25122,48.8429],[2.25254,48.84558],[2.25066,48.84563],[2.24246,48.84773],[2.24008,48.84978],[2.23936,48.8501],[2.22415,48.85344],[2.22408,48.85396],[2.22414,48.85505],[2.22433,48.85595],[2.22498,48.85782],[2.22575,48.85971],[2.22729,48.86257],[2.22825,48.86516],[2.22865,48.86576],[2.23062,48.86799],[2.23212,48.86955],[2.23739,48.87102],[2.23949,48.87152],[2.24045,48.87188],[2.24118,48.87237],[2.24335,48.87412],[2.24562,48.87636],[2.25482,48.87408],[2.25506,48.87415],[2.25541,48.87426],[2.25841,48.8801],[2.25887,48.88028],[2.27427,48.87837]],[[2.38943,48.90122],[2.39071,48.90098],[2.39552,48.89826],[2.39777,48.89461],[2.39862,48.89135],[2.39919,48.88823],[2.39921,48.88542],[2.40011,48.88381],[2.40149,48.88262],[2.40463,48.88123],[2.40934,48.88026],[2.41084,48.87842],[2.40837,48.87772],[2.40694,48.87722],[2.40597,48.87701],[2.40253,48.876],[2.39893,48.87548],[2.3973,48.87543],[2.39533,48.87525],[2.39177,48.87546],[2.3904,48.87545],[2.38978,48.87534],[2.38855,48.87479],[2.38677,48.8746],[2.38496,48.87376],[2.38257,48.8734],[2.38059,48.87301],[2.37699,48.87206],[2.37028,48.87799],[2.37018,48.88274],[2.36922,48.88321],[2.369,48.88345],[2.36879,48.88389],[2.36837,48.8841],[2.36469,48.88437],[2.36679,48.88664],[2.36758,48.88865],[2.36831,48.89008],[2.37002,48.89403],[2.37052,48.89464],[2.37179,48.89541],[2.37039,48.89663],[2.37017,48.90143],[2.37021,48.90172],[2.37029,48.90186],[2.38444,48.90216],[2.38943,48.90122]],[[2.37491,48.83801],[2.37708,48.83601],[2.37893,48.83449],[2.38442,48.83021],[2.38693,48.82806],[2.39026,48.82573],[2.38882,48.82501],[2.38152,48.82241],[2.38077,48.8217],[2.36869,48.81773],[2.3634,48.81606],[2.35591,48.81597],[2.3524,48.81853],[2.34692,48.81586],[2.34443,48.81611],[2.3445,48.81558],[2.34397,48.81577],[2.3441,48.81763],[2.34463,48.81954],[2.34388,48.82036],[2.34268,48.82119],[2.34204,48.82209],[2.34173,48.82269],[2.34144,48.82367],[2.34169,48.82604],[2.34163,48.82788],[2.34157,48.82853],[2.34135,48.8294],[2.34114,48.83249],[2.34159,48.83481],[2.34207,48.83836],[2.347,48.83732],[2.35182,48.83678],[2.36182,48.83996],[2.36479,48.84396],[2.36495,48.84427],[2.36603,48.84493],[2.37309,48.83967],[2.37491,48.83801]],[[2.30088,48.85118],[2.28984,48.85824],[2.29195,48.85991],[2.29432,48.86159],[2.29637,48.86251],[2.29743,48.86285],[2.29895,48.86322],[2.30048,48.86342],[2.30173,48.86348],[2.31847,48.86378],[2.3261,48.86148],[2.3299,48.86013],[2.33291,48.85935],[2.33245,48.85851],[2.33327,48.85826],[2.33084,48.8552],[2.33046,48.85446],[2.32931,48.85261],[2.32842,48.85182],[2.32719,48.85163],[2.32664,48.85126],[2.32414,48.85023],[2.31908,48.84773],[2.3161,48.84666],[2.31373,48.84593],[2.31053,48.84799],[2.30804,48.84739],[2.30734,48.84714],[2.30096,48.85123],[2.30088,48.85118]],[[2.32801,48.86992],[2.32997,48.86851],[2.33066,48.86819],[2.35095,48.8634],[2.34756,48.85735],[2.34705,48.85708],[2.3459,48.85531],[2.34459,48.85405],[2.34286,48.85486],[2.34086,48.85656],[2.33755,48.85839],[2.33291,48.85935],[2.3299,48.86013],[2.3261,48.86148],[2.3209,48.86306],[2.32357,48.86649],[2.32532,48.86901],[2.32516,48.86945],[2.32801,48.86992]],[[2.36383,48.8675],[2.36425,48.86725],[2.36674,48.8631],[2.36851,48.85573],[2.36445,48.85641],[2.36175,48.85725],[2.35937,48.85832],[2.3569,48.86007],[2.35334,48.86127],[2.35016,48.86199],[2.35426,48.86933],[2.35638,48.86885],[2.36326,48.86784],[2.36383,48.8675]]];
-function shopMapGeometry(countries,rows,boundaries,france){
+function shopMapGeometry(countries,rows,boundaries,france,germanBoundaries){
  const explored=new Set(rows.map(row=>row.location.country));
  const shapes=[...explored].flatMap(code=>countries[code][1]);
  // Use one longitude window for all shapes and pins in the region, including across the date line.
@@ -1036,23 +1053,33 @@ function shopMapGeometry(countries,rows,boundaries,france){
  const paths=shapes.map(ring=>'<path d="M'+ring.map(point=>place(point).join(' ')).join(' L')+' Z"/>').join('');
  const franceReference=project([2,47])[0];
  const placeFrance=point=>place(point,franceReference);
- const lines=rings=>rings.map(line=>'<path d="M'+line.map(point=>placeFrance(point).join(' ')).join(' L')+'"/>').join('');
- const communeTiles=france?shopCommuneGrid.map(([col,row])=>{
-  const [left,top]=placeFrance([col*3,(row+1)*3]).map(Number);
-  const [right,bottom]=placeFrance([(col+1)*3,row*3]).map(Number);
-  return {id:col+'_'+row,left,top,right,bottom};
- }):[];
+ const germanyReference=project([10,51])[0];
+ const placeGermany=point=>place(point,germanyReference);
+ const linePath=(line,projectLine)=>'M'+line.map(point=>projectLine(point).join(' ')).join(' L');
+ const frenchLines=rings=>rings.map(line=>'<path d="'+linePath(line,placeFrance)+'"/>').join('');
+ const germanLines=rings=>rings?.length?'<path d="'+rings.map(line=>linePath(line,placeGermany)).join(' ')+'"/>':'';
+ const tiles=(grid,folder,projectTile)=>grid.map(([col,row])=>{
+  const [left,top]=projectTile([col*3,(row+1)*3]).map(Number);
+  const [right,bottom]=projectTile([(col+1)*3,row*3]).map(Number);
+  return {url:folder+col+'_'+row+'.json.gz',left,top,right,bottom,place:projectTile};
+ });
+ const communeTiles=[
+  ...(france?tiles(shopCommuneGrid,'./shop-map-communes/',placeFrance):[]),
+  ...tiles(germanBoundaries?.communeGrid||[],shopGermanyMapFolder,placeGermany)
+ ];
  const parisBounds=france?[[2.19,48.93],[2.48,48.80]].map(point=>placeFrance(point).map(Number)):null;
  const neighbors=shopMapNeighborPaths(countries,explored,shapes,(point,anchor)=>place(point,anchor?project(anchor)[0]:undefined));
- return {paths,neighbors,regions:lines(boundaries?.regions||[]),departments:lines(boundaries?.departments||[]),paris:france?lines(shopParisArrondissements):'',communeTiles,placeFrance,parisBounds,spanKm:600/(scale*factor)*111*Math.cos(47*Math.PI/180),points:rows.map(({location})=>place([location.lon,location.lat]).map(Number))};
+ const regions=frenchLines(boundaries?.regions||[])+germanLines(germanBoundaries?.regions);
+ const departments=frenchLines(boundaries?.departments||[])+germanLines(germanBoundaries?.districts);
+ return {paths,neighbors,regions,departments,paris:france?frenchLines(shopParisArrondissements):'',communeTiles,parisBounds,spanKm:600/(scale*factor)*111*Math.cos(47*Math.PI/180),points:rows.map(({location})=>place([location.lon,location.lat]).map(Number))};
 }
-function bindShopMapInteraction(content,{points,spanKm,communeTiles,placeFrance,parisBounds},rows){
+function bindShopMapInteraction(content,{points,spanKm,communeTiles,parisBounds},rows){
  const svg=content.querySelector('.shop-map-svg');
  const geography=svg.querySelector('.shop-map-geography');
  const regions=svg.querySelector('.shop-map-admin-regions');
  const departments=svg.querySelector('.shop-map-admin-departments');
  const paris=svg.querySelector('.shop-map-admin-paris');
- const drawCommunes=bindShopCommuneLayer(svg.querySelector('.shop-map-admin-communes'),communeTiles,placeFrance);
+ const drawCommunes=bindShopCommuneLayer(svg.querySelector('.shop-map-admin-communes'),communeTiles);
  const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
  const markers=svg.querySelector('.shop-map-markers');
  const details=content.querySelector('#shop-map-details');
