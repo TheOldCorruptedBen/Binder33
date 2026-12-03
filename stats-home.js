@@ -33,14 +33,16 @@ function statsHomeDeltas(values) {
  return values.map((value,i)=>Number.isSafeInteger(baseline[i])&&baseline[i]>=0?value-baseline[i]:null);
 }
 
-function statsPrestigeDeltas(snapshot) {
- const previous=statsPreviousCapsule()?.prestige;
- const delta=(current,baseline)=>Number.isFinite(current)&&Number.isFinite(baseline)
+function statsPrestigeDelta(current,baseline) {
+ return Number.isFinite(current)&&Number.isFinite(baseline)
   ? Math.round((current-baseline)*100)/100
   : null;
- if(!previous||previous.scale!==snapshot.scale)return [null,null,null];
- return [delta(snapshot.total,previous.total),delta(snapshot.average,previous.average),
-  delta(snapshot.jewel?.value,previous.jewel?.value)];
+}
+
+function statsPrestigeDeltas(snapshot) {
+ const previous=statsPreviousCapsule()?.prestige;
+ if(!previous||previous.scale!==snapshot.scale)return [null,null];
+ return [statsPrestigeDelta(snapshot.total,previous.total),statsPrestigeDelta(snapshot.average,previous.average)];
 }
 
 function statsDeltaMarkup(delta) {

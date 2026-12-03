@@ -273,9 +273,25 @@ function prestigeTcgPanel() {
       stats220Row(name,display(value),prestigeTcgMode==='volume'?i+4:prestigePlace(rows,i+3),
         {filter:'tcg',value:name,gauge:statGauge(value,rows[0][1])})).join('')}</div>`):ring}</section>`;
 }
+function prestigeMonthlyJewel(month, dates=prestigeAcquisitionDates().dates) {
+  const acquired=state.cards.filter(card=>dates.get(String(card.id))?.startsWith(month+'-'));
+  return prestigeRanked(acquired)[0]?.value??null;
+}
+
+function prestigePreviousMonthlyJewel(capsule, dates) {
+  const previous=capsule?.prestige;
+  if(previous?.scale!==prestigeScaleVersion)return null;
+  if(Object.hasOwn(previous,'monthlyJewel'))return previous.monthlyJewel;
+  // A sealed all-time winner is also the monthly winner if its acquisition is dated to that month.
+  return dates.get(String(previous.jewel?.id))?.startsWith(capsule.month+'-')?previous.jewel.value:null;
+}
+
 function prestigeGlobal() {
   const snap = prestigeSnapshot(state.cards), {progress,index} = prestigeHonor(snap.total);
-  const [totalChange,averageChange,recordChange]=statsPrestigeDeltas(snap);
+  const [totalChange,averageChange]=statsPrestigeDeltas(snap);
+  const dates=prestigeAcquisitionDates().dates;
+  const monthlyJewel=prestigeMonthlyJewel(journalDay().slice(0,7),dates);
+  const jewelChange=statsPrestigeDelta(monthlyJewel,prestigePreviousMonthlyJewel(statsPreviousCapsule(),dates));
   return `<section class="stat-panel prestige-panel"><h3>Prestige du Binder</h3>${prestigeEmblem}
     <p class="prestige-title"><strong>${snap.level}</strong> · ${esc(snap.title)}</p>
     <div class="prestige-total viz-prestige" data-viz-animate="prestige-total">${prestigeMark(snap.total)}</div>
@@ -283,7 +299,10 @@ function prestigeGlobal() {
     <progress aria-label="Progression honorifique" max="1" value="${progress}"></progress>
     ${index===prestigeHonors.length-1?'<small>Niveau honorifique maximal</small>':''}
     <div class="stat-kpis"><div><strong>${prestigeNumber(snap.average)}</strong><small>Prestige moyen</small>${statsDeltaMarkup(averageChange)}</div>
-    <div><strong>${snap.jewel?prestigeNumber(snap.jewel.value):'—'}</strong><small>Record individuel</small>${statsDeltaMarkup(recordChange)}</div></div></section>`;
+    <div class="prestige-month-jewel">
+      ${monthlyJewel===null?'<strong class="prestige-month-waiting">En attente</strong>':`<strong>${prestigeNumber(monthlyJewel)}</strong>`}
+      <small>Joyau du mois</small>${monthlyJewel===null?'':statsDeltaMarkup(jewelChange)}
+    </div></div></section>`;
 }
 function prestigeJewels() {
   const rows = prestigeRanked(state.cards);
