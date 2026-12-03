@@ -201,3 +201,18 @@ html.viz-report-open,html.viz-report-open body,html.viz-report-open main {
 @media (prefers-reduced-motion:reduce) {
   .viz-history-plot.viz-enter .viz-point-live::after { animation:none }
 }
+
+.stats-section-links { display: grid; gap: 8px; margin: 14px 0; }
+.stats-section-link.stat-chapter {
+  width: 100%;
+  min-height: 48px;
+  margin: 0;
+  padding: 10px 12px;
+  border-bottom-color: #555;
+  text-align: left;
+}
+.stats-section-link span:last-child { margin-left: auto; }
+.stats-section-link .b33-knowledge-icon { stroke: currentColor; }
+.stats-section-link.b33-knowledge { color: var(--sys-cyan); }
+.stats-section-link .stats-section-fragment-hint { display: inline-flex; color: #48d8d0; flex: none; }
+.stats-section-link .stats-section-fragment-hint svg { width: 17px; height: 17px; stroke: currentColor; }
