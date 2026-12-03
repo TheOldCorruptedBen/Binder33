@@ -182,8 +182,8 @@ function seasonIllustration(event) {
 function seasonDialog(title, contents, className='') {
   if(document.querySelector('dialog[open]')) return null;
   const dialog=document.createElement('dialog');
-  dialog.className='rpg-modal season-dialog '+className;
-  dialog.innerHTML='<header><h2>'+esc(title)+'</h2><form method="dialog"><button aria-label="Fermer">×</button></form></header>'+contents;
+  dialog.className='rpg-modal season-dialog system-transmission '+className;
+  dialog.innerHTML=systemTransmissionLabel('Protocole saisonnier')+'<header><h2>'+esc(title)+'</h2><form method="dialog"><button aria-label="Fermer">×</button></form></header>'+contents;
   dialog.addEventListener('close',()=>dialog.remove(),{once:true});
   document.body.append(dialog);
   dialog.showModal();

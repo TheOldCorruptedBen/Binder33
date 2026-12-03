@@ -8,7 +8,8 @@
   --sys-highlight: #91e8ee;
   --sys-paper: #09171e;
   --sys-raised: #112a33;
-  --sys-grid: #66dbe814;
+  --sys-grid: #66dbe81f;
+  --sys-rule: linear-gradient(90deg, var(--sys-highlight) 0 24px, transparent 24px 28px, var(--sys-line) 28px 82%, transparent);
   --sys-mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
   --sys-entry: 220ms;
 }
@@ -16,22 +17,19 @@
 /* Shared frame. Only the decorative layers are clipped, keeping focus rings,
    scrollbars and any controls free of clipping at the bevels. */
 :is(.rpg-hero, .rpg-panel, .daily-echo, [data-stat-fold="artifacts"],
-    .artifact-card, .advent-content, .advent-grid > button) {
+    .artifact-card, .advent-content, .system-report, .advent-grid > button) {
   position: relative;
 }
 .daily-echo { position: fixed; }
 
 :is(.rpg-hero, .rpg-panel, .rpg-modal, .daily-echo, .system-era,
     :where(#editor[open]:has(#quest-choose-card)), [data-stat-fold="artifacts"], .artifact-card,
-    .advent-content, .advent-dialog .advent-grid > button) {
-  --sys-cut: 8px;
-  --sys-edge: 1px;
-  --sys-frame: var(--sys-line);
-  --sys-surface: linear-gradient(132deg, var(--sys-raised), var(--sys-paper) 72%);
-  --sys-shape: polygon(var(--sys-cut) 0, calc(100% - var(--sys-cut)) 0,
-    100% var(--sys-cut), 100% calc(100% - var(--sys-cut)),
-    calc(100% - var(--sys-cut)) 100%, var(--sys-cut) 100%,
-    0 calc(100% - var(--sys-cut)), 0 var(--sys-cut));
+    .advent-content, .system-report, .advent-dialog .advent-grid > button) {
+  --sys-corner: var(--sys-cut, 8px);
+  --sys-shape: polygon(var(--sys-corner) 0, calc(100% - var(--sys-corner)) 0,
+    100% var(--sys-corner), 100% calc(100% - var(--sys-corner)),
+    calc(100% - var(--sys-corner)) 100%, var(--sys-corner) 100%,
+    0 calc(100% - var(--sys-corner)), 0 var(--sys-corner));
   isolation: isolate;
   border: 0;
   border-radius: 0;
@@ -41,10 +39,10 @@
 
 :is(.rpg-hero, .rpg-panel, .rpg-modal, .daily-echo, .system-era,
     :where(#editor[open]:has(#quest-choose-card)), [data-stat-fold="artifacts"], .artifact-card,
-    .advent-content, .advent-dialog .advent-grid > button)::before,
+    .advent-content, .system-report, .advent-dialog .advent-grid > button)::before,
 :is(.rpg-hero, .rpg-panel, .rpg-modal, .daily-echo, .system-era,
     :where(#editor[open]:has(#quest-choose-card)), [data-stat-fold="artifacts"], .artifact-card,
-    .advent-content, .advent-dialog .advent-grid > button)::after {
+    .advent-content, .system-report, .advent-dialog .advent-grid > button)::after {
   content: "";
   position: absolute;
   pointer-events: none;
@@ -53,19 +51,20 @@
 
 :is(.rpg-hero, .rpg-panel, .rpg-modal, .daily-echo, .system-era,
     :where(#editor[open]:has(#quest-choose-card)), [data-stat-fold="artifacts"], .artifact-card,
-    .advent-content, .advent-dialog .advent-grid > button)::before {
+    .advent-content, .system-report, .advent-dialog .advent-grid > button)::before {
   z-index: -2;
   inset: 0;
-  background: var(--sys-frame);
+  background: var(--sys-frame, var(--sys-line));
 }
 
 :is(.rpg-hero, .rpg-panel, .rpg-modal, .daily-echo, .system-era,
     :where(#editor[open]:has(#quest-choose-card)), [data-stat-fold="artifacts"], .artifact-card,
-    .advent-content, .advent-dialog .advent-grid > button)::after {
+    .advent-content, .system-report, .advent-dialog .advent-grid > button)::after {
   z-index: -1;
-  inset: var(--sys-edge);
+  inset: var(--sys-edge, 1px);
   /* The backing extends through long panels and modal scroll content. */
-  background: var(--sys-surface);
+  --sys-rendered-surface: var(--sys-surface, linear-gradient(132deg, var(--sys-raised), var(--sys-paper) 72%));
+  background: var(--sys-decorated, var(--sys-rendered-surface));
 }
 
 :is(.rpg-modal, .system-era, .daily-echo, :where(#editor[open]:has(#quest-choose-card))) {
@@ -117,15 +116,10 @@
   background: var(--sys-paper);
 }
 
-.rpg-stat-grid { gap: 8px; }
-.rpg-stat { gap: clamp(6px, 2vw, 12px); padding: 9px 7px; }
-.rpg-stat svg { width: clamp(19px, 5vw, 28px); }
 :is(.rpg-stat-text strong, .rpg-call-grid strong, .binder-quiz-scores strong,
     .binder-quiz-final-score strong, .rpg-quest-card-progress) {
   font-variant-numeric: tabular-nums;
 }
-.rpg-quest-card-heading { border-bottom: 1px solid var(--sys-line); padding-bottom: 8px; }
-.rpg-quest-card .rpg-quest-card-icon { border-radius: 2px 7px; }
 .rpg-quest-card .rpg-quest-card-status { border-radius: 2px 6px; }
 .rpg-panel.rpg-quest-complete {
   --sys-frame: #467967;
@@ -146,8 +140,8 @@
   background: #25414b;
 }
 .rpg-progress i {
-  background: repeating-linear-gradient(120deg, transparent 0 9px, #08394255 9px 11px),
-    linear-gradient(90deg, #287987, var(--sys-cyan));
+  background: var(--sys-cyan);
+  box-shadow: 0 0 8px #62dce484;
 }
 .artifact-recharge { accent-color: var(--sys-cyan); }
 .artifact-divider { border-color: var(--sys-line); }
@@ -242,7 +236,7 @@
 }
 .binder33-day-header { border-color: var(--sys-line); }
 
-.quest-session { gap: 10px; align-items: center; }
+.quest-session { flex-wrap: wrap; gap: 10px; align-items: center; }
 .quest-session span { min-width: 0; overflow-wrap: anywhere; }
 .b33-fragment {
   background: repeating-linear-gradient(0deg, transparent 0 9px, #062c3640 9px 10px),
@@ -261,7 +255,7 @@
 .artifact-card.artifact-timed:not([open])::after {
   background:
     linear-gradient(90deg, var(--sys-cyan) var(--artifact-charge), #29454c var(--artifact-charge))
-    center top / calc(100% - 16px) 2px no-repeat, var(--sys-surface);
+    center top / calc(100% - 16px) 2px no-repeat, var(--sys-rendered-surface);
 }
 .artifact-card.artifact-unavailable {
   --sys-frame: #46575a;
@@ -277,7 +271,7 @@
 .advent-dialog.rpg-modal {
   --sys-cut: 16px;
   --sys-edge: 2px;
-  --sys-grid: #66dbe81b;
+  --sys-grid: #66dbe824;
   width: min(100%, 520px);
   max-height: min(89dvh, calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 24px));
   text-align: left;
@@ -287,7 +281,7 @@
   position: relative;
   gap: 8px;
   padding-bottom: 11px;
-  border-bottom: 1px solid var(--sys-line);
+  background: var(--sys-rule) left bottom / 100% 1px no-repeat;
 }
 .advent-header::after {
   content: "";
@@ -300,8 +294,8 @@
   background: repeating-linear-gradient(120deg, transparent 0 3px, var(--sys-cyan) 3px 6px);
   opacity: .7;
 }
+.advent-header > div { flex: 1; min-width: 0; }
 .advent-header h2 {
-  flex: 1;
   line-height: 1.18;
   font-size: clamp(1.12rem, 5vw, 1.6rem);
 }
@@ -316,21 +310,22 @@
 .advent-grid { gap: clamp(5px, 2vw, 10px); }
 .advent-dialog .advent-grid > button {
   --sys-cut: 9px;
+  --sys-edge: 1px;
   min-height: clamp(44px, 11vw, 56px);
   border-radius: 0;
   color: var(--sys-muted);
   font-size: clamp(1rem, 4vw, 1.35rem);
   font-variant-numeric: tabular-nums;
 }
-.advent-grid [data-door-state="locked"] {
+.advent-grid [data-door-state="unrevealed"] {
   --sys-frame: #365761;
   --sys-raised: #10232c;
-  cursor: default;
+  cursor: pointer;
 }
 .advent-dialog .advent-grid [data-door-state="available"] {
   --sys-edge: 2px;
   --sys-frame: var(--sys-cyan);
-  --sys-surface: radial-gradient(ellipse, #245460, #15333e);
+  --sys-raised: #19444e;
   color: var(--sys-ink);
 }
 .advent-dialog .advent-grid [data-door-state="opened"] {
@@ -352,27 +347,15 @@
 
 .advent-content {
   --sys-cut: 9px;
-  padding: 13px;
+  padding: clamp(14px, 4vw, 22px);
 }
 .advent-content > p { line-height: 1.55; }
 .advent-content > :last-child { margin-bottom: 0; }
-.advent-content.system-transmission { --sys-frame: var(--sys-cyan); }
-.system-transmission:not(dialog)::after,
-dialog.system-transmission::after {
-  background:
-    linear-gradient(var(--sys-highlight),var(--sys-highlight)) left 4px top 4px / 12px 2px,
-    linear-gradient(var(--sys-highlight),var(--sys-highlight)) left 4px top 4px / 2px 12px,
-    linear-gradient(var(--sys-highlight),var(--sys-highlight)) right 4px bottom 4px / 12px 2px,
-    linear-gradient(var(--sys-highlight),var(--sys-highlight)) right 4px bottom 4px / 2px 12px,
-    var(--sys-surface);
-  background-repeat: no-repeat;
-}
-.advent-content.system-transmission > h3 { margin-bottom: 6px; }
 .daily-echo-head { padding-bottom: 8px; border-bottom: 1px solid var(--sys-line); }
 .daily-echo small { color: var(--sys-muted); }
 
 @media (hover: hover) {
-  .advent-grid [data-door-state]:not([data-door-state="locked"]):hover {
+  .advent-grid [data-door-state]:not([data-door-state="unrevealed"]):hover {
     --sys-frame: var(--sys-highlight);
     color: var(--sys-ink);
   }
@@ -393,4 +376,237 @@ dialog.system-transmission::after {
 @keyframes system-entry {
   from { opacity: .45; }
   to { opacity: 1; }
+}
+
+/* Inset registration marks on the primary surfaces and communication frames. */
+:is(.rpg-hero, .advent-dialog, .system-transmission) {
+  --sys-registration:
+    linear-gradient(90deg, var(--sys-highlight), transparent) 9px 9px / 36px 2px no-repeat,
+    linear-gradient(var(--sys-highlight), transparent) 9px 9px / 2px 27px no-repeat,
+    linear-gradient(90deg, transparent, var(--sys-highlight)) right 9px bottom 9px / 36px 2px no-repeat,
+    linear-gradient(transparent, var(--sys-highlight)) right 9px bottom 9px / 2px 27px no-repeat,
+    linear-gradient(90deg, var(--sys-line), transparent) 17px 5px / 52px 1px no-repeat,
+    linear-gradient(90deg, transparent, var(--sys-line)) right 17px bottom 5px / 52px 1px no-repeat;
+}
+:is(.rpg-hero, .advent-dialog, .system-transmission)::after {
+  --sys-decorated: var(--sys-registration), var(--sys-rendered-surface);
+}
+
+.rpg-hero {
+  --sys-raised: #143740;
+  --sys-grid: #66dbe824;
+  --sys-edge: 2px;
+}
+.rpg-hero > small:first-child { font-size: .73rem; letter-spacing: .13em; }
+.rpg-hero .rpg-player-title { margin-bottom: 12px; }
+.system-player-rank {
+  display: flex;
+  justify-content: center;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 5px 8px;
+  margin: 10px 0;
+}
+.system-player-rank span { flex-basis: 100%; color: var(--sys-ink); overflow-wrap: anywhere; }
+.system-player-rank strong {
+  padding: 3px 7px;
+  border: 1px solid var(--sys-line);
+  background: var(--sys-paper);
+  color: var(--sys-highlight);
+  font: 600 .72rem var(--sys-mono);
+}
+.rpg-hero .rpg-progress { height: 6px; margin: 15px 0 8px; }
+.rpg-hero .system-xp { font-variant-numeric: tabular-nums; }
+.system-xp strong { color: var(--sys-ink); }
+
+.rpg-stat-grid { grid-auto-rows: 1fr; gap: 8px; }
+.rpg-stat-grid .rpg-stat {
+  position: relative;
+  display: grid;
+  grid-template-columns: 21px minmax(0, 1fr);
+  gap: clamp(6px, 2vw, 11px);
+  align-items: center;
+  padding: 8px clamp(7px, 2vw, 13px);
+  border-radius: 0;
+  background:
+    linear-gradient(var(--sys-line), var(--sys-line)) right 3px top 5px / 2px 9px no-repeat,
+    linear-gradient(var(--sys-highlight), var(--sys-highlight)) right 3px bottom 5px / 2px 3px no-repeat,
+    linear-gradient(105deg, var(--sys-raised), var(--sys-paper) 83%);
+}
+.rpg-stat svg { width: 21px; height: 21px; }
+.rpg-stat-text { display: grid; grid-template-rows: minmax(1.2em,auto) auto; gap: 2px; }
+.rpg-stat-text span { font-size: clamp(.72rem, 3.1vw, .83rem); line-height: 1.2; }
+.rpg-stat-text strong { font-family: var(--sys-mono); font-size: 1.25rem; }
+
+.rpg-quest-card-heading {
+  background: var(--sys-rule) left bottom / 100% 1px no-repeat;
+  border-bottom: 0;
+  padding-bottom: 10px;
+}
+.rpg-quest-card .rpg-quest-card-icon {
+  border-radius: 0;
+  box-shadow: inset 0 0 0 2px var(--sys-paper);
+}
+.rpg-quest-card h3 { margin-top: 12px; }
+.system-objective-track { position: relative; gap: 12px; }
+.system-objective-track::before {
+  content: "";
+  position: absolute;
+  left: 9px;
+  inset-block: 9px 12px;
+  width: 1px;
+  background: linear-gradient(var(--sys-cyan),var(--sys-line) 45%,transparent);
+  pointer-events: none;
+}
+.system-objective-track > .rpg-quest-objective { position: relative; gap: 9px; }
+.rpg-quest-objective[data-objective-state] .rpg-check {
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  flex: 0 0 19px;
+  width: 19px;
+  height: 19px;
+  border: 1px solid var(--sys-line);
+  background: var(--sys-paper);
+}
+.rpg-check svg { width: 15px; height: 15px; }
+.rpg-quest-objective[data-objective-state="done"] .rpg-check { color: #a4e7c2; border-color: #518e7b; }
+.rpg-quest-objective[data-objective-state="active"] .rpg-check { color: var(--sys-highlight); border-color: var(--sys-cyan); }
+.rpg-quest-objective:is([data-objective-state="locked"],[data-objective-state="queued"]) .rpg-check { color: var(--sys-muted); }
+.rpg-quest-objective[data-objective-state="locked"] p { color: var(--sys-muted); }
+.rpg-quest-card-segments { display: flex; gap: 4px; }
+.rpg-quest-card-segments > span { flex: 1; height: 5px; background: #25414b; }
+.rpg-quest-card-segments > .filled { background: var(--sys-cyan); box-shadow: 0 0 5px #62dce460; }
+.rpg-quest-card .rpg-quest-reward {
+  padding: 7px 10px 7px 13px;
+  border: 1px solid var(--sys-line);
+  border-inline-start: 2px solid var(--sys-cyan);
+  color: var(--sys-muted);
+  background: linear-gradient(90deg, #153843, var(--sys-paper));
+  font-size: .84rem;
+  line-height: 1.45;
+}
+.rpg-quest-reward strong { color: var(--sys-highlight); font-family: var(--sys-mono); }
+
+[data-stat-fold="artifacts"] .artifact-grid { grid-template-columns: minmax(0, 1fr); }
+.artifact-grid .artifact-card { padding: 10px; }
+.artifact-card .artifact-card-layout {
+  position: relative;
+  grid-template-columns: 49px minmax(0,1fr);
+  align-items: center;
+  gap: 10px;
+  min-height: 49px;
+  margin: 0;
+  padding-inline-end: 22px;
+}
+.artifact-card-layout::after {
+  content: "";
+  position: absolute;
+  right: 4px;
+  top: calc(50% - 6px);
+  width: 7px;
+  height: 7px;
+  border: solid var(--sys-muted);
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+.artifact-card[open] .artifact-card-layout::after { transform: translateY(3px) rotate(225deg); }
+.artifact-card .artifact-card-icon { border-radius: 0; overflow: hidden; }
+.artifact-card-icon .artifact-fractured-icon { width: 100%; height: 100%; }
+.artifact-card-info { min-width: 0; overflow-wrap: anywhere; }
+.artifact-card-status { display: flex; flex-wrap: wrap; gap: 3px 9px; margin-top: 4px; }
+.artifact-card-status small { color: var(--sys-muted); font: .69rem var(--sys-mono); }
+.artifact-card.artifact-unavailable > .artifact-detail,
+.artifact-card.artifact-unavailable .artifact-card-info { filter: none; opacity: 1; }
+.artifact-card.artifact-unavailable:not(.artifact-equipped) strong { color: #a6babc; }
+.artifact-card.artifact-equipped { --sys-frame: #73d5dd; --sys-raised: #163841; }
+.artifact-equipped .artifact-card-status small { color: var(--sys-highlight); }
+.artifact-card .artifact-recharge { width: min(100%, 150px); margin-top: 5px; }
+.artifact-detail {
+  margin-top: 10px;
+  padding-top: 4px;
+  background: var(--sys-rule) left top / 100% 1px no-repeat;
+}
+.artifact-detail > .artifact-button { justify-content: center; width: 100%; margin-top: 10px; }
+.artifact-detail > small { color: var(--sys-muted); }
+
+.advent-dialog.rpg-modal {
+  --sys-raised: #153641;
+  --sys-frame: linear-gradient(132deg,#75cbd5 0 30px,#2a5360 17%,#356b77 72%,#65c5cd);
+}
+.advent-header > div > small {
+  display: block;
+  margin-top: 6px;
+  color: var(--sys-cyan);
+  font: .66rem var(--sys-mono);
+  letter-spacing: .15em;
+  text-transform: uppercase;
+}
+.advent-dialog .advent-grid > button {
+  --sys-surface:
+    linear-gradient(var(--sys-line), var(--sys-line)) 8px 8px / 4px 1px no-repeat,
+    linear-gradient(var(--sys-line), var(--sys-line)) right 8px bottom 8px / 4px 1px no-repeat,
+    repeating-linear-gradient(0deg, transparent 0 8px, #66dbe80b 8px 9px),
+    radial-gradient(ellipse at 70% 0, var(--sys-raised), var(--sys-paper));
+}
+.advent-dialog .advent-grid [aria-pressed="true"] {
+  --sys-raised: #225661;
+  filter: drop-shadow(0 0 6px #62dce48c);
+}
+
+.system-transmission {
+  --sys-frame: linear-gradient(144deg, var(--sys-highlight), var(--sys-line) 26%,
+    var(--sys-line) 75%, var(--sys-cyan));
+  --sys-surface:
+    repeating-linear-gradient(0deg, transparent 0 15px, var(--sys-grid) 15px 16px),
+    repeating-linear-gradient(90deg, transparent 0 15px, var(--sys-grid) 15px 16px),
+    radial-gradient(ellipse at 50% 0, var(--sys-raised), var(--sys-paper) 80%);
+}
+.system-transmission-compact {
+  --sys-registration:
+    linear-gradient(var(--sys-highlight),var(--sys-highlight)) 5px 5px / 12px 1px no-repeat,
+    linear-gradient(var(--sys-highlight),var(--sys-highlight)) right 5px bottom 5px / 12px 1px no-repeat;
+}
+.system-signal {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  padding: 0 0 9px;
+  background: var(--sys-rule) left bottom / 100% 1px no-repeat;
+  color: var(--sys-highlight);
+  font: .7rem var(--sys-mono);
+  letter-spacing: .075em;
+  text-transform: uppercase;
+  text-align: left;
+}
+.system-signal > span:first-child::before {
+  content: "";
+  display: inline-block;
+  vertical-align: .13em;
+  width: 5px;
+  height: 5px;
+  margin-inline: 1px 8px;
+  background: var(--sys-cyan);
+  transform: rotate(45deg);
+  box-shadow: 0 0 5px var(--sys-cyan);
+}
+.daily-echo > .system-signal { margin-bottom: 10px; }
+.system-signal-ref { color: var(--sys-muted); white-space: nowrap; }
+.advent-content .advent-message { margin: 13px 0 3px; color: var(--sys-ink); font-size: 1.02rem; }
+.advent-xp { color: var(--sys-highlight); font: 700 1.12rem var(--sys-mono); }
+.system-report { padding: 13px; }
+.quest-session .system-signal { flex: 0 0 100%; padding-bottom: 6px; }
+.quest-session > span { flex: 1 1 135px; }
+.quest-session > button { flex: 0 1 auto; }
+:is(.binder-quiz-intro,.binder-quiz-dialog) [data-quiz-close] { min-width: 44px; }
+:is(.binder-quiz-dialog,.system-class) :is(.binder-quiz-clues,.binder-quiz-scores > div) {
+  border-radius: 0;
+  border-inline-start-color: var(--sys-cyan);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .artifact-card[open] > .artifact-detail { animation: system-entry 140ms ease-out both; }
+  .system-transmission-new > .system-signal { animation: system-entry var(--sys-entry) ease-out both; }
 }

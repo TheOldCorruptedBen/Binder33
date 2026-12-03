@@ -673,21 +673,29 @@ function artifactPanel() {
         definition.type==='month'&&!artifactAvailable(id,now)?'Disponible le mois prochain':'';
       const condition=artifactConditions[id]||artifactOrigin(id,entry.source);
       const muted=!ready&&id!=='dormant';
-      return `<details name="binder-artifact-cards" data-artifact-card="${id}" ${expandedArtifact===id?'open':''} style="--artifact-charge:${recharging?progress*100:0}%" class="artifact-card${recharging?' artifact-timed':''}${muted?' artifact-unavailable':''}">
-        <summary class="artifact-card-layout" aria-label="${esc(definition.name)}">
+      const equipped=id==='ornament'&&state.rpg.artifactOrnament;
+      const availability=equipped?'Équipé':ready?'Disponible':id==='dormant'?'Inactif':'Indisponible';
+      return `<details name="binder-artifact-cards" data-artifact-card="${id}" ${expandedArtifact===id?'open':''} style="--artifact-charge:${recharging?progress*100:0}%" class="artifact-card${recharging?' artifact-timed':''}${muted?' artifact-unavailable':''}${equipped?' artifact-equipped':''}">
+        <summary class="artifact-card-layout">
           <div class="artifact-card-icon">${artifactSvg(definition.art||id,true)}</div>
           <div class="artifact-card-info">
-            <div class="artifact-card-heading"><strong>${esc(definition.name)}</strong>${status?`<small>${status}</small>`:''}</div>
-            <p>${esc(entry.definition?definition.description:artifactEffect(id))}</p>
-        <small class="artifact-obtained">${Number.isFinite(Date.parse(entry.obtainedAt))
-          ?'Obtenu le '+artifactObtainedFormat.format(new Date(entry.obtainedAt)):'Date d’obtention inconnue'}</small>
+            <div class="artifact-card-heading"><strong>${esc(definition.name)}</strong></div>
+            <div class="artifact-card-status">
+              <small>${recharging&&!equipped?(ready?'Prêt':'En recharge'):availability}</small>
+              ${status?`<small>${status}</small>`:''}
+            </div>
+            ${recharging?`<progress class="artifact-recharge" value="${progress}" max="1" data-used-at="${entry.usedAt||0}" data-duration="${definition.recharge}" aria-label="Recharge de ${esc(definition.name)}"></progress>`:''}
           </div>
         </summary>
-        ${id==='ornament'?artifactButton(id,state.rpg.artifactOrnament?'Retirer':'Équiper'):canUse?artifactButton(id,'Utiliser l’artefact'):''}
-        ${recharging?`<small>${ready?'Prêt':'En recharge'}</small><progress class="artifact-recharge" value="${progress}" max="1" data-used-at="${entry.usedAt||0}" data-duration="${definition.recharge}" aria-label="Recharge de ${definition.name}"></progress>`:''}
-        <hr class="artifact-divider">
-        ${condition?`<small class="artifact-source">${esc(condition)}</small>`:''}
-        <p class="artifact-quote">« ${esc(artifactQuotes[id]||definition.description.replace(/^« | »$/g,''))} »</p>
+        <div class="artifact-detail">
+          <p>${esc(entry.definition?definition.description:artifactEffect(id))}</p>
+          <small class="artifact-obtained">${Number.isFinite(Date.parse(entry.obtainedAt))
+            ?'Obtenu le '+artifactObtainedFormat.format(new Date(entry.obtainedAt)):'Date d’obtention inconnue'}</small>
+          <hr class="artifact-divider">
+          ${condition?`<small class="artifact-source">${esc(condition)}</small>`:''}
+          <p class="artifact-quote">« ${esc(artifactQuotes[id]||definition.description.replace(/^« | »$/g,''))} »</p>
+          ${id==='ornament'?artifactButton(id,state.rpg.artifactOrnament?'Retirer':'Équiper'):canUse?artifactButton(id,'Utiliser l’artefact'):''}
+        </div>
       </details>`;
   }).join('');
   const body=cards?'<div class="artifact-grid">'+cards+'</div>':'<p class="muted">Aucun artefact découvert.</p>';
@@ -794,36 +802,40 @@ function openAdventCalendar() {
   dialog.setAttribute('aria-labelledby','advent-heading');
   let selected=0;
   let renderedDay;
-  function draw() {
+  function draw(newlyOpened=false) {
     renderedDay=artifactDay();
     const progress=adventProgress(), record=progress.opened[selected], door=adventDoors[selected-1];
     const riddle=record&&(door.item==='dormant'?'relic':door.riddle);
-    const detail=record?`<section class="advent-content${record.message?' system-transmission':''}" aria-live="polite">
-      <h3>Case ${selected}</h3>
+    const kind=record?.message?'Message du Système':riddle?'Énigme':record?.xp||door?.item||door?.title?'Récompense':'Information';
+    const detail=record?`<section class="advent-content system-transmission${newlyOpened?' system-transmission-new':''}" aria-live="polite">
+      ${systemTransmissionLabel(kind,'Case '+String(selected).padStart(2,'0'))}
       ${door.item?`<div class="artifact-card-heading">${artifactSvg(door.item,true)}<strong>${artifactDefinitions[door.item].name}</strong></div>`:''}
-      ${record.xp?'<p>+'+record.xp+' XP</p>':''}
-      ${record.message?'<p>'+esc(record.message)+'</p>':''}
+      ${record.xp?'<p class="advent-xp">+'+record.xp+' XP</p>':''}
+      ${record.message?'<p class="advent-message">'+esc(record.message)+'</p>':''}
       ${door.hint?'<p>'+esc(door.hint)+'</p>':''}
       ${door.title?'<p>Titre débloqué · '+adventTitle+'</p><button class="artifact-button" type="button" data-advent-title>'+(state.rpg.adventTitleEquipped?'Retirer le titre':'Équiper le titre')+'</button>':''}
       ${riddle?adventRiddleContent(riddle):door.item?'<p>'+esc(artifactEffect(door.item))+'</p>':''}
     </section>`:'';
-    dialog.innerHTML=`<div class="advent-header"><h2 id="advent-heading">Calendrier de l’Avent <em>33/</em></h2>
+    dialog.innerHTML=`<div class="advent-header"><div><h2 id="advent-heading">Calendrier de l’Avent <em>33/</em></h2>
+      <small>Protocole festif</small></div>
       <button type="button" data-advent-close aria-label="Fermer le calendrier">×</button></div>
       <div class="advent-grid">${adventOrder.map(day=>{
         const opened=!!progress.opened[day];
-        const available=adventDoorAvailable(day,renderedDay);
+        // Keep the current door indistinguishable from future doors until it is found.
+        const available=adventDoorAvailable(day,renderedDay)&&renderedDay>'2026-12-'+String(day).padStart(2,'0');
+        const status=opened?', ouverte':available?', disponible':'';
         return `<button type="button" data-advent-day="${day}"
-          data-door-state="${opened?'opened':available?'available':'locked'}"
-          aria-pressed="${selected===day}" aria-disabled="${!opened&&!available}"
-          aria-label="Case ${day}, ${opened?'ouverte':available?'disponible':'verrouillée'}"
+          data-door-state="${opened?'opened':available?'available':'unrevealed'}"
+          aria-pressed="${selected===day}" aria-label="Case ${day}${status}"
           class="${opened?'advent-opened':''}">${day}${opened?'<span aria-hidden="true">✓</span>':''}</button>`;
       }).join('')}</div>${detail}`;
     dialog.querySelector('[data-advent-close]').onclick=()=>dialog.close();
     dialog.querySelectorAll('[data-advent-day]').forEach(button=>button.onclick=()=>{
       const day=Number(button.dataset.adventDay);
-      if(!progress.opened[day]&&!claimAdventDoor(day)) return;
+      const newlyOpened=!progress.opened[day];
+      if(newlyOpened&&!claimAdventDoor(day)) return;
       selected=day;
-      draw();
+      draw(newlyOpened);
       dialog.querySelector('[data-advent-day="'+day+'"]').focus({preventScroll:true});
     });
     if(riddle) bindAdventRiddle(dialog,riddle,draw);
@@ -962,9 +974,10 @@ function brokenArtifactPanel(inventory) {
     '<details name="binder-artifact-cards" data-artifact-card="'+esc(id)+'" class="artifact-card artifact-unavailable" '+
     (expandedArtifact===id?'open':'')+'><summary class="artifact-card-layout"><div class="artifact-card-icon">'+
     brokenArtifactIcon(id)+'</div><div class="artifact-card-info"><strong>'+esc(entry.history.name)+
-    '</strong><p>Brisé le '+esc(artifactObtainedFormat.format(new Date(entry.brokenAt+'T12:00:00Z')))+
-    '</p></div></summary><hr class="artifact-divider"><p>'+esc(entry.history.description)+'</p>'+
-    (Number.isFinite(Date.parse(entry.obtainedAt))?'<small>Obtenu le '+esc(artifactObtainedFormat.format(new Date(entry.obtainedAt)))+'</small>':'')+
-    '</details>').join('');
+    '</strong><div class="artifact-card-status"><small>Brisé</small></div></div></summary>'+
+    '<div class="artifact-detail"><p>'+esc(entry.history.description)+'</p><small>Brisé le '+
+    esc(artifactObtainedFormat.format(new Date(entry.brokenAt+'T12:00:00Z')))+
+    '</small>'+(Number.isFinite(Date.parse(entry.obtainedAt))?' · <small>Obtenu le '+esc(artifactObtainedFormat.format(new Date(entry.obtainedAt)))+'</small>':'')+
+    '</div></details>').join('');
   return cards?'<div class="artifact-grid">'+cards+'</div>':'<p class="muted">Aucun artefact brisé.</p>';
 }
