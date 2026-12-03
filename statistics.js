@@ -238,7 +238,7 @@ function openCapsuleReport(trigger) {
 
 const statAnimationsSeen = new Set();
 const statAnimationKeys = new Map();
-const statAnimationObserver = new IntersectionObserver(entries=>{
+const statAnimationObserver = typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{
   for(const entry of entries) {
     if(!entry.isIntersecting || !entry.intersectionRect.height || !entry.target.isConnected) continue;
     const target = entry.target, seen = statAnimationKeys.get(target);
@@ -255,8 +255,9 @@ const statAnimationObserver = new IntersectionObserver(entries=>{
     target.classList.add('viz-enter');
     setTimeout(()=>target.classList.remove('viz-enter'),750);
   }
-});
+}):null;
 function watchStatVisuals(root, seen=statAnimationsSeen) {
+  if(!statAnimationObserver)return;
   for(const target of statAnimationKeys.keys()) {
     if(target.isConnected) continue;
     statAnimationObserver.unobserve(target);
