@@ -85,8 +85,6 @@
 .artifact-card>summary::-webkit-details-marker {display:none}
 .artifact-card:not([open])>summary {margin-bottom:0}
 .artifact-card>summary:focus-visible {outline:2px solid #58dcd3;outline-offset:-2px}
-.artifact-card.artifact-timed:not([open]) {background-image:linear-gradient(to right,#58dcd3 var(--artifact-charge),#30454a var(--artifact-charge));background-repeat:no-repeat;background-size:100% 3px;background-position:bottom}
-.artifact-card.artifact-unavailable.artifact-timed:not([open]) {background-image:linear-gradient(to right,#a7afb0 var(--artifact-charge),#394547 var(--artifact-charge))}
 
 .season-entry {
   border-color: color-mix(in srgb, var(--season-color, #85bcb7), transparent 58%);

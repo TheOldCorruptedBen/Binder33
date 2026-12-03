@@ -684,10 +684,10 @@ function artifactPanel() {
               <small>${recharging&&!equipped?(ready?'Prêt':'En recharge'):availability}</small>
               ${status?`<small>${status}</small>`:''}
             </div>
-            ${recharging?`<progress class="artifact-recharge" value="${progress}" max="1" data-used-at="${entry.usedAt||0}" data-duration="${definition.recharge}" aria-label="Recharge de ${esc(definition.name)}"></progress>`:''}
           </div>
         </summary>
         <div class="artifact-detail">
+          ${recharging?`<progress class="artifact-recharge" value="${progress}" max="1" data-used-at="${entry.usedAt||0}" data-duration="${definition.recharge}" aria-label="Recharge de ${esc(definition.name)}"></progress>`:''}
           <p>${esc(entry.definition?definition.description:artifactEffect(id))}</p>
           <small class="artifact-obtained">${Number.isFinite(Date.parse(entry.obtainedAt))
             ?'Obtenu le '+artifactObtainedFormat.format(new Date(entry.obtainedAt)):'Date d’obtention inconnue'}</small>
