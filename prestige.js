@@ -275,13 +275,15 @@ function prestigeTcgPanel() {
 }
 function prestigeGlobal() {
   const snap = prestigeSnapshot(state.cards), {progress,index} = prestigeHonor(snap.total);
+  const [totalChange,averageChange,recordChange]=statsPrestigeDeltas(snap);
   return `<section class="stat-panel prestige-panel"><h3>Prestige du Binder</h3>${prestigeEmblem}
     <p class="prestige-title"><strong>${snap.level}</strong> · ${esc(snap.title)}</p>
     <div class="prestige-total viz-prestige" data-viz-animate="prestige-total">${prestigeMark(snap.total)}</div>
+    ${statsDeltaMarkup(totalChange)}
     <progress aria-label="Progression honorifique" max="1" value="${progress}"></progress>
-    <small>${index===prestigeHonors.length-1?'Niveau honorifique maximal':'Vers le prochain niveau honorifique'}</small>
-    <div class="stat-kpis"><div><strong>${prestigeNumber(snap.average)}</strong><small>Prestige moyen</small></div>
-    <div><strong>${snap.jewel?prestigeNumber(snap.jewel.value):'—'}</strong><small>Record individuel</small></div></div></section>`;
+    ${index===prestigeHonors.length-1?'<small>Niveau honorifique maximal</small>':''}
+    <div class="stat-kpis"><div><strong>${prestigeNumber(snap.average)}</strong><small>Prestige moyen</small>${statsDeltaMarkup(averageChange)}</div>
+    <div><strong>${snap.jewel?prestigeNumber(snap.jewel.value):'—'}</strong><small>Record individuel</small>${statsDeltaMarkup(recordChange)}</div></div></section>`;
 }
 function prestigeJewels() {
   const rows = prestigeRanked(state.cards);

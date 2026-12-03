@@ -16,23 +16,39 @@ function statsCapsuleBaseline(capsule) {
   diversity(capsule.languages)??(november?4:null)];
 }
 
+function statsPreviousCapsule(now=new Date()) {
+ const month=journalDay(new Date(now.getFullYear(),now.getMonth()-1,1)).slice(0,7);
+ const capsule=state.capsules?.[month];
+ return capsule?.month===month?capsule:null;
+}
+
 function statsHomeDeltas(values) {
  const now=new Date();
  const month=journalDay(now).slice(0,7);
- const previous=journalDay(new Date(now.getFullYear(),now.getMonth()-1,1)).slice(0,7);
- const capsule=state.capsules?.[previous];
+ const capsule=statsPreviousCapsule(now);
  const legacy=state.statsMonthly;
- const baseline=capsule?.month===previous
+ const baseline=capsule
   ? statsCapsuleBaseline(capsule)
   : (legacy?.month===month&&Array.isArray(legacy.start)?legacy.start:[]);
  return values.map((value,i)=>Number.isSafeInteger(baseline[i])&&baseline[i]>=0?value-baseline[i]:null);
 }
 
+function statsPrestigeDeltas(snapshot) {
+ const previous=statsPreviousCapsule()?.prestige;
+ const delta=(current,baseline)=>Number.isFinite(current)&&Number.isFinite(baseline)
+  ? Math.round((current-baseline)*100)/100
+  : null;
+ if(!previous||previous.scale!==snapshot.scale)return [null,null,null];
+ return [delta(snapshot.total,previous.total),delta(snapshot.average,previous.average),
+  delta(snapshot.jewel?.value,previous.jewel?.value)];
+}
+
 function statsDeltaMarkup(delta) {
- if(delta===null)return '<small class="b33-month-change" aria-label="Évolution indisponible">Indisponible</small>';
- if(delta===0)return '<small class="b33-month-change" aria-label="Aucune évolution">0</small>';
+ if(delta===null)return '<small class="b33-month-change" aria-label="Évolution mensuelle indisponible">Indisponible</small>';
+ if(delta===0)return '<small class="b33-month-change" aria-label="Aucune évolution mensuelle">0</small>';
  const rising=delta>0;
- return `<small class="b33-month-change ${rising?'b33-month-up':'b33-month-down'}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="${rising?'M8 13V3m-4 4 4-4 4 4':'M8 3v10m-4-4 4 4 4-4'}"/></svg>${rising?'+':'−'}${Math.abs(delta).toLocaleString('fr-FR')}</small>`;
+ const value=(rising?'+':'−')+Math.abs(delta).toLocaleString('fr-FR',{maximumFractionDigits:2});
+ return `<small class="b33-month-change ${rising?'b33-month-up':'b33-month-down'}" aria-label="Évolution mensuelle de ${value}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="${rising?'M3 13 13 3M7 3h6v6':'M3 3l10 10M7 13h6V7'}"/></svg>${value}</small>`;
 }
 
 function statsHomeCollectionMarkup(values) {
@@ -41,7 +57,6 @@ function statsHomeCollectionMarkup(values) {
  return `<section class="b33-collection-overview" aria-label="Statistiques de la collection">
   <div class="b33-collection-total stat-kpis">${metric('Cartes collectionnées',0)}</div>
   <div class="b33-collection-diversity stat-kpis">${['TCG','Sets','Langues'].map((label,i)=>metric(label,i+1)).join('')}</div>
-  <p class="b33-month-period">Évolution depuis le début du mois</p>
  </section>`;
 }
 

@@ -35,7 +35,8 @@
  line-height: 1.1;
 }
 .b33-stats-home .b33-collection-overview small { display: block; color: #c4b8b8; }
-.b33-stats-home .b33-collection-overview .b33-month-change {
+.b33-stats-home .b33-collection-overview .b33-month-change,
+.b33-stats-home .prestige-panel .b33-month-change {
  display: flex;
  justify-content: center;
  align-items: center;
@@ -46,9 +47,11 @@
  color: #ada3a3;
 }
 .b33-stats-home .b33-month-change svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-.b33-stats-home .b33-collection-overview .b33-month-up { color: #74dd94; }
-.b33-stats-home .b33-collection-overview .b33-month-down { color: #ff8187; }
-.b33-stats-home .b33-month-period { margin: 7px 0 0; color: #b6a9a9; font-size: .75rem; }
+.b33-stats-home .b33-collection-overview .b33-month-up,
+.b33-stats-home .prestige-panel .b33-month-up { color: #74dd94; }
+.b33-stats-home .b33-collection-overview .b33-month-down,
+.b33-stats-home .prestige-panel .b33-month-down { color: #ff8187; }
+.b33-stats-home .prestige-panel .stat-kpis .b33-month-change { margin-top: 0; }
 .b33-stats-home .b33-stats-sr {
  position: absolute;
  width: 1px;
