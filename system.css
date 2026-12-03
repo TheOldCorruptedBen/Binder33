@@ -137,6 +137,16 @@
   --sys-muted: #d3a9b5;
   padding-block: 14px;
 }
+@media (prefers-reduced-motion: no-preference) {
+  .rpg-panel.rpg-quest-card.rpg-quest-failure-glitch {
+    animation: quest-failure-glitch 260ms step-end;
+  }
+}
+@keyframes quest-failure-glitch {
+  16% { transform: translateX(-2px); box-shadow: 2px 0 #e7a0ad38; }
+  32%, 76% { transform: none; box-shadow: none; }
+  58% { transform: translateX(1px); box-shadow: -2px 0 #e7a0ad26; }
+}
 .rpg-quest-card.rpg-quest-waiting > :is(.rpg-quest-card-heading, h3) { opacity: 1; }
 .rpg-quest-card :is(.rpg-quest-card-icon, .rpg-quest-card-status, .rpg-quest-failure,
     .rpg-quest-next svg, .rpg-quest-next time) { color: var(--sys-highlight); }

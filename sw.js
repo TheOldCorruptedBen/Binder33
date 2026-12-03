@@ -1,4 +1,4 @@
-const CACHE='binder33-cache-v74';
+const CACHE='binder33-cache-v75';
 const ROOT=new URL('./',self.location.href);
 const MAP_DATA_PATHS=['./shop-map-communes/','./shop-map-germany/'].map(path=>new URL(path,ROOT).pathname);
 const ASSETS=['./','./index.html','./quest-campaigns.js','./artifacts.js','./seasons.js','./artifacts.css','./prestige.js','./prestige.css','./statistics.js','./statistics.css','./system.css','./cards.json','./manifest.json','./icon.png','./tcg-list.json','./shop-map-countries.json','./shop-map-france.json'];
