@@ -73,7 +73,8 @@
  display: grid;
  grid-template-columns: repeat(2,minmax(0,1fr));
  gap: 10px;
- margin: 0;
+ width: min(100%,340px);
+ margin: 0 auto;
 }
 .b33-stats-home .stat-kpis > .b33-binder-tile {
  position: relative;
@@ -81,7 +82,8 @@
  align-content: center;
  justify-items: center;
  gap: 4px;
- min-height: 79px;
+ box-sizing: border-box;
+ aspect-ratio: 1;
  border: 0;
  border-radius: 15px;
  background: linear-gradient(155deg,#21191b,#151315);

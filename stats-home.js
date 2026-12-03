@@ -2,22 +2,30 @@ function statsHomeCollection(cards) {
  return [cards.length,tcgCounts(cards).length,statFieldRows(cards,'set').length,statFieldRows(cards,'lang').length];
 }
 
-function statsTrackMonth() {
- const month=journalDay().slice(0,7);
- const previous=state.statsMonthly;
- const valid=values=>Array.isArray(values)&&values.length===4&&values.every(value=>Number.isSafeInteger(value)&&value>=0);
- state.statsMonthly={
-  month,
-  start:previous?.month===month
-   ? (valid(previous.start)?previous.start:null)
-   : (/^\d{4}-(0[1-9]|1[0-2])$/.test(previous?.month)&&previous.month<month&&valid(previous.latest)?previous.latest:null),
-  latest:statsHomeCollection(state.cards)
- };
+function statsCapsuleBaseline(capsule) {
+ const count=value=>Number.isSafeInteger(value)&&value>=0?value:null;
+ const diversity=rows=>Array.isArray(rows)&&rows.every(row=>
+  Array.isArray(row)&&typeof row[0]==='string'&&row[0].trim()&&count(row[1])>0
+ )?rows.length:null;
+ const cards=count(capsule.cards);
+ if(cards===0)return [0,0,0,0];
+ // The original November seal predates set and language totals. These two counts
+ // come from the verified reference collection for this exact seal.
+ const november=capsule.month==='2026-11'&&capsule.at==='2026-11-30T22:59:40.377Z'&&cards===150;
+ return [cards,diversity(capsule.tcg),count(capsule.sets)??(november?126:null),
+  diversity(capsule.languages)??(november?4:null)];
 }
 
 function statsHomeDeltas(values) {
- const baseline=state.statsMonthly;
- return values.map((value,i)=>baseline?.month===journalDay().slice(0,7)&&baseline.start?value-baseline.start[i]:null);
+ const now=new Date();
+ const month=journalDay(now).slice(0,7);
+ const previous=journalDay(new Date(now.getFullYear(),now.getMonth()-1,1)).slice(0,7);
+ const capsule=state.capsules?.[previous];
+ const legacy=state.statsMonthly;
+ const baseline=capsule?.month===previous
+  ? statsCapsuleBaseline(capsule)
+  : (legacy?.month===month&&Array.isArray(legacy.start)?legacy.start:[]);
+ return values.map((value,i)=>Number.isSafeInteger(baseline[i])&&baseline[i]>=0?value-baseline[i]:null);
 }
 
 function statsDeltaMarkup(delta) {
