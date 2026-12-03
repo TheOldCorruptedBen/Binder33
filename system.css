@@ -1,6 +1,6 @@
 /* System surfaces opt in through their own component selectors. */
 :is(.rpg-hero, .rpg-panel, .rpg-modal, .daily-echo, .system-era,
-    :where(#editor[open]:has(#quest-choose-card)), [data-stat-fold="artifacts"], .b33-fragment) {
+    :where(#editor[open]:has(#quest-choose-card)), [data-stat-fold="artifacts"], .b33-fragment, .b33-knowledge) {
   --sys-cyan: #62dce4;
   --sys-ink: #e3f7fa;
   --sys-muted: #9dc2c8;
@@ -16,14 +16,14 @@
 
 /* Shared frames leave controls and focus rings outside the decorative layers. */
 :is(.rpg-hero, .rpg-panel, .daily-echo, [data-stat-fold="artifacts"],
-    .artifact-card, .advent-content, .system-report, .advent-grid > button) {
+    .artifact-card, .advent-content, .system-report, .advent-grid > button, .system-knowledge-module) {
   position: relative;
 }
 .daily-echo { position: fixed; }
 
 :is(.rpg-hero, .rpg-panel, .rpg-modal, .daily-echo, .system-era,
     :where(#editor[open]:has(#quest-choose-card)), [data-stat-fold="artifacts"], .artifact-card,
-    .advent-content, .system-report, .advent-dialog .advent-grid > button) {
+    .advent-content, .system-report, .advent-dialog .advent-grid > button, .system-knowledge-module) {
   isolation: isolate;
   border: 0;
   border-radius: 0;
@@ -33,10 +33,10 @@
 
 :is(.rpg-hero, .rpg-panel, .rpg-modal, .daily-echo, .system-era,
     :where(#editor[open]:has(#quest-choose-card)), [data-stat-fold="artifacts"], .artifact-card,
-    .advent-content, .system-report, .advent-dialog .advent-grid > button)::before,
+    .advent-content, .system-report, .advent-dialog .advent-grid > button, .system-knowledge-module)::before,
 :is(.rpg-hero, .rpg-panel, .rpg-modal, .daily-echo, .system-era,
     :where(#editor[open]:has(#quest-choose-card)), [data-stat-fold="artifacts"], .artifact-card,
-    .advent-content, .system-report, .advent-dialog .advent-grid > button)::after {
+    .advent-content, .system-report, .advent-dialog .advent-grid > button, .system-knowledge-module)::after {
   content: "";
   position: absolute;
   pointer-events: none;
@@ -45,7 +45,7 @@
 
 :is(.rpg-hero, .rpg-panel, .rpg-modal, .daily-echo, .system-era,
     :where(#editor[open]:has(#quest-choose-card)), [data-stat-fold="artifacts"], .artifact-card,
-    .advent-content, .system-report, .advent-dialog .advent-grid > button)::before {
+    .advent-content, .system-report, .advent-dialog .advent-grid > button, .system-knowledge-module)::before {
   z-index: var(--sys-frame-layer, -2);
   inset: 0;
   background: var(--sys-frame, var(--sys-line));
@@ -53,7 +53,7 @@
 
 :is(.rpg-hero, .rpg-panel, .rpg-modal, .daily-echo, .system-era,
     :where(#editor[open]:has(#quest-choose-card)), [data-stat-fold="artifacts"], .artifact-card,
-    .advent-content, .system-report, .advent-dialog .advent-grid > button)::after {
+    .advent-content, .system-report, .advent-dialog .advent-grid > button, .system-knowledge-module)::after {
   z-index: -1;
   inset: var(--sys-edge, 1px);
   /* The backing extends through long panels and modal scroll content. */
@@ -316,7 +316,14 @@
 .advent-header > div { flex: 1; min-width: 0; }
 .advent-header h2 {
   line-height: 1.18;
-  font-size: clamp(1.12rem, 5vw, 1.6rem);
+  font-size: clamp(1.06rem, 4.65vw, 1.6rem);
+}
+.system-festive-symbol {
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  color: var(--sys-highlight);
+  filter: drop-shadow(0 0 3px #62dce444);
 }
 .advent-header h2 em { font-style: normal; color: var(--sys-cyan); }
 .advent-header > button {
@@ -583,15 +590,63 @@
 }
 .advent-dialog .advent-grid > button {
   --sys-surface:
-    linear-gradient(var(--sys-line), var(--sys-line)) 8px 8px / 4px 1px no-repeat,
-    linear-gradient(var(--sys-line), var(--sys-line)) right 8px bottom 8px / 4px 1px no-repeat,
-    repeating-linear-gradient(0deg, transparent 0 8px, #66dbe804 8px 9px),
-    radial-gradient(ellipse at 70% 0, var(--sys-raised), var(--sys-paper));
+    linear-gradient(135deg, var(--sys-raised), var(--sys-paper) 95%);
 }
 .advent-dialog .advent-grid [aria-pressed="true"] {
   --sys-raised: #225661;
+  --sys-tile-detail: #92e3e9;
   filter: drop-shadow(0 0 6px #62dce48c);
 }
+.advent-grid [data-advent-day] > svg {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 14px;
+  height: 14px;
+  color: var(--sys-tile-detail, #426e78);
+  pointer-events: none;
+}
+.advent-grid [data-advent-day] > svg:nth-of-type(2) {
+  inset: auto 3px 3px auto;
+  transform: rotate(180deg);
+}
+
+.system-advent-progress { display: grid; gap: 7px; margin-block: 13px 10px; }
+.system-advent-progress-label,
+.system-advent-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 6px 10px;
+  color: var(--sys-muted);
+  font: .64rem var(--sys-mono);
+  letter-spacing: .05em;
+  text-transform: uppercase;
+}
+.system-advent-progress-label strong {
+  color: var(--sys-highlight);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.system-advent-progress-track {
+  display: grid;
+  grid-template-columns: repeat(24,minmax(0,1fr));
+  gap: clamp(2px, .7vw, 3px);
+}
+.system-advent-progress-track span { height: 4px; background: #25434c; }
+.system-advent-progress-track .is-opened {
+  background: var(--sys-cyan);
+  box-shadow: 0 0 4px #62dce442;
+}
+.system-advent-footer {
+  flex-wrap: wrap;
+  margin-top: 13px;
+  padding-top: 9px;
+  border-top: 1px solid var(--sys-line);
+}
+.advent-content.system-transmission::before { filter: drop-shadow(0 0 3px #62dce442); }
+.advent-content[data-transmission-kind="reward"] .system-signal > span:first-child { color: #b7e5d7; }
+.advent-content[data-transmission-kind="riddle"] .system-signal > span:first-child { color: #bed6f7; }
 
 .system-transmission {
   --sys-surface:
@@ -645,3 +700,86 @@
   .artifact-card[open] > .artifact-detail { animation: system-entry 140ms ease-out both; }
   .system-transmission-new > .system-signal { animation: system-entry var(--sys-entry) ease-out both; }
 }
+
+/* The quiz archive is the only Stats category using System frames. */
+.b33-knowledge > h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 27px 0 12px;
+  padding: 8px 2px 11px;
+  background: var(--sys-rule) left bottom / 100% 1px no-repeat;
+  color: var(--sys-highlight);
+  font-size: 1.03rem;
+}
+.b33-knowledge-icon { flex: none; width: 25px; height: 25px; color: var(--sys-cyan); }
+.system-knowledge-module { --sys-raised: #102a33; padding: 15px; }
+.system-knowledge-module > summary {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  column-gap: 11px;
+  row-gap: 10px;
+  color: var(--sys-ink);
+  cursor: pointer;
+}
+.system-knowledge-module > summary::after {
+  grid-column: 3;
+  grid-row: 1;
+  color: var(--sys-cyan);
+  line-height: 1;
+}
+.system-knowledge-module > summary > svg { width: 29px; height: 29px; }
+.system-knowledge-module > summary:focus-visible { outline: 2px solid var(--sys-highlight); outline-offset: 3px; }
+.system-knowledge-title { font-size: clamp(.85rem, 4vw, 1.04rem); line-height: 1.3; }
+.system-knowledge-title small,
+.b33-knowledge-kpis small,
+.b33-knowledge-row small { display: block; color: var(--sys-muted); font-size: .73rem; }
+.system-knowledge-title small {
+  margin: 0 0 3px;
+  color: var(--sys-cyan);
+  font: .62rem var(--sys-mono);
+  letter-spacing: .065em;
+  text-transform: uppercase;
+}
+.system-knowledge-meta {
+  display: flex;
+  grid-column: 1 / -1;
+  grid-row: 2;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 10px;
+  padding-top: 8px;
+  background: var(--sys-rule) left top / 100% 1px no-repeat;
+  color: var(--sys-muted);
+  font-size: .8rem;
+  font-weight: 400;
+}
+.system-knowledge-meta strong { color: var(--sys-highlight); font: 700 .75rem var(--sys-mono); }
+.system-knowledge-body { padding-top: 11px; border-top: 1px solid var(--sys-line); }
+.system-knowledge-body h4 { margin: 0 0 12px; color: var(--sys-ink); }
+.b33-knowledge-kpis {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: 7px;
+  margin-bottom: 17px;
+}
+.b33-knowledge-kpis > div {
+  padding: 9px 5px;
+  text-align: center;
+  background: var(--sys-paper);
+  border: 1px solid var(--sys-line);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.b33-knowledge-kpis > div:last-child { grid-column: span 2; }
+.b33-knowledge-kpis strong {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--sys-highlight);
+  font: 700 clamp(.85rem, 4vw, 1.25rem) var(--sys-mono);
+}
+.b33-knowledge-row + .b33-knowledge-row { margin-top: 12px; }
+.b33-knowledge-line { display: flex; justify-content: space-between; gap: 10px; font-size: .85rem; }
+.b33-knowledge-line span { color: var(--sys-highlight); font: .75rem var(--sys-mono); white-space: nowrap; }
+.b33-knowledge-track { height: 5px; background: #25434c; margin: 5px 0 4px; overflow: hidden; }
+.b33-knowledge-track > div { height: 100%; background: var(--sys-cyan); }

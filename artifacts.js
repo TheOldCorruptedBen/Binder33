@@ -795,20 +795,43 @@ function bindAdventRiddle(dialog,id,draw) {
   };
 }
 
+const adventSymbol = `<svg class="system-festive-symbol" viewBox="0 0 48 48" aria-hidden="true" fill="none"
+  stroke="currentColor" stroke-width="1.5" stroke-linecap="square">
+  ${Array.from({length:6},(_,index)=>`<path d="M24 17V4M17 9l7 7 7-7M24 3V5" transform="rotate(${index*60} 24 24)"/>`).join('')}
+  <path d="M24 17l6 3.5v7L24 31l-6-3.5v-7Z"/>
+</svg>`;
+const adventTileCorner = `<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.2">
+  <path d="M2 14V8l6-6h6"/>
+</svg>`;
+
+function adventProgressDisplay(openedDoors) {
+  const count=adventOrder.filter(day=>openedDoors[day]).length;
+  const total=adventOrder.length;
+  return `<div class="system-advent-progress">
+    <div class="system-advent-progress-label"><span id="advent-progress-label">Progression du protocole</span><strong>${String(count).padStart(2,'0')} / ${total}</strong></div>
+    <div class="system-advent-progress-track" role="progressbar" aria-labelledby="advent-progress-label"
+      aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${count}" aria-valuetext="${count} cases ouvertes sur ${total}">
+      ${adventOrder.map((_,index)=>`<span aria-hidden="true"${index<count?' class="is-opened"':''}></span>`).join('')}
+    </div>
+  </div>`;
+}
+
 function openAdventCalendar() {
   if(document.querySelector('dialog[open]')) return;
   const dialog=document.createElement('dialog');
   dialog.className='rpg-modal advent-dialog';
   dialog.setAttribute('aria-labelledby','advent-heading');
+  const edition=seasonLookup('advent-'+artifactCalendarStart.slice(0,4));
   let selected=0;
   let renderedDay;
   function draw(newlyOpened=false) {
     renderedDay=artifactDay();
     const progress=adventProgress(), record=progress.opened[selected], door=adventDoors[selected-1];
     const riddle=record&&(door.item==='dormant'?'relic':door.riddle);
-    const kind=record?.message?'Message du Système':riddle?'Énigme':record?.xp||door?.item||door?.title?'Récompense':'Information';
-    const detail=record?`<section class="advent-content system-transmission${newlyOpened?' system-transmission-new':''}" aria-live="polite">
-      ${systemTransmissionLabel(kind,'Case '+String(selected).padStart(2,'0'))}
+    const type=record?.message?'message':riddle?'riddle':record?.xp||door?.item||door?.title?'reward':'info';
+    const labels={message:'Message du Système',riddle:'Énigme',reward:'Récompense',info:'Information'};
+    const detail=record?`<section class="advent-content system-transmission${newlyOpened?' system-transmission-new':''}" data-transmission-kind="${type}" aria-live="polite">
+      ${systemTransmissionLabel(labels[type],'Case '+String(selected).padStart(2,'0'))}
       ${door.item?`<div class="artifact-card-heading">${artifactSvg(door.item,true)}<strong>${artifactDefinitions[door.item].name}</strong></div>`:''}
       ${record.xp?'<p class="advent-xp">+'+record.xp+' XP</p>':''}
       ${record.message?'<p class="advent-message">'+esc(record.message)+'</p>':''}
@@ -816,9 +839,11 @@ function openAdventCalendar() {
       ${door.title?'<p>Titre débloqué · '+adventTitle+'</p><button class="artifact-button" type="button" data-advent-title>'+(state.rpg.adventTitleEquipped?'Retirer le titre':'Équiper le titre')+'</button>':''}
       ${riddle?adventRiddleContent(riddle):door.item?'<p>'+esc(artifactEffect(door.item))+'</p>':''}
     </section>`:'';
-    dialog.innerHTML=`<div class="advent-header"><div><h2 id="advent-heading">Calendrier de l’Avent <em>33/</em></h2>
+    const status=renderedDay>=edition.until?'Protocole archivé':renderedDay>=edition.from?'Protocole actif':'Protocole en attente';
+    dialog.innerHTML=`<div class="advent-header">${adventSymbol}<div><h2 id="advent-heading">Calendrier de l’Avent <em>33/</em></h2>
       <small>Protocole festif</small></div>
       <button type="button" data-advent-close aria-label="Fermer le calendrier">×</button></div>
+      ${adventProgressDisplay(progress.opened)}
       <div class="advent-grid">${adventOrder.map(day=>{
         const opened=!!progress.opened[day];
         // Keep the current door indistinguishable from future doors until it is found.
@@ -827,8 +852,9 @@ function openAdventCalendar() {
         return `<button type="button" data-advent-day="${day}"
           data-door-state="${opened?'opened':available?'available':'unrevealed'}"
           aria-pressed="${selected===day}" aria-label="Case ${day}${status}"
-          class="${opened?'advent-opened':''}">${day}${opened?'<span aria-hidden="true">✓</span>':''}</button>`;
-      }).join('')}</div>${detail}`;
+          class="${opened?'advent-opened':''}">${adventTileCorner}${adventTileCorner}${day}${opened?'<span aria-hidden="true">✓</span>':''}</button>`;
+      }).join('')}</div>${detail}
+      <footer class="system-advent-footer"><span>SYS://ADVENT_${edition.year}</span><span>◈ ${status}</span></footer>`;
     dialog.querySelector('[data-advent-close]').onclick=()=>dialog.close();
     dialog.querySelectorAll('[data-advent-day]').forEach(button=>button.onclick=()=>{
       const day=Number(button.dataset.adventDay);

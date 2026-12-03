@@ -1,4 +1,4 @@
-const CACHE='binder33-cache-v69';
+const CACHE='binder33-cache-v70';
 const ROOT=new URL('./',self.location.href);
 const ASSETS=['./','./index.html','./artifacts.js','./seasons.js','./artifacts.css','./prestige.js','./prestige.css','./statistics.js','./statistics.css','./system.css','./cards.json','./manifest.json','./icon.png','./tcg-list.json','./shop-map-countries.json','./shop-map-france.json'];
 self.addEventListener('install',e=>e.waitUntil((async()=>{const c=await caches.open(CACHE);await c.addAll(ASSETS.map(p=>new Request(new URL(p,ROOT),{cache:'reload'})));await self.skipWaiting();})()));
