@@ -58,21 +58,10 @@ function seasonLookup(key) {
   return definition?seasonEdition(definition,Number(match[2])):null;
 }
 
-function seasonRecap(year) {
-  const visited = state.journal.entries
-    .filter(entry=>entry.day?.startsWith(String(year))&&entry.kind==='acquisitions')
-    .flatMap(entry=>(entry.cards||[]).map(card=>({...card,day:entry.day})))
-    .sort((a,b)=>a.day.localeCompare(b.day)||String(a.at||'').localeCompare(String(b.at||'')));
-  const cards = state.cards.filter(card=>String(card.addedAt||card.createdAt||'').slice(0,4)===String(year));
-  const history=state.journal.entries.filter(entry=>entry.day?.startsWith(String(year))&&!entry.kind?.startsWith('season-'));
-  const counts=new Map();
-  for(const entry of visited) if(entry.tcg) counts.set(entry.tcg,(counts.get(entry.tcg)||0)+1);
-  for(const card of visited.length?[]:cards) if(card.tcg) counts.set(card.tcg,(counts.get(card.tcg)||0)+1);
-  return {
-    year, cards:visited.length||cards.length, memories:history.length,
-    favorite:[...counts].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))[0]?.[0],
-    first:visited[0]?.name||cards[0]?.name, last:visited.at(-1)?.name||cards.at(-1)?.name
-  };
+function seasonAnnual(event,record,now) {
+  if(record.annual) return record.annual;
+  if(record.recap) return annualLegacyEdition(event.year,record.recap,record.opened);
+  return annualSnapshot(event.year,now);
 }
 
 function seasonStory(event, step, choice, record) {
@@ -102,13 +91,7 @@ function seasonStory(event, step, choice, record) {
       'Le 20 novembre 2026 à 17h45, le Joueur s’est éveillé.'
     ][step-1];
     case 'advent': return ['Une lumière se reflète dans la vitre.', 'Un mot attendait derrière cette case.', 'Une étoile traverse la marge du Journal.', 'Le givre cède sous les doigts.'][(step+event.year)%4];
-    case 'newyear': {
-      const recap=record.recap;
-      return step===1 ? recap.year+' · '+recap.cards+' cartes ajoutées · '+recap.memories+' souvenirs au Journal.'+
-        (recap.favorite?' Les pages ont surtout porté les couleurs de '+recap.favorite+'.':'') :
-        recap.first?'De « '+recap.first+' » à « '+recap.last+' », les pages de '+recap.year+' gardent leur mémoire.':
-          'Les pages de '+recap.year+' restent ouvertes dans la mémoire du Binder.';
-    }
+    case 'newyear': return step===1?'La rétrospective rejoint le Journal.':'Le passage des années est consigné.';
   }
 }
 
@@ -140,10 +123,23 @@ function seasonCommit(event, step, choice, now=new Date()) {
     step>1+(Date.parse(today)-Date.parse(event.from))/seasonDayMs) return false;
   const record=seasonRecord(event);
   if(record.opened[step]||event.id==='epiphany'&&Object.values(record.opened).some(entry=>entry.choice===choice)) return false;
-  if(event.id==='newyear') record.recap??=seasonRecap(event.year);
+  const annual=event.id==='newyear'?seasonAnnual(event,record,now):null;
   const xp=binder33Xp(seasonReward(event,step,choice),now);
+  const previousAnnual=record.annual, previousBonus=state.rpg.bonus;
+  if(annual) record.annual=annual;
   record.opened[step]={choice,xp,text:seasonStory(event,step,choice,record)};
   state.rpg.bonus=(state.rpg.bonus||0)+xp;
+  if(annual) {
+    try { save(); }
+    catch {
+      delete record.opened[step];
+      if(previousAnnual) record.annual=previousAnnual;
+      else delete record.annual;
+      state.rpg.bonus=previousBonus;
+      return false;
+    }
+    return true;
+  }
   if(Object.keys(record.opened).length===event.length) seasonArtifact(event,now);
   save();
   return true;
@@ -204,10 +200,6 @@ function seasonSimulation(event) {
 function openSeason(event, archived=false) {
   if(event.key==='advent-2026') return openAdventCalendar();
   const today=artifactDay(), record=seasonRecord(event);
-  if(event.id==='newyear'&&!archived) {
-    record.recap??=seasonRecap(event.year);
-    save();
-  }
   const unlocked=Math.min(event.length,1+(Date.parse(today)-Date.parse(event.from))/seasonDayMs);
   const pending=Array.from({length:unlocked},(_,index)=>index+1).filter(step=>!record.opened[step]);
   const step=pending[0], late=archived||pending.length>1;
@@ -223,19 +215,35 @@ function openSeason(event, archived=false) {
   const dialog=seasonDialog(event.title+' '+event.year,
     (event.id==='epiphany'?seasonGalette(used):seasonIllustration(event))+
     (step?(late?'<p>Reconstituer la trace '+step+' sur '+event.length+'.</p><label>Quel nombre porte le Binder ? <input type="number" inputmode="numeric" data-season-recall></label>':'')+choices:'')+
+    (record.annual?'<button type="button" class="artifact-button" data-annual-replay>Revoir la rétrospective</button>':'')+
     awakening+'<div class="season-memories">'+memories+'</div>'+systemFooter(event.key.replaceAll('-','_').toUpperCase()));
   if(!dialog) return;
   dialog.style.setProperty('--season-color',event.color);
+  const replay=dialog.querySelector('[data-annual-replay]');
+  if(replay) replay.onclick=()=>{
+    dialog.close();
+    openAnnual(record.annual);
+  };
   dialog.querySelectorAll('[data-season-choice]').forEach(button=>button.onclick=()=>{
     if(late&&dialog.querySelector('[data-season-recall]').valueAsNumber!==33) {
       dialog.querySelector('[data-season-recall]').focus();
       return;
     }
-    if(!seasonCommit(event,step,Number(button.dataset.seasonChoice))) return;
+    const firstAnnual=event.id==='newyear'&&!record.annual;
+    if(!seasonCommit(event,step,Number(button.dataset.seasonChoice))) {
+      if(event.id==='newyear'&&!dialog.querySelector('[role=alert]')) {
+        const error=document.createElement('p');
+        error.setAttribute('role','alert');
+        error.textContent='Impossible de conserver cette édition. Réessaie après avoir vérifié la sauvegarde.';
+        button.after(error);
+      }
+      return;
+    }
     dialog.close();
     dialog.remove();
     render();
-    if(!archived&&(event.id==='april'||event.id==='halloween'&&step===7)) {
+    if(firstAnnual) openAnnual(record.annual);
+    else if(!archived&&(event.id==='april'||event.id==='halloween'&&step===7)) {
       seasonSimulation(event);
     } else openSeason(event,archived);
   });
@@ -278,7 +286,12 @@ function seasonSync(now=new Date()) {
   let changed=syncArtifactBreaks(now);
   for(const [key,record] of Object.entries(state.rpg.seasons||{})) {
     const event=seasonLookup(key);
-    if(!event||event.until>today||record.archived||!Object.keys(record.opened||{}).length) continue;
+    if(!event||event.from>today) continue;
+    if(event.id==='newyear'&&record.recap&&!record.annual&&Object.keys(record.opened||{}).length) {
+      record.annual=annualLegacyEdition(event.year,record.recap,record.opened);
+      changed=true;
+    }
+    if(event.until>today||record.archived||!Object.keys(record.opened||{}).length) continue;
     record.archived=true;
     seasonJournalOnce('season-archive',key,{seasonTitle:event.title,seasonYear:event.year,day:event.until});
     changed=true;
@@ -334,6 +347,16 @@ function seasonRestore(current, incoming) {
   if(!local?.awake||!imported?.awake) return;
   const localSeasons=local.seasons||{}, importedSeasons=imported.seasons||{};
   imported.seasons={...localSeasons,...importedSeasons};
+  imported.annualProgress={...local.annualProgress,...imported.annualProgress};
+  for(const [year,progress] of Object.entries(local.annualProgress||{})) {
+    if(progress.day>=imported.annualProgress[year]?.day) imported.annualProgress[year]=progress;
+  }
+  incoming.annualQuiz={...current.annualQuiz,...incoming.annualQuiz};
+  for(const [year,activity] of Object.entries(current.annualQuiz||{})) {
+    const other=incoming.annualQuiz[year];
+    if(activity.correct+activity.wrong>=other.correct+other.wrong&&activity.runs>=other.runs)
+      incoming.annualQuiz[year]=activity;
+  }
   let localMissing=0, importedMissing=0;
   for(const key of Object.keys(imported.seasons)) {
     const previous=localSeasons[key], next=importedSeasons[key];
@@ -345,6 +368,7 @@ function seasonRestore(current, incoming) {
       introduced:Boolean(previous?.introduced||next?.introduced),
       archived:Boolean(previous?.archived||next?.archived)
     };
+    if(previous?.annual) imported.seasons[key].annual=previous.annual;
   }
   if(local.advent||imported.advent) {
     const previous=local.advent||{}, next=imported.advent||{};
