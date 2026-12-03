@@ -145,42 +145,50 @@
     overflow: hidden;
     pointer-events: none;
   }
-  .rpg-quest-interference::before,
-  .rpg-quest-interference::after {
-    content: "";
+  .rpg-quest-interference > span {
     position: absolute;
     inset-inline: -12px;
-    opacity: 0;
-    animation: quest-signal-break 4s step-end infinite;
+    opacity: .18;
+    animation: quest-signal-break var(--quest-signal-duration, 1.4s) linear infinite;
   }
-  .rpg-quest-interference::before {
+  .rpg-quest-interference > span:first-child {
     top: 29%;
     height: 8px;
-    --signal-offset: 10px;
     background:
       linear-gradient(90deg, transparent 10%, #f5a1b0c2 10% 27%, transparent 27% 62%, #ef759b9e 62% 92%, transparent 92%) top / 100% 2px no-repeat,
       repeating-linear-gradient(90deg, #7a364b9c 0 18px, transparent 18px 22px, #482331a6 22px 57px, transparent 57px 64px);
   }
-  .rpg-quest-interference::after {
+  .rpg-quest-interference > span:last-child {
     top: 64%;
     height: 5px;
-    --signal-offset: -10px;
     background:
       linear-gradient(90deg, transparent 4%, #75ccd79c 4% 19%, transparent 19% 34%, #dd759c9c 34% 64%, transparent 64%) bottom / 100% 1px no-repeat,
       linear-gradient(90deg, #7238539c 0 22%, transparent 22% 30%, #41616c8c 30% 46%, transparent 46% 73%, #7238539c 73% 86%, transparent 86%);
-    animation-delay: 55ms;
+    animation-duration: calc(var(--quest-signal-duration, 1.4s) + .47s);
+    animation-delay: -.53s;
   }
   .rpg-quest-failed > h3 {
-    animation: quest-signal-color 4s step-end infinite;
+    animation: quest-signal-color var(--quest-signal-duration, 1.4s) step-end infinite;
   }
 }
 @keyframes quest-signal-break {
-  0%, 3.25%, 6.5%, 100% { opacity: 0; transform: none; }
-  1%, 4.5% { opacity: .8; transform: translateX(var(--signal-offset)); }
+  0%, 100% { opacity: .18; transform: none; }
+  24% {
+    opacity: .26;
+    transform: translate(calc(var(--signal-x, 6px) * -.5), var(--signal-y, 0px));
+    animation-timing-function: step-end;
+  }
+  28% {
+    opacity: var(--signal-peak, .65);
+    transform: translate(var(--signal-x, 6px), var(--signal-y, 0px));
+    animation-timing-function: step-end;
+  }
+  35% { opacity: .24; transform: translateY(var(--signal-y, 0px)); }
+  70% { opacity: .32; transform: translateX(-3px); }
 }
 @keyframes quest-signal-color {
-  0%, 3.25%, 6.5%, 100% { text-shadow: none; }
-  1%, 4.5% { text-shadow: -2px 0 #75ccd799, 2px 0 #ef759bb3; }
+  0%, 35%, 100% { text-shadow: none; }
+  28% { text-shadow: -2px 0 #75ccd799, 2px 0 #ef759bb3; }
 }
 .rpg-quest-card.rpg-quest-waiting > :is(.rpg-quest-card-heading, h3) { opacity: 1; }
 .rpg-quest-card :is(.rpg-quest-card-icon, .rpg-quest-card-status, .rpg-quest-failure,
