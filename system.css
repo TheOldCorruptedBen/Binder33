@@ -138,6 +138,9 @@
   padding-block: 14px;
 }
 @media (prefers-reduced-motion: no-preference) {
+  .rpg-panel.rpg-quest-card.rpg-quest-failed:not(:focus-within) {
+    animation: quest-panel-tear var(--quest-signal-duration, 1.4s) step-end infinite;
+  }
   .rpg-quest-interference {
     position: absolute;
     inset: 1px;
@@ -150,6 +153,21 @@
     inset-inline: -12px;
     opacity: .18;
     animation: quest-signal-break var(--quest-signal-duration, 1.4s) linear infinite;
+  }
+  .rpg-quest-interference::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    background:
+      linear-gradient(#f095a5, #f095a5) 9% 18% / 14px 5px,
+      linear-gradient(#734057, #734057) 17% 42% / 22px 10px,
+      linear-gradient(#70aebb, #70aebb) 28% 71% / 9px 5px,
+      linear-gradient(#986273, #986273) 76% 21% / 18px 8px,
+      linear-gradient(#e190a3, #e190a3) 87% 55% / 12px 5px,
+      linear-gradient(#526d7b, #526d7b) 92% 78% / 24px 8px;
+    background-repeat: no-repeat;
+    animation: quest-panel-shards var(--quest-signal-duration, 1.4s) step-end infinite;
   }
   .rpg-quest-interference > span:first-child {
     top: 29%;
@@ -171,6 +189,31 @@
     animation: quest-signal-color var(--quest-signal-duration, 1.4s) step-end infinite;
   }
 }
+@keyframes quest-panel-tear {
+  0%, 42%, 100% { clip-path: none; }
+  28% {
+    clip-path: polygon(
+      0 0, 100% 0, 100% 19%, calc(100% - var(--quest-tear-depth, 34px)) 19%,
+      calc(100% - var(--quest-tear-depth, 34px)) 29%, 100% 29%, 100% 62%, 86% 62%,
+      86% 69%, 100% 69%, 100% 100%, 0 100%, 0 82%, 7% 82%,
+      7% 74%, 0 74%, 0 49%, var(--quest-tear-depth, 34px) 49%,
+      var(--quest-tear-depth, 34px) 36%, 0 36%
+    );
+  }
+  35% {
+    clip-path: polygon(
+      0 0, 100% 0, 100% 42%, 90% 42%, 90% 51%, 100% 51%,
+      100% 87%, 95% 87%, 95% 94%, 100% 94%, 100% 100%, 0 100%,
+      0 67%, var(--quest-tear-depth, 34px) 67%, var(--quest-tear-depth, 34px) 58%,
+      0 58%, 0 28%, 5% 28%, 5% 21%, 0 21%
+    );
+  }
+}
+@keyframes quest-panel-shards {
+  0%, 42%, 100% { opacity: 0; transform: none; }
+  28% { opacity: .76; transform: translate(-7px, 3px); }
+  35% { opacity: .48; transform: translate(10px, -4px); }
+}
 @keyframes quest-signal-break {
   0%, 100% { opacity: .18; transform: none; }
   24% {
@@ -180,7 +223,7 @@
   }
   28% {
     opacity: var(--signal-peak, .65);
-    transform: translate(var(--signal-x, 6px), var(--signal-y, 0px));
+    transform: translate(var(--signal-x, 6px), var(--signal-y, 0px)) scaleY(2.3);
     animation-timing-function: step-end;
   }
   35% { opacity: .24; transform: translateY(var(--signal-y, 0px)); }
