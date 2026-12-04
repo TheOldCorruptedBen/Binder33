@@ -265,10 +265,10 @@ function prestigeTcgPanel() {
   const display = n => prestigeTcgMode==='prestige' ? prestigeMark(n) :
     n+' '+(prestigeTcgMode==='volume'?'carte':'rareté')+(n===1?'':'s');
   const ring = prestigeTcgMode==='volume'?statRing('tcg',rows,{total:state.cards.length,categoryLabel:'TCG'}):'';
-  return `<section class="stat-panel"><h3>TCG <small>${rows.length}</small></h3>
+  return `<section class="stat-panel atlas-section atlas-tcg"><h3>Classement des TCG</h3>
     <div class="ex-tabs prestige-tabs" role="group" aria-label="Classement des TCG">${tabs.map(([mode,label])=>
-      `<button type="button" aria-pressed="${mode===prestigeTcgMode}" onclick="prestigeTcgMode='${mode}';renderStats()">${label}</button>`).join('')}</div>
-    ${tcgPodium(rows,display,prestigeTcgMode==='volume'?i=>i+1:i=>prestigePlace(rows,i))}
+      `<button type="button" aria-pressed="${mode===prestigeTcgMode}" data-atlas-mode="${mode}" onclick="atlasChangeTcgMode('${mode}')">${label}</button>`).join('')}</div>
+    ${rows.length?atlasPodium(rows,display,prestigeTcgMode==='volume'?i=>i+1:i=>prestigePlace(rows,i)):statEmpty}
     ${rows.length>3?statFold('tcg-rest','Autres TCG','',ring+`<div data-viz-animate="rank-tcg-${prestigeTcgMode}">${rows.slice(3).map(([name,value],i)=>
       stats220Row(name,display(value),prestigeTcgMode==='volume'?i+4:prestigePlace(rows,i+3),
         {filter:'tcg',value:name,gauge:statGauge(value,rows[0][1])})).join('')}</div>`):ring}</section>`;

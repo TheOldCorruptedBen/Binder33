@@ -18,19 +18,19 @@ function statRanking(rows, renderRow, limit=5, start=0) {
     <div class="viz-ranking-extra" hidden>${rows.slice(limit).map((row,i)=>renderRow(row,limit+i)).join('')}</div>`;
 }
 
-function statRing(id, rows, {total, categoryLabel='catégories', missingLabel='Non renseigné', colors=[]}={}) {
+function statRing(id, rows, {total, categoryLabel='catégories', missingLabel='Non renseigné', colors=[], limit=6, center}={}) {
   const values = rows.filter(([,value])=>value>0);
   const known = values.reduce((sum,[,value])=>sum+value,0);
   total ??= known;
   if(!known || total<known) return '';
   const count = values.length;
-  const visible = values.slice(0,6);
-  if(count>6) {
-    visible.length = 5;
-    visible.push(['Autres',values.slice(5).reduce((sum,[,value])=>sum+value,0)]);
+  const visible = values.slice(0,limit);
+  if(count>limit) {
+    visible.length = limit-1;
+    visible.push(['Autres',values.slice(limit-1).reduce((sum,[,value])=>sum+value,0)]);
   }
   if(total>known) visible.push([missingLabel,total-known]);
-  const global = `<strong>${statCardCount(total)}</strong><small>${count} ${count===1?categoryLabel.replace(/s$/,''):categoryLabel}</small>`;
+  const global = center??`<strong>${statCardCount(total)}</strong><small>${count} ${count===1?categoryLabel.replace(/s$/,''):categoryLabel}</small>`;
   let offset = 0;
   const segments = visible.map(([label,value],i)=>{
     const start = offset, size = 100*value/total;
