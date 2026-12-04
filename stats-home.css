@@ -1,3 +1,8 @@
+.b33-stat-metric-label {
+ font-size: clamp(.86rem,3.8vw,1.02rem);
+ font-weight: 600;
+ line-height: 1.15;
+}
 .b33-stats-home .b33-collection-overview {
  margin: 24px 0 17px;
  text-align: center;
@@ -9,7 +14,7 @@
 .b33-stats-home .b33-collection-overview .stat-kpis > div {
  border: 0;
  background: transparent;
- padding: 6px 1px;
+ padding: 5px 1px;
  min-width: 0;
 }
 .b33-stats-home .b33-collection-total { display: block; }
@@ -22,7 +27,7 @@
  letter-spacing: -.065em;
  line-height: .96;
 }
-.b33-stats-home .b33-collection-total strong + small { margin-top: 7px; color: #ece5e5; }
+.b33-stats-home .b33-collection-total strong + small { margin-top: 4px; color: #ece5e5; }
 .b33-stats-home .b33-collection-diversity {
  display: grid;
  grid-template-columns: repeat(3,minmax(0,1fr));
@@ -47,6 +52,7 @@
  color: #ada3a3;
 }
 .b33-stats-home .b33-month-change svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.b33-stats-home .b33-collection-overview .b33-month-change { margin-top: 2px; }
 .b33-stats-home .b33-collection-overview .b33-month-up,
 .b33-stats-home .prestige-panel .b33-month-up { color: #74dd94; }
 .b33-stats-home .b33-collection-overview .b33-month-down,

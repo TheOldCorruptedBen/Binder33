@@ -47,7 +47,7 @@ function statsPrestigeDeltas(snapshot) {
 
 function statsDeltaMarkup(delta) {
  if(delta===null)return '<small class="b33-month-change" aria-label="Évolution mensuelle indisponible">Indisponible</small>';
- if(delta===0)return '<small class="b33-month-change" aria-label="Aucune évolution mensuelle">0</small>';
+ if(delta===0)return '<small class="b33-month-change" aria-label="Aucune évolution mensuelle">–</small>';
  const rising=delta>0;
  const value=(rising?'+':'−')+Math.abs(delta).toLocaleString('fr-FR',{maximumFractionDigits:2});
  return `<small class="b33-month-change ${rising?'b33-month-up':'b33-month-down'}" aria-label="Évolution mensuelle de ${value}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="${rising?'M3 13 13 3M7 3h6v6':'M3 3l10 10M7 13h6V7'}"/></svg>${value}</small>`;
@@ -55,7 +55,7 @@ function statsDeltaMarkup(delta) {
 
 function statsHomeCollectionMarkup(values) {
  const changes=statsHomeDeltas(values);
- const metric=(label,i)=>`<div><strong data-b33-count="${values[i]}">${values[i].toLocaleString('fr-FR')}</strong><small>${label}</small>${statsDeltaMarkup(changes[i])}</div>`;
+ const metric=(label,i)=>`<div><strong data-b33-count="${values[i]}">${values[i].toLocaleString('fr-FR')}</strong><small class="b33-stat-metric-label">${label}</small>${statsDeltaMarkup(changes[i])}</div>`;
  return `<section class="b33-collection-overview" aria-label="Statistiques de la collection">
   <div class="b33-collection-total stat-kpis">${metric('Cartes collectionnées',0)}</div>
   <div class="b33-collection-diversity stat-kpis">${['TCG','Sets','Langues'].map((label,i)=>metric(label,i+1)).join('')}</div>

@@ -31,7 +31,7 @@ function atlasBaseline() {
 function atlasSummary(values) {
  const baseline=atlasBaseline();
  const metric=(label,index)=>`<div class="atlas-metric">
-  <strong>${atlasCount(values[index])}</strong><span>${label}</span>
+  <strong>${atlasCount(values[index])}</strong><span class="b33-stat-metric-label">${label}</span>
   ${statsDeltaMarkup(baseline[index]===null?null:values[index]-baseline[index])}
  </div>`;
  return `<section class="atlas-summary" aria-label="Bilan des Mondes Explorés" data-atlas-animate="summary">
@@ -102,6 +102,15 @@ function atlasSetGroups(cards,rows) {
   a.name.localeCompare(b.name,'fr')||a.tcg.localeCompare(b.tcg,'fr'))]);
 }
 
+function atlasTierCards(count) {
+ const compact=count>5,visible=compact?3:count;
+ const cards=Array.from({length:visible},(_,i)=>{
+  const offset=i-(visible-1)/2;
+  return `<rect x="${10+offset*2.7}" y="4" width="12" height="20" rx="1.8" transform="rotate(${offset*10} 16 24)"/>`;
+ }).join('');
+ return `<span class="atlas-tier-icon" aria-hidden="true"><svg viewBox="0 0 32 30">${cards}<path d="m13 14 3-3 3 3-3 3z"/></svg>${compact?`<small>×${atlasCount(count)}</small>`:''}</span>`;
+}
+
 function atlasSets(cards,rows) {
  const groups=atlasSetGroups(cards,rows);
  const known=rows.reduce((sum,[,n])=>sum+n,0),missing=cards.length-known,diversity=known?rows.length/known:0;
@@ -127,7 +136,7 @@ function atlasSets(cards,rows) {
   <input id="atlas-set-search" type="search" placeholder="Nom, acronyme ou TCG" value="${esc(atlasQuery)}">
   <p class="atlas-no-results" role="status" hidden>Aucun set trouvé.</p>
   ${groups.map(([n,sets])=>`<details class="atlas-set-tier" data-atlas-tier="${n}" ${atlasOpenTiers.has(n)?'open':''}>
-   <summary><svg viewBox="0 0 32 30" aria-hidden="true"><path d="M6 22 2 7l13-4 4 15M23 7l7 3-5 15-6-2"/><rect x="9" y="6" width="14" height="19" rx="2"/><path d="m13 15 3-3 3 3-3 3z"/></svg>
+   <summary>${atlasTierCards(n)}
     <span><strong>${atlasPlural(n,'carte')} par set</strong><small data-atlas-tier-count>${atlasPlural(sets.length,'set')}</small></span><i class="atlas-chevron" aria-hidden="true"></i>
    </summary>
    <div>${sets.map(({key,name,abbr,tcg,search})=>`<button type="button" class="atlas-set-entry" data-stat-key="set" data-stat-value="${esc(key)}" data-atlas-set="${esc(search)}">
@@ -138,11 +147,15 @@ function atlasSets(cards,rows) {
  return atlasFold('set','Sets',atlasPlural(rows.length,'set'),histogram+ranking,preview);
 }
 
+function atlasRingCenter(count,label) {
+ return `<strong>${atlasCount(count)}</strong><small>${label}</small>`;
+}
+
 function atlasRarities(cards,rows) {
  const families=rarityFamilies();
  const colors=rows.map((_,i)=>`hsl(${(i*137.508+355)%360} 62% 65%)`);
  const ring=statRing('atlas-rarity',rows.map(([key,n])=>[rarityLabel(key),n]),{
-  total:cards.length,colors,limit:Infinity,center:`<strong>${atlasCount(rows.length)}</strong><small>${rows.length===1?'catégorie':'catégories'}</small>`
+  total:cards.length,colors,limit:Infinity,center:atlasRingCenter(rows.length,rows.length===1?'catégorie':'catégories')
  });
  const ranking=rows.map(([key,n],i)=>{
   const family=families.find(f=>f.id===key),label=rarityLabel(key);
@@ -172,11 +185,15 @@ function atlasFinish(type) {
 }
 
 function atlasTypes(cards,rows) {
- const preview=rows.length?`<div class="atlas-miniatures" data-atlas-animate="types">${rows.slice(0,4).map(([type])=>
+ const shown=Math.min(4,rows.length);
+ const preview=shown?`<div class="atlas-type-preview" data-atlas-animate="types">
+  <small>${shown===1?'Type représenté':rows.length>=4?'Les 4 types les plus représentés':`Les ${shown} types représentés`}</small>
+  <div class="atlas-miniatures">${rows.slice(0,shown).map(([type,n])=>
   `<div class="atlas-miniature" data-finish="${atlasFinish(type)}" style="--atlas-finish:${finishColor(type)}">
    <span aria-hidden="true"><svg viewBox="0 0 36 45"><rect x="3" y="3" width="30" height="39" rx="4"/><path d="m18 10 8 8-8 9-8-9zM10 33h16m-11 4h6"/></svg></span>
-   <small>${esc(type)}</small>
-  </div>`).join('')}</div>`:'';
+   <small>${esc(type)}</small><strong aria-label="${atlasPlural(n,'carte')}">${atlasCount(n)}</strong>
+  </div>`).join('')}</div>
+ </div>`:'';
  let known=0;
  const ranking=rows.map(([type,n],i)=>{
   known+=n;
@@ -190,9 +207,13 @@ function atlasTypes(cards,rows) {
 
 function atlasColors(rows) {
  const palette=cardPalette(),colored=rows.filter(([name])=>name!=='Sans');
- const preview=colored.length?`<div class="atlas-prisms" data-atlas-animate="prisms" aria-label="Couleurs représentées">${colored.map(([name])=>
-  `<svg viewBox="0 0 24 27" role="img" aria-label="${esc(name)}" style="--atlas-prism:${palette[name]}"><title>${esc(name)}</title><path d="m12 1 10 6v12l-10 7L2 19V7z" class="atlas-prism-face"/><path d="m12 1 10 6-10 6L2 7z" class="atlas-prism-light"/><path d="M12 13 22 7v12l-10 7z" class="atlas-prism-shade"/></svg>`
- ).join('')}</div>`:'';
+ const total=rows.reduce((sum,[,n])=>sum+n,0);
+ const legend=rows.map(([name,n])=>name+' '+statPercent(n/total)).join(' · ');
+ const preview=total?`<div class="atlas-color-band-preview" data-atlas-animate="color-band">
+  <div class="atlas-color-band" role="img" aria-label="${esc(legend)}">${rows.map(([name,n])=>
+   `<i style="--atlas-share:${n/total};--atlas-color:${palette[name]||'#85818a'}" title="${esc(name+' · '+statPercent(n/total))}" aria-hidden="true"></i>`
+  ).join('')}</div>
+ </div>`:'';
  return atlasFold('colors','Spectre chromatique',atlasPlural(colored.length,'couleur représentée','couleurs représentées'),statSpectrum(rows,palette,true),preview);
 }
 
@@ -201,20 +222,24 @@ const atlasLanguageCodes={JP:'ja',CN:'zh',US:'en-US',UK:'en-GB',BR:'pt-BR',KR:'k
 const atlasLanguageFlags={RU:'🇷🇺',KR:'🇰🇷',NL:'🇳🇱',PL:'🇵🇱',TH:'🇹🇭',ID:'🇮🇩',VI:'🇻🇳',TR:'🇹🇷',BR:'🇧🇷'};
 function atlasLanguages(cards,rows) {
  let known=0;
+ const peak=rows[0]?.[1]||0;
  const ranking=rows.map(([lang,n])=>{
   known+=n;
   const code=lang.toUpperCase(),candidate=atlasLanguageCodes[code]||lang.toLowerCase();
-  const name=/^[a-z]{2}(?:-[a-z]{2})?$/i.test(candidate)?atlasLanguageNames.of(candidate):null;
-  const flag=flags(lang);
-  return `<button type="button" data-stat-key="lang" data-stat-value="${esc(lang)}" class="atlas-language">
-   <span class="atlas-language-label"><i aria-hidden="true">${esc(flag===lang?(atlasLanguageFlags[code]||'◇'):flag)}</i><strong>${esc(name?name[0].toLocaleUpperCase('fr')+name.slice(1):lang)}</strong>${name?`<small>${esc(lang)}</small>`:''}</span>
-   <span class="atlas-language-value">${atlasPlural(n,'carte')} <small>· ${atlasPercent(n/cards.length)}</small></span>
-   ${atlasMeter(n/cards.length)}
+  const localized=/^[a-z]{2}(?:-[a-z]{2})?$/i.test(candidate)?atlasLanguageNames.of(candidate):null;
+  const name=localized?localized[0].toLocaleUpperCase('fr')+localized.slice(1):lang;
+  const flag=flags(lang),share=statPercent(n/cards.length);
+  const label=`${name} · ${atlasPlural(n,'carte')} · ${share}`;
+  return `<button type="button" class="atlas-column atlas-language" data-stat-key="lang" data-stat-value="${esc(lang)}" aria-label="${esc(label)}" title="${esc(label)}">
+   <strong>${atlasCount(n)}</strong><span aria-hidden="true" class="atlas-column-well"><i style="--atlas-share:${n/peak}"></i></span>
+   <span class="atlas-language-flag" aria-hidden="true">${esc(flag===lang?(atlasLanguageFlags[code]||lang):flag)}</span>
+   <small>${esc(share)}</small>
   </button>`;
  }).join('');
  const missing=cards.length-known;
  return `<section class="stat-panel atlas-section atlas-languages" data-atlas-animate="languages">
-  <h3>Langues <small>${atlasCount(rows.length)}</small></h3>${ranking||statEmpty}
+  <h3>Langues <small>${atlasCount(rows.length)}</small></h3>
+  ${ranking?`<div class="atlas-histogram-columns" role="group" aria-label="Histogramme des langues">${ranking}</div>`:statEmpty}
   ${missing?`<p class="atlas-missing">${atlasPlural(missing,'carte sans langue renseignée','cartes sans langue renseignée')} · ${atlasPercent(missing/cards.length)}</p>`:''}
  </section>`;
 }

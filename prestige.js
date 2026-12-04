@@ -264,7 +264,7 @@ function prestigeTcgPanel() {
   const tabs = [['volume','Volume'],['diversity','Diversité'],['prestige','Prestige']];
   const display = n => prestigeTcgMode==='prestige' ? prestigeMark(n) :
     n+' '+(prestigeTcgMode==='volume'?'carte':'rareté')+(n===1?'':'s');
-  const ring = prestigeTcgMode==='volume'?statRing('tcg',rows,{total:state.cards.length,categoryLabel:'TCG'}):'';
+  const ring = prestigeTcgMode==='volume'?statRing('tcg',rows,{total:state.cards.length,categoryLabel:'TCG',center:atlasRingCenter(rows.length,'TCG')}):'';
   return `<section class="stat-panel atlas-section atlas-tcg"><h3>Classement des TCG</h3>
     <div class="ex-tabs prestige-tabs" role="group" aria-label="Classement des TCG">${tabs.map(([mode,label])=>
       `<button type="button" aria-pressed="${mode===prestigeTcgMode}" data-atlas-mode="${mode}" onclick="atlasChangeTcgMode('${mode}')">${label}</button>`).join('')}</div>

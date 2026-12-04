@@ -19,7 +19,7 @@
  min-width: 0;
  display: grid;
  justify-items: center;
- gap: 3px;
+ gap: 2px;
 }
 .worlds-atlas .atlas-metric strong {
  color: #faeff0;
@@ -32,7 +32,7 @@
  font-size: clamp(3.2rem,13vw,4.6rem);
  letter-spacing: -.065em;
 }
-.worlds-atlas .atlas-metric > span { color: var(--atlas-soft); font-size: .79rem; }
+.worlds-atlas .atlas-metric > span { color: var(--atlas-soft); }
 .worlds-atlas .atlas-metric-row { display: flex; justify-content: center; gap: 3px; margin-top: 15px; }
 .worlds-atlas .b33-month-change { display: flex; align-items: center; gap: 3px; min-height: 16px; font-size: .72rem; color: #b6a4a8; }
 .worlds-atlas .b33-month-up { color: #74dd94; }
@@ -101,16 +101,18 @@
 .worlds-atlas .atlas-podium-entry[data-place="3"] { grid-column: 3; --atlas-metal: #cd8965; --atlas-step: 39px; color: #f4b996; }
 .worlds-atlas .atlas-podium-entry strong { font-size: clamp(.72rem,3vw,.98rem); line-height: 1.14; overflow-wrap: anywhere; }
 .worlds-atlas .atlas-podium-entry > small { font-size: .72rem; color: #e3c9cc; }
-.worlds-atlas .atlas-podium-entry > svg { width: 26px; height: 26px; margin: 0 auto; color: var(--atlas-metal); }
+.worlds-atlas .atlas-podium-entry > svg { width: 26px; height: 26px; margin: 0 auto; color: var(--atlas-metal); filter: drop-shadow(0 0 7px #e8ad5675); }
 .worlds-atlas .atlas-podium-step {
  display: block;
  height: var(--atlas-step);
  margin-top: 3px;
- border-radius: 7px 7px 0 0;
- border: 1px solid var(--atlas-metal);
- border-bottom: 0;
- background: linear-gradient(155deg,var(--atlas-metal),#16131a88 100%);
- box-shadow: inset 0 1px 0 #fefefe6b,0 -3px 14px -9px var(--atlas-metal);
+ border-radius: 4px 4px 0 0;
+ border-top: 2px solid color-mix(in srgb,var(--atlas-metal),#fff 28%);
+ background:
+  linear-gradient(to bottom,color-mix(in srgb,var(--atlas-metal) 45%,transparent),transparent 82%) left top/1px 100% no-repeat,
+  linear-gradient(to bottom,color-mix(in srgb,var(--atlas-metal) 45%,transparent),transparent 82%) right top/1px 100% no-repeat,
+  linear-gradient(to bottom,color-mix(in srgb,var(--atlas-metal) 58%,transparent),color-mix(in srgb,var(--atlas-metal) 17%,transparent) 46%,transparent);
+ box-shadow: 0 -7px 13px -9px var(--atlas-metal);
  transform-origin: bottom center;
 }
 .worlds-atlas .atlas-tcg .prestige-tabs button { background: #21171b; }
@@ -120,7 +122,7 @@
 .worlds-atlas .atlas-nature-labels { display: flex; justify-content: space-between; gap: 8px; }
 .worlds-atlas .atlas-nature-labels > div { display: grid; gap: 4px; }
 .worlds-atlas .atlas-nature-labels > div:last-child { text-align: right; }
-.worlds-atlas .atlas-nature-labels small { color: #ffa1a8; font-size: .75rem; }
+.worlds-atlas .atlas-nature-labels small { color: #ffa1a8; font-size: .94rem; font-weight: 650; }
 .worlds-atlas .atlas-nature-labels > div:last-child small { color: #b3bde5; }
 .worlds-atlas .atlas-nature-labels strong { font-size: 1.32rem; font-variant-numeric: tabular-nums; }
 .worlds-atlas .atlas-nature-labels span { color: var(--atlas-soft); font-size: .78rem; }
@@ -169,8 +171,8 @@
  width: 100%;
  height: calc(100% * var(--atlas-share));
  transform-origin: bottom center;
- border-radius: 6px 6px 0 0;
- background: linear-gradient(#fc838a,#9b2b3d);
+ border-radius: 2px 2px 0 0;
+ background: var(--atlas-accent);
 }
 .worlds-atlas .atlas-set-rank label { display: block; margin-bottom: 5px; color: var(--atlas-soft); font-size: .8rem; }
 .worlds-atlas .atlas-set-rank input { width: 100%; margin: 0 0 9px; background: #20171a; }
@@ -178,6 +180,15 @@
 .worlds-atlas .atlas-set-tier > summary { justify-content: start; gap: 7px; padding: 8px 2px; }
 .worlds-atlas .atlas-set-tier > summary svg { width: 27px; height: 28px; fill: #49232a; stroke: #ec8c95; stroke-width: 1.45; stroke-linejoin: round; margin-right: 2px; }
 .worlds-atlas .atlas-set-tier > summary > span { flex: 1; }
+.worlds-atlas .atlas-set-tier > summary > .atlas-tier-icon {
+ flex: 0 0 46px;
+ display: inline-flex;
+ justify-content: center;
+ align-items: center;
+ gap: 1px;
+}
+.worlds-atlas .atlas-tier-icon svg { flex: none; }
+.worlds-atlas .atlas-tier-icon small { margin: 0; font-size: .65rem; font-variant-numeric: tabular-nums; }
 .worlds-atlas .atlas-set-tier > summary small { display: block; margin-top: 2px; color: var(--atlas-soft); }
 .worlds-atlas .atlas-set-entry {
  display: flex;
@@ -201,11 +212,16 @@
 .worlds-atlas .atlas-rarities .atlas-fold { margin-top: 10px; padding-top: 8px; }
 .worlds-atlas .atlas-rarity-ring .viz-ring { margin: 0; }
 .worlds-atlas .atlas-rarity-ring .viz-ring-legend { max-height: 180px; overflow: auto; }
-.worlds-atlas .atlas-rarity-ring .viz-ring-center strong { color: var(--atlas-red); font-size: 1.25rem; }
+.worlds-atlas .viz-ring-face circle { stroke-width: 22; }
+.worlds-atlas .viz-ring-center { inset: 20%; gap: 1px; }
+.worlds-atlas .viz-ring-center strong { color: var(--atlas-red); font-size: clamp(1.34rem,6.8vw,1.9rem); font-weight: 800; line-height: 1; }
+.worlds-atlas .viz-ring-center small { font-size: .68rem; }
+.worlds-atlas .viz-ring-center span { font-size: .66rem; }
 .worlds-atlas .atlas-rarity-swatch { display: inline-block; vertical-align: middle; width: 8px; height: 8px; border-radius: 50%; background: var(--atlas-swatch); margin-right: 6px; }
 
+.worlds-atlas .atlas-type-preview { flex: 0 0 100%; }
+.worlds-atlas .atlas-type-preview > small { color: var(--atlas-soft); font-size: .73rem; }
 .worlds-atlas .atlas-miniatures {
- flex: 0 0 100%;
  display: flex;
  justify-content: center;
  gap: 8px;
@@ -233,7 +249,8 @@
  color: var(--atlas-finish);
 }
 .worlds-atlas .atlas-miniature svg { display: block; width: 100%; height: auto; fill: none; stroke: currentColor; stroke-width: 1.05; }
-.worlds-atlas .atlas-miniature small { font-size: .69rem; line-height: 1.12; color: var(--atlas-soft); overflow-wrap: anywhere; }
+.worlds-atlas .atlas-miniature small { font-size: .74rem; line-height: 1.12; color: var(--atlas-soft); overflow-wrap: anywhere; }
+.worlds-atlas .atlas-miniature strong { font-size: .96rem; font-variant-numeric: tabular-nums; line-height: 1; }
 .worlds-atlas .atlas-miniature[data-finish="matte"] > span { background: #281f22; }
 .worlds-atlas .atlas-miniature[data-finish="special"] > span { background: repeating-linear-gradient(45deg,#251820 0 3px,#34232d 3px 4px); }
 .worlds-atlas .atlas-miniature:is([data-finish="shine"],[data-finish="holo"]) > span::after {
@@ -251,34 +268,32 @@
 .worlds-atlas .atlas-miniature.atlas-visible > span::after { animation: atlas-shimmer 6s ease-in-out infinite; }
 .worlds-atlas .atlas-miniature:nth-child(even) > span::after { animation-delay: 1.4s; }
 
-.worlds-atlas .atlas-prisms { display: flex; flex: 0 0 100%; flex-wrap: wrap; gap: 6px; padding: 5px 0 0; }
-.worlds-atlas .atlas-prisms svg { width: 23px; height: 26px; fill: var(--atlas-prism); }
-.worlds-atlas .atlas-prism-face { stroke: #eee1e65c; stroke-width: 1; stroke-linejoin: round; }
-.worlds-atlas .atlas-prism-light { fill: #fff; opacity: .36; }
-.worlds-atlas .atlas-prism-shade { fill: #000; opacity: .24; }
-.worlds-atlas .atlas-language {
- display: grid;
- grid-template-columns: minmax(0,1fr) auto;
- align-items: baseline;
- gap: 5px 8px;
- width: 100%;
- color: #f4e8eb;
- text-align: left;
- border: 0;
- border-bottom: 1px solid #3e282d;
- border-radius: 0;
- background: transparent;
- padding: 7px 0 9px;
+.worlds-atlas .atlas-color-band-preview { flex: 0 0 100%; padding-top: 5px; }
+.worlds-atlas .atlas-color-band {
+ display: flex;
+ height: 13px;
+ border: 1px solid #ffffff27;
+ border-radius: 4px;
+ overflow: hidden;
+ transform-origin: left center;
 }
-.worlds-atlas .atlas-language-label { display: flex; align-items: baseline; gap: 5px; min-width: 0; overflow-wrap: anywhere; }
-.worlds-atlas .atlas-language-label i { font-style: normal; flex: none; }
-.worlds-atlas .atlas-language small { color: var(--atlas-soft); }
-.worlds-atlas .atlas-language .atlas-meter { grid-column: 1/-1; height: 5px; }
-.worlds-atlas .atlas-language-value { text-align: right; font-size: .75rem; }
+.worlds-atlas .atlas-color-band i { flex: var(--atlas-share) 1 0; min-width: 0; background: var(--atlas-color); }
+.worlds-atlas .atlas-language {
+ grid-template-rows: auto 72px auto auto;
+ flex-basis: clamp(54px,16vw,71px);
+ color: #f4e8eb;
+ background: transparent;
+ border: 0;
+ border-radius: 0;
+ padding: 1px 0 5px;
+}
+.worlds-atlas .atlas-language .atlas-column-well { max-width: 46px; }
+.worlds-atlas .atlas-language-flag { font-size: 1.07rem; line-height: 1.22; max-width: 100%; overflow-wrap: anywhere; }
+.worlds-atlas .atlas-language small { font-variant-numeric: tabular-nums; }
 .worlds-atlas .atlas-missing { color: var(--atlas-soft); font-size: .75rem; margin: 7px 0; }
 
-.worlds-atlas .atlas-enter .atlas-metric,
-.worlds-atlas .atlas-enter .atlas-prism-face { animation: atlas-appear .4s ease-out both; }
+.worlds-atlas .atlas-enter .atlas-metric { animation: atlas-appear .4s ease-out both; }
+.worlds-atlas .atlas-enter .atlas-color-band { animation: atlas-fill .55s ease-out both; }
 .worlds-atlas .atlas-enter .atlas-podium-step { animation: atlas-rise .55s cubic-bezier(.15,.7,.25,1) both; }
 .worlds-atlas .atlas-enter .atlas-podium-entry[data-place="1"] .atlas-podium-step { animation-delay: .12s; }
 .worlds-atlas .atlas-enter .atlas-podium-entry[data-place="2"] .atlas-podium-step { animation-delay: .06s; }
