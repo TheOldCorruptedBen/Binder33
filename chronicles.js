@@ -476,9 +476,8 @@ function chronicleGoToExploration(id,button){
  journalHomeScroll=0;
  page='journal';
  render();
- const trip=[...document.querySelectorAll('[data-journal-trip]')].find(item=>item.dataset.journalTrip===id);
+ const trip=travelOpenReport($('#view'),id);
  if(!trip)return;
- trip.open=true;
  trip.scrollIntoView({block:'start'});
  trip.querySelector('[data-journal-stats-return]')?.focus({preventScroll:true});
 }

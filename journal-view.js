@@ -93,7 +93,7 @@ function journalArchiveHtml(entries, today) {
  }
  const days=[...groups];
  if(journalMonthSelection===currentMonth&&!groups.has(today))days.unshift([today,[]]);
- return `<div class="jc-chronicles">${header}${nav}<div class="jc-timeline">
+ return `<div class="jc-chronicles">${header}${nav}<div class="jc-timeline" data-binder-fold-group>
   ${days.map(([day,items])=>journalChronicleDay(day,items,today)).join('')}</div></div>`;
 }
 
@@ -135,27 +135,6 @@ function journalHomeHtml(entries,today) {
       stroke-width="1.5" aria-hidden="true"><path d="m5 5 6 7-6 7"/></svg>
     </button>`).join('')}
   </div>`;
-}
-
-function journalTravelHtml(entries) {
- const reports=new Map(entries.filter(entry=>entry.kind==='exploration-report')
-  .map(entry=>[String(entry.explorationId),entry]));
- const completed=exCompleted().sort((a,b)=>String(b.end).localeCompare(String(a.end)));
- const history=completed.map(exploration=>{
-  const id=String(exploration.id);
-  const entry=reports.get(id);
-  const linked=chronicleReturn?.destination==='journal'&&String(chronicleReturn.id)===id;
-  return `<details class="journal-day" data-journal-fold="trip-${esc(id)}" data-journal-trip="${esc(id)}" ${linked?'open':''}>
-   <summary><strong>${esc(exTitle(exploration))}</strong><small>${esc(journalFmt(entry?.day||journalDay(new Date(exploration.end))))}</small></summary>
-   <div class="journal-day-content">
-    ${linked?'<button type="button" data-journal-stats-return>‹ Les Chroniques de l’Expédition</button>':''}
-    ${entry?journalEntryHtml(entry):`<section class="journal-entry">${exReport(exploration)}</section>`}
-   </div>
-  </details>`;
- }).join('');
- return exPanel()+unexploredPanel()+'<section aria-labelledby="journal-travel-history">'+
-  '<h3 id="journal-travel-history">Historique des explorations</h3>'+
-  (history||'<p class="muted">Les bilans des explorations terminées apparaîtront ici.</p>')+'</section>';
 }
 
 function journalCaptureFolds(root) {
@@ -220,6 +199,12 @@ function renderJournal() {
  memorySync();
  const entries=journalVisibleEntries();
  const today=journalDay();
+ if(journalRenderedDay&&journalRenderedDay!==today){
+  const currentDays='chronicles:day-'+today.slice(0,7);
+  for(const key of journalFoldStates.keys()){
+   if(key.startsWith(currentDays))journalFoldStates.delete(key);
+  }
+ }
  const previousMonth=journalRenderedDay.slice(0,7);
  if(previousMonth&&previousMonth!==today.slice(0,7)&&journalMonthSelection===previousMonth){
   journalMonthSelection=today.slice(0,7);
@@ -232,14 +217,16 @@ function renderJournal() {
   time:()=>capsulePanel()+annualArchives(),
   memories:()=>memoryPanel()+latestPanel()
  }[destination]();
- const header=['home','chronicles'].includes(destination)?'':`<div class="journal-page-header">
+ const header=['home','chronicles','travel'].includes(destination)?'':`<div class="journal-page-header">
   <button type="button" data-journal-target="home">‹ Journal de l’Expédition</button>
   <h2 tabindex="-1" data-journal-heading>${journalDestinations[destination][0]}</h2></div>`;
  root.innerHTML=`<section class="journal-view" data-journal-view="${destination}">${header}${contents}</section>`;
  journalRenderedDay=today;
  const section=root.firstElementChild;
  journalVisitFolds(section,(detail,key)=>{
-  if(journalFoldStates.has(key))detail.open=journalFoldStates.get(key);
+  if(!journalFoldStates.has(key))return;
+  if(journalFoldStates.get(key))binderOpenFold(detail);
+  else detail.open=false;
  });
  root.querySelectorAll('[data-journal-target]').forEach(button=>button.onclick=()=>journalNavigate(button.dataset.journalTarget));
  root.querySelectorAll('[data-journal-period]').forEach(button=>button.onclick=()=>{
@@ -252,9 +239,7 @@ function renderJournal() {
  if(explore)explore.onclick=()=>exActive()?exFinish():exDialog(false);
  const statsReturn=root.querySelector('[data-journal-stats-return]');
  if(statsReturn)statsReturn.onclick=returnToChronicles;
- if(destination==='travel'){
-  $('#unexplored-next').onclick=()=>{$('#unexplored-text').textContent=unexploredText(true)};
- }
+ if(destination==='travel')bindJournalTravel(root);
  if(destination==='memories'){
   $('#memory-open').onclick=showMemory;
   const latest=$('#latest-card');

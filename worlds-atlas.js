@@ -287,6 +287,8 @@ function bindWorldsAtlas(atlas) {
    }
    results+=count;
    tier.hidden=count===0;
+   // All matches must remain visible while a catalogue search is active.
+   tier.toggleAttribute('data-binder-fold-independent',terms.length>0);
    tier.open=terms.length?count>0:atlasOpenTiers.has(Number(tier.dataset.atlasTier));
    tier.querySelector('[data-atlas-tier-count]').textContent=atlasPlural(count,'set');
   }

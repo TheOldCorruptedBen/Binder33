@@ -92,7 +92,8 @@ function journalChronicleEventHtml(entry,title,body) {
  const achievement=entry.kind==='achievement'?journalAchievementMatch(entry):null;
  const system=journalSystemKinds.has(entry.kind)||achievementSystemIds.has(achievement?.id);
  const date=entry.kind==='companion-arrival'&&entry.founder?'Date inconnue':journalFmt(entry.day);
- const illustration=art==='medal'?achievementJournalMedal(entry):weight==='monument'?journalChronicleEngraving(art):
+ const exploration=entry.kind==='exploration-report'?exList().find(trip=>trip.id===entry.explorationId):null;
+ const illustration=exploration?travelSeal(exploration):art==='medal'?achievementJournalMedal(entry):weight==='monument'?journalChronicleEngraving(art):
   `<svg class="jc-symbol" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"
    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${journalEventSymbols[art]}"/></svg>`;
  // The entry already supplies the original narrative and its controls.
@@ -159,7 +160,7 @@ function journalBindChronicleFolds(root) {
    const from=detail.getBoundingClientRect().height;
    opening=transition?!opening:!detail.open;
    transition?.cancel();
-   if(opening)detail.open=true;
+   if(opening)binderOpenFold(detail);
    // Measure the native collapsed state with its actual border and padding.
    if(!opening)detail.open=false;
    const to=detail.getBoundingClientRect().height;
@@ -167,7 +168,7 @@ function journalBindChronicleFolds(root) {
    detail.style.overflow='clip';
    transition=detail.animate([{height:from+'px'},{height:to+'px'}],{duration:220,easing:'ease'});
    transition.onfinish=()=>{
-    detail.open=opening;
+    if(!opening)detail.open=false;
     detail.style.removeProperty('overflow');
     transition=null;
    };
