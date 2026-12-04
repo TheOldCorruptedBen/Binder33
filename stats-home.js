@@ -2,18 +2,62 @@ function statsHomeCollection(cards) {
  return [cards.length,tcgCounts(cards).length,statFieldRows(cards,'set').length,statFieldRows(cards,'lang').length];
 }
 
+const statsCount=value=>Number.isSafeInteger(value)&&value>=0?value:null;
+const statsDistributionSize=rows=>Array.isArray(rows)&&rows.every(row=>
+ Array.isArray(row)&&typeof row[0]==='string'&&row[0].trim()&&statsCount(row[1])>0
+)?new Set(rows.map(([label])=>label)).size:null;
+
+function statsCapsuleRoster(capsule) {
+ const total=statsCount(capsule?.cards), cutoff=Date.parse(capsule?.at);
+ if(total===0)return [];
+ if(total===null||!Number.isFinite(cutoff))return null;
+ const events=state.journal?.entries||[];
+ const foundation=events.find(event=>event.kind==='foundation');
+ if(foundation?.count!==0)return null;
+ const cutoffDay=journalDay(new Date(cutoff));
+ const live=new Map(state.cards.map(card=>[card.id,card])), roster=new Map();
+ for(const event of events){
+  if(event.kind!=='acquisitions')continue;
+  if(!prestigeValidDate(event.day)||event.day.length!==10||!Array.isArray(event.cards))return null;
+  for(const entry of event.cards){
+   const time=Date.parse(entry.at);
+   if(Number.isFinite(time)?time>cutoff:event.day>cutoffDay)continue;
+   if(!Number.isFinite(time)&&event.day===cutoffDay)return null;
+   // The seal must account for the entire recorded roster. Gaps, duplicate ids
+   // and deletions make it unsafe to infer the missing values.
+   const current=live.get(entry.id);
+   if(!Number.isSafeInteger(entry.id)||roster.has(entry.id)||!current)return null;
+   roster.set(entry.id,{entry,current});
+  }
+ }
+ if(roster.size!==total)return null;
+ const rows=[...roster.values()];
+ if(Array.isArray(capsule.tcg)){
+  const counts=new Map(tcgCounts(rows.map(({entry})=>entry)).map(([name,n])=>[tcgCanonical(name),n]));
+  if(capsule.tcg.length!==counts.size||!capsule.tcg.every(row=>Array.isArray(row)&&counts.get(tcgCanonical(row[0]))===row[1]))return null;
+ }
+ return rows;
+}
+
+function statsHistoricalValue(roster,key,normalize,measure) {
+ if(!roster||!roster.every(({entry,current})=>typeof entry[key]==='string'&&normalize(entry)===normalize(current)))return null;
+ return measure(roster.map(({entry})=>entry));
+}
+
+function statsVerifiedNovember(capsule) {
+ return capsule.month==='2026-11'&&capsule.at==='2026-11-30T22:59:40.377Z'&&capsule.cards===150;
+}
+
 function statsCapsuleBaseline(capsule) {
- const count=value=>Number.isSafeInteger(value)&&value>=0?value:null;
- const diversity=rows=>Array.isArray(rows)&&rows.every(row=>
-  Array.isArray(row)&&typeof row[0]==='string'&&row[0].trim()&&count(row[1])>0
- )?rows.length:null;
- const cards=count(capsule.cards);
+ const cards=statsCount(capsule.cards);
  if(cards===0)return [0,0,0,0];
- // The original November seal predates set and language totals. These two counts
- // come from the verified reference collection for this exact seal.
- const november=capsule.month==='2026-11'&&capsule.at==='2026-11-30T22:59:40.377Z'&&cards===150;
- return [cards,diversity(capsule.tcg),count(capsule.sets)??(november?126:null),
-  diversity(capsule.languages)??(november?4:null)];
+ const tcg=statsDistributionSize(capsule.tcg),sets=statsCount(capsule.sets),languages=statsDistributionSize(capsule.languages);
+ if(tcg!==null&&sets!==null&&languages!==null)return [cards,tcg,sets,languages];
+ const roster=statsCapsuleRoster(capsule),november=statsVerifiedNovember(capsule);
+ return [cards,
+  tcg??statsHistoricalValue(roster,'tcg',card=>tcgCanonical(card.tcg),rows=>tcgCounts(rows).length),
+  sets??statsHistoricalValue(roster,'set',card=>setGroupKey(card.tcg,card.set),rows=>statFieldRows(rows,'set').length)??(november?126:null),
+  languages??statsHistoricalValue(roster,'lang',card=>card.lang,rows=>statFieldRows(rows,'lang').length)??(november?4:null)];
 }
 
 function statsPreviousCapsule(now=new Date()) {
@@ -40,14 +84,21 @@ function statsPrestigeDelta(current,baseline) {
 }
 
 function statsPrestigeDeltas(snapshot) {
- const previous=statsPreviousCapsule()?.prestige;
+ const capsule=statsPreviousCapsule();
+ if(capsule?.cards===0)return [statsPrestigeDelta(snapshot.total,0),statsPrestigeDelta(snapshot.average,0)];
+ const previous=capsule?.prestige;
  if(!previous||previous.scale!==snapshot.scale)return [null,null];
- return [statsPrestigeDelta(snapshot.total,previous.total),statsPrestigeDelta(snapshot.average,previous.average)];
+ const count=statsCount(previous.count)??statsCount(capsule.cards);
+ let average=previous.average;
+ if(!Number.isFinite(average)&&count>0&&Number.isFinite(previous.total))average=previous.total/count;
+ return [statsPrestigeDelta(snapshot.total,previous.total),statsPrestigeDelta(snapshot.average,average)];
 }
 
 function statsDeltaMarkup(delta) {
- if(delta===null)return '<small class="b33-month-change" aria-label="Évolution mensuelle indisponible">Indisponible</small>';
- if(delta===0)return '<small class="b33-month-change" aria-label="Aucune évolution mensuelle">–</small>';
+ if(!Number.isFinite(delta)||delta===0){
+  const label=delta===0?'Aucune évolution mensuelle':'Comparaison mensuelle non établie';
+  return `<small class="b33-month-change" aria-label="${label}">–</small>`;
+ }
  const rising=delta>0;
  const value=(rising?'+':'−')+Math.abs(delta).toLocaleString('fr-FR',{maximumFractionDigits:2});
  return `<small class="b33-month-change ${rising?'b33-month-up':'b33-month-down'}" aria-label="Évolution mensuelle de ${value}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="${rising?'M3 13 13 3M7 3h6v6':'M3 3l10 10M7 13h6V7'}"/></svg>${value}</small>`;

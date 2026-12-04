@@ -8,17 +8,37 @@ const companionArrow='<span class="route-chevron" aria-hidden="true">›</span>'
 
 function companionBaseline(){
  const capsule=statsPreviousCapsule();
- if(capsule?.companionsRoute?.version===1)return capsule.companionsRoute;
+ const route=capsule?.companionsRoute?.version===1?capsule.companionsRoute:null;
+ const totals=Array.from({length:4},(_,i)=>statsCount(route?.totals?.[i]));
+ // Scores under the old formula are comparable if the seal confirms no guided participation.
+ const compatible=route?.influenceVersion===companionInfluenceVersion||
+  (route&&(route.influenceVersion??1)===1&&totals[2]===0&&totals[3]===0);
+ const scores=compatible?route.scores:null;
+ if(totals.slice(1).every(n=>n!==null))return {totals,scores};
+ if(capsule?.cards===0)return {totals:[totals[0],0,0,0],scores};
  const donors=capsule?.donors;
- const gifts=Array.isArray(donors)&&donors.every(row=>Array.isArray(row)&&Number.isSafeInteger(row[1])&&row[1]>=0)
-  ?donors.reduce((sum,row)=>sum+row[1],0):null;
- return {totals:capsule?.cards===0?[null,0,0,0]:[null,gifts,null,null],scores:{}};
+ const gifts=statsDistributionSize(donors)!==null?donors.reduce((sum,row)=>sum+row[1],0):null;
+ totals[1]??=gifts;
+ const roster=totals.slice(1).some(n=>n===null)?statsCapsuleRoster(capsule):null;
+ if(roster){
+  const historicalGifts=statsHistoricalValue(roster,'origin',card=>card.origin==='gift'?'gift|'+norm(card.donor):card.origin,rows=>
+   rows.filter(card=>card.origin==='gift'));
+  if(historicalGifts?.every(card=>typeof card.donor==='string')){
+   totals[1]??=historicalGifts.filter(card=>!anonymousGift(card)).length;
+  }
+  const historicalGuides=statsHistoricalValue(roster,'origin',card=>card.origin==='booster'?'booster|'+norm(card.boosterChooser):card.origin,rows=>
+   rows.filter(card=>card.origin==='booster'));
+  if(historicalGuides?.every(card=>typeof card.boosterChooser==='string')){
+   const guides=historicalGuides.map(card=>norm(card.boosterChooser)).filter(Boolean);
+   totals[2]??=new Set(guides).size;
+   totals[3]??=guides.length;
+  }
+ }
+ // The roster of Companions may also include people recorded only in explorations.
+ return {totals,scores};
 }
-function companionMetrics(values,labels,baseline){
- return values.map((value,i)=>{
-  const prior=baseline?.[i];
-  return `<div class="atlas-metric"><strong>${companionFigure(value)}</strong><span>${labels[i]}</span>${baseline?statsDeltaMarkup(Number.isFinite(prior)?value-prior:null):''}</div>`;
- });
+function companionMetrics(values,labels){
+ return values.map((value,i)=>`<div class="atlas-metric"><strong>${companionFigure(value)}</strong><span>${labels[i]}</span></div>`);
 }
 function companionReigns(reigns){
  return [...reigns].reverse().map(r=>`<p>${esc(r.name)} · ${companionDate(r.start)} → ${companionDate(r.end)}</p>`).join('');
@@ -27,9 +47,17 @@ function companionDate(value){
  if(/^\d{4}-\d{2}-\d{2}$/.test(value||''))return new Date(value+'T12:00:00').toLocaleDateString('fr-FR');
  return Number.isFinite(Date.parse(value))?new Date(value).toLocaleDateString('fr-FR'):'Non renseignée';
 }
-function companionBoosters(n){
- const booster='<svg viewBox="0 0 24 24" aria-hidden="true">'+collectionOriginIcons.get('booster')+'</svg>';
- return `<span class="route-boosters" aria-hidden="true">${booster.repeat(n>6?1:n)}${n>6?' × '+companionFigure(n):''}</span>`;
+function companionRoleCounts(person){
+ const cards='<rect x="7" y="6" width="12" height="15" rx="1.5"/><path d="M4 17V4a1 1 0 0 1 1-1h10m-5 8h6m-6 4h4"/>';
+ const counts=[[cards,person.gifts.length,'Cartes offertes'],[collectionOriginIcons.get('booster'),person.guides.length,'Découvertes guidées']];
+ return `<small class="route-role-counts">${counts.map(([icon,n,label])=>`<span role="img" aria-label="${label} : ${companionFigure(n)}"><svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg>${companionFigure(n)}</span>`).join('')}</small>`;
+}
+function companionArcadeLink(){
+ return `<button type="button" class="b33-stats-door b33-stats-door-system" data-route-arcade>
+  ${binderQuizIcon}
+  <span class="b33-door-copy"><strong>Salle 33/</strong><span class="b33-door-preview"><code>SYS://MOD_TEST</code></span></span>
+  <svg class="b33-door-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+ </button>`;
 }
 function companionFilter(card,role,label){
  const key=role==='gift'?'donor':'boosterChooser';
@@ -42,25 +70,21 @@ function companionFilters(cards,role,label){
 }
 function companionRouteList(people){
  const totals=companionRouteTotals(people);
- const [main,...secondary]=companionMetrics(totals,['Compagnons de Route','Cartes offertes','Guides du Destin','Découvertes guidées'],companionBaseline().totals);
+ const summary=atlasSummaryMarkup('Bilan global',[['Compagnons de Route'],['Cartes offertes','Guides du Destin','Découvertes guidées']],totals,companionBaseline().totals);
  const byGifts=companionMode==='gifts';
  const candidates=byGifts?people.filter(p=>p.gifts.length).sort((a,b)=>b.gifts.length-a.gifts.length||a.name.localeCompare(b.name,'fr')):people;
  const rows=candidates.map(p=>[p.name,byGifts?p.gifts.length:p.score]);
- const guides=people.filter(p=>p.guides.length).sort((a,b)=>b.guides.length-a.guides.length||a.name.localeCompare(b.name,'fr'));
  const x=state.companions;
  let position=0;
- return `<section class="atlas-summary" data-atlas-animate="summary" aria-label="Bilan global">
- <div class="atlas-summary-main stat-kpis">${main}</div><div class="atlas-metric-row stat-kpis">${secondary.join('')}</div></section>
- ${thronePanel(x,contributorCounts())}
+ return `${summary}
+ ${thronePanel(x,contributorCounts(),people.find(p=>p.key===norm(x.leader)))}
  <section class="stat-panel atlas-section"><h3>Podium des Compagnons</h3><div class="route-switch" role="group" aria-label="Classement du podium">${[['gifts','Contributions'],['influence','Influence']].map(([mode,label])=>`<button type="button" data-route-mode="${mode}" aria-pressed="${companionMode===mode}">${label}</button>`).join('')}</div>
  ${rows.length?atlasPodium(rows,n=>byGifts?atlasPlural(n,'carte offerte','cartes offertes'):`<span class="route-score">${companionScore(n)} pts</span>`,i=>rows.findIndex(row=>row[1]===rows[i][1])+1,name=>`data-companion-open="${esc(norm(name))}"`):'<p class="route-muted">Aucun Compagnon dans ce classement.</p>'}</section>
  <section class="stat-panel atlas-section"><h3>Registre des Compagnons</h3>${people.length?`<ol class="route-list">${people.map((p,i)=>{
  if(!i||p.score!==people[i-1].score)position=i+1;
- return `<li><button type="button" class="route-row" data-companion-open="${esc(p.key)}"><span class="route-rank">${position}</span><span class="route-row-name"><strong>${esc(p.name)}</strong>${companionTitleMarkup(p)}<small>${atlasPlural(p.gifts.length,'carte offerte','cartes offertes')}${p.guides.length?' · '+atlasPlural(p.guides.length,'découverte guidée','découvertes guidées'):''}</small></span><strong class="route-score" aria-label="${companionScore(p.score)} points d’Influence">${companionScore(p.score)}</strong>${companionArrow}</button></li>`;
+ return `<li><button type="button" class="route-row" data-companion-open="${esc(p.key)}"><span class="route-rank">${position}</span><span class="route-row-name"><strong>${esc(p.name)}</strong>${companionTitleMarkup(p)}${companionRoleCounts(p)}</span><strong class="route-score" aria-label="${companionScore(p.score)} points d’Influence">${companionScore(p.score)}</strong>${companionArrow}</button></li>`;
  }).join('')}</ol>`:'<p class="route-muted">Aucun Compagnon pour le moment.</p>'}</section>
- <section class="stat-panel atlas-section"><h3>Les Guides du Destin</h3><p class="route-guide-total"><strong>${companionFigure(totals[3])}</strong> <span>Découvertes guidées</span></p>
- ${guides.length?`<ol class="route-list">${guides.map(p=>`<li><button type="button" class="route-row" data-companion-open="${esc(p.key)}"><span class="route-row-name"><strong>${esc(p.name)}</strong><small>${atlasPlural(p.guides.length,'découverte guidée','découvertes guidées')}</small>${companionBoosters(p.guides.length)}</span><strong class="route-score" aria-label="${companionScore(p.score)} points d’Influence">${companionScore(p.score)}</strong>${companionArrow}</button><div class="route-actions">${companionFilters(p.guides,'guide','Voir les cartes guidées')}</div></li>`).join('')}</ol>`:'<p class="route-muted">Aucune découverte guidée pour le moment.</p>'}</section>
- <section class="stat-panel atlas-section"><h3>Historique des règnes</h3>${companionReigns(x.reigns)||'<p class="route-muted">Aucun règne terminé.</p>'}<button type="button" class="companion-link" data-route-arcade>Salle 33/ ›</button></section>`;
+ <section class="stat-panel atlas-section"><h3>Historique des règnes</h3>${companionReigns(x.reigns)||'<p class="route-muted">Aucun règne terminé.</p>'}${companionArcadeLink()}</section>`;
 }
 function companionTitleMarkup(person){
  const title=companionTitle(person);
@@ -83,15 +107,17 @@ function companionRadar(person){
  return `<svg class="route-radar" viewBox="0 0 320 198" aria-hidden="true"><g class="route-grid">${grid}${lines}</g><polygon class="route-radar-plot" points="${plot}"/>${labels}</svg>`;
 }
 function companionFormula(person){
+ const guided=companionInfluenceWeights.guide;
  return `<details data-stat-fold="companion-formula-${esc(person.key)}" ${openStatSections.has('companion-formula-'+person.key)?'open':''}>
  <summary>Comprendre le calcul de l’Influence</summary>
- <p>Les cinq piliers sont calculés séparément. Chaque résultat est arrondi au dixième avant addition. <code>ln</code> désigne le logarithme naturel, qui réduit progressivement le gain de chaque apport supplémentaire.</p>
+ <p>Pour chaque pilier, le barème est d’abord appliqué aux cartes offertes. Les découvertes guidées ajoutent ${companionFigure(guided*100)} % des points qu’elles apporteraient si elles étaient aussi des cartes offertes. Le calcul est F(A) + ${companionFigure(guided)} × [F(A + G) − F(A)], où F est le barème, A les apports directs et G les apports guidés.</p>
+ <p>Chaque pilier est arrondi au dixième avant addition. <code>ln</code> désigne le logarithme naturel, qui réduit progressivement le gain de chaque apport supplémentaire.</p>
  <dl class="route-facts">
- <div><dt>Contribution</dt><dd>8 × ln(1 + cartes offertes + 0,65 × découvertes guidées)</dd></div>
- <div><dt>Prestige</dt><dd>18 × P ÷ (P + 30), où P est le Prestige cumulé des cartes offertes</dd></div>
- <div><dt>Découverte</dt><dd>6 × ln(1 + D). Une première découverte prouvée vaut 2 pour un TCG, 1,3 pour un set, 1 pour une langue, une rareté, un type ou une couleur. Une première découverte guidée compte à 75 %.</dd></div>
- <div><dt>Diversité</dt><dd>6 × ln(1 + V ÷ 3), où V additionne les TCG, sets, langues, raretés, types et couleurs distincts des cartes offertes ou guidées</dd></div>
- <div><dt>Fidélité</dt><dd>6 × ln(1 + max(0, M − 1)), où M est le nombre de mois civils distincts avec une contribution datée</dd></div></dl>
+ <div><dt>Contribution</dt><dd>8 × ln(1 + N), où N est le nombre de participations</dd></div>
+ <div><dt>Prestige</dt><dd>18 × P ÷ (P + 30), où P est le Prestige cumulé des cartes prises en compte</dd></div>
+ <div><dt>Découverte</dt><dd>6 × ln(1 + D). Une première découverte prouvée vaut 2 pour un TCG, 1,3 pour un set, 1 pour une langue, une rareté, un type ou une couleur.</dd></div>
+ <div><dt>Diversité</dt><dd>6 × ln(1 + V ÷ 3), où V additionne les TCG, sets, langues, raretés, types et couleurs distincts. Une caractéristique commune compte une seule fois du côté des cartes offertes.</dd></div>
+ <div><dt>Fidélité</dt><dd>6 × ln(1 + max(0, M − 1)), où M est le nombre de mois civils distincts avec une participation datée. Un mois mixte compte du côté des cartes offertes.</dd></div></dl>
  <p>Chaque axe du radar utilise la même échelle, points ÷ (points + 15). Quinze points atteignent la moitié de l’axe. Les dates ou premières découvertes incertaines restent sans attribution.</p>
  </details>`;
 }
@@ -165,7 +191,7 @@ function bindCompanionRoute(panel){
  panel.querySelectorAll('[data-companion-open]').forEach(button=>button.onclick=()=>{
   if(rpgSanctionScreen('stats'))return;
   companionScroll=$('main').scrollTop;
-  companionListSource={key:button.dataset.companionOpen,host:button.closest('.atlas-podium')?'podium':button.closest('section')?.querySelector('.route-guide-total')?'guides':'register'};
+  companionListSource={key:button.dataset.companionOpen,podium:!!button.closest('.atlas-podium')};
   companionSelected=button.dataset.companionOpen;
   renderStats();
   $('.companions-route').querySelector('h2')?.focus({preventScroll:true});
@@ -192,9 +218,9 @@ function bindCompanionRoute(panel){
 function companionBack(){
  companionSelected='';
  renderStats();
- const {key,host}=companionListSource||{};
+ const {key,podium}=companionListSource||{};
  [...document.querySelectorAll('[data-companion-open]')].find(button=>button.dataset.companionOpen===key&&
-  (host==='podium'?button.closest('.atlas-podium'):host==='guides'?button.closest('section')?.querySelector('.route-guide-total'):button.closest('.route-list')&&!button.closest('section')?.querySelector('.route-guide-total'))
+  !!button.closest('.atlas-podium')===podium
  )?.focus({preventScroll:true});
  $('main').scrollTop=companionScroll;
 }

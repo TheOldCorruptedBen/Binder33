@@ -20,25 +20,35 @@ function atlasBaseline() {
  if(!capsule)return Array(6).fill(null);
  if(capsule.cards===0)return Array(6).fill(0);
  const [,tcg,sets,languages]=statsCapsuleBaseline(capsule);
- const count=rows=>Array.isArray(rows)&&rows.every(row=>Array.isArray(row)&&typeof row[0]==='string'&&
-  row[0].trim()&&Number.isSafeInteger(row[1])&&row[1]>0)?new Set(rows.map(([label])=>label)).size:null;
- // This seal's reference collection records the type values missing from the capsule itself.
- const knownNovember=capsule.month==='2026-11'&&capsule.at==='2026-11-30T22:59:40.377Z'&&capsule.cards===150;
- return [tcg,sets,count(capsule.rarity),count(capsule.types)??(knownNovember?13:null),
-  count(Array.isArray(capsule.colors)?capsule.colors.filter(row=>row?.[0]!=='Sans'):null),languages];
+ const rarity=statsDistributionSize(capsule.rarity),types=statsDistributionSize(capsule.types);
+ const colors=statsDistributionSize(Array.isArray(capsule.colors)?capsule.colors.filter(row=>row?.[0]!=='Sans'):null);
+ const roster=rarity===null||types===null||colors===null?statsCapsuleRoster(capsule):null;
+ const colorKeys=card=>JSON.stringify(cardColors(card).sort());
+ const historicalColors=roster?.every(({entry,current})=>Array.isArray(entry.colors)&&cardColors(entry).length===entry.colors.length&&colorKeys(entry)===colorKeys(current))
+  ?colorDistribution(roster.map(({entry})=>entry)).filter(([name])=>name!=='Sans').length:null;
+ return [tcg,sets,
+  rarity??statsHistoricalValue(roster,'rarity',card=>rarityKey(card.rarity),rows=>atlasRarityRows(rows).length),
+  types??statsHistoricalValue(roster,'type',card=>card.type,rows=>statFieldRows(rows,'type').length)??(statsVerifiedNovember(capsule)?13:null),
+  colors??historicalColors,languages];
+}
+
+function atlasSummaryMarkup(title,rows,values,baseline) {
+ let index=0;
+ const metric=label=>{
+  const i=index++;
+  const delta=Number.isFinite(baseline[i])?values[i]-baseline[i]:null;
+  return `<div class="atlas-metric">
+   <strong>${atlasCount(values[i])}</strong><span class="b33-stat-metric-label">${label}</span>
+   ${statsDeltaMarkup(delta)}
+  </div>`;
+ };
+ return `<section class="atlas-summary" aria-label="${title}" data-atlas-animate="summary">
+  ${rows.map((labels,i)=>`<div class="${i?'atlas-metric-row':'atlas-summary-main'}">${labels.map(metric).join('')}</div>`).join('')}
+ </section>`;
 }
 
 function atlasSummary(values) {
- const baseline=atlasBaseline();
- const metric=(label,index)=>`<div class="atlas-metric">
-  <strong>${atlasCount(values[index])}</strong><span class="b33-stat-metric-label">${label}</span>
-  ${statsDeltaMarkup(baseline[index]===null?null:values[index]-baseline[index])}
- </div>`;
- return `<section class="atlas-summary" aria-label="Bilan des Mondes Explorés" data-atlas-animate="summary">
-  <div class="atlas-summary-main">${metric('TCG',0)}</div>
-  <div class="atlas-metric-row">${metric('Sets',1)}${metric('Raretés',2)}${metric('Types',3)}</div>
-  <div class="atlas-metric-row">${metric('Couleurs',4)}${metric('Langues',5)}</div>
- </section>`;
+ return atlasSummaryMarkup('Bilan des Mondes Explorés',[['TCG'],['Sets','Raretés','Types'],['Couleurs','Langues']],values,atlasBaseline());
 }
 
 function atlasFold(id,title,label,body,preview='') {

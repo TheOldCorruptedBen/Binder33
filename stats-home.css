@@ -135,7 +135,7 @@
 .b33-stats-home .b33-sky-art path { fill: none; stroke: currentColor; stroke-width: .6; opacity: .45; }
 .b33-stats-home .b33-sky-art circle { fill: currentColor; }
 .b33-stats-home .b33-stats-doors { display: grid; gap: 8px; margin: 15px 0; }
-.b33-stats-home .b33-stats-door {
+:is(.b33-stats-home,.companions-route) .b33-stats-door {
  position: relative;
  isolation: isolate;
  display: flex;
@@ -152,10 +152,10 @@
  overflow: hidden;
  text-align: left;
 }
-.b33-stats-home .b33-stats-door:focus-visible { outline: 2px solid #ff8e95; outline-offset: 2px; }
-.b33-stats-home .b33-door-copy { display: grid; gap: 4px; flex: 1; min-width: 0; }
-.b33-stats-home .b33-door-copy strong { font-size: clamp(.88rem,3.8vw,1.02rem); line-height: 1.12; }
-.b33-stats-home .b33-door-preview {
+:is(.b33-stats-home,.companions-route) .b33-stats-door:focus-visible { outline: 2px solid #ff8e95; outline-offset: 2px; }
+:is(.b33-stats-home,.companions-route) .b33-door-copy { display: grid; gap: 4px; flex: 1; min-width: 0; }
+:is(.b33-stats-home,.companions-route) .b33-door-copy strong { font-size: clamp(.88rem,3.8vw,1.02rem); line-height: 1.12; }
+:is(.b33-stats-home,.companions-route) .b33-door-preview {
  display: flex;
  column-gap: .3em;
  row-gap: 2px;
@@ -164,8 +164,8 @@
  font-size: clamp(.7rem,2.9vw,.8rem);
  line-height: 1.2;
 }
-.b33-stats-home .b33-door-preview > span { white-space: nowrap; }
-.b33-stats-home .b33-door-preview > span + span::before { content: '·'; margin-right: .3em; opacity: .72; }
+:is(.b33-stats-home,.companions-route) .b33-door-preview > span { white-space: nowrap; }
+:is(.b33-stats-home,.companions-route) .b33-door-preview > span + span::before { content: '·'; margin-right: .3em; opacity: .72; }
 .b33-stats-home .b33-door-art {
  position: absolute;
  z-index: -1;
@@ -182,7 +182,7 @@
  pointer-events: none;
 }
 .b33-stats-home .b33-art-fill { fill: #d87c85; }
-.b33-stats-home .b33-door-chevron,
+:is(.b33-stats-home,.companions-route) .b33-door-chevron,
 .b33-stats-home .stats-section-fragment-hint svg {
  flex: none;
  width: 16px;
@@ -193,9 +193,9 @@
  stroke-linecap: round;
  stroke-linejoin: round;
 }
-.b33-stats-home .b33-door-chevron { color: #eb8991; }
+:is(.b33-stats-home,.companions-route) .b33-door-chevron { color: #eb8991; }
 .b33-stats-home .stats-section-fragment-hint { display: inline-flex; color: #67e9e9; flex: none; }
-.b33-stats-home .b33-stats-door-system {
+:is(.b33-stats-home,.companions-route) .b33-stats-door-system {
  border: 0;
  border-radius: 2px;
  color: #ddfbff;
@@ -204,7 +204,7 @@
   linear-gradient(#61dce019 1px,transparent 1px) 0 0 / 13px 13px,
   linear-gradient(115deg,#102b34,#091d25);
 }
-.b33-stats-home .b33-stats-door-system::after {
+:is(.b33-stats-home,.companions-route) .b33-stats-door-system::after {
  content: '';
  position: absolute;
  inset: 0;
@@ -220,11 +220,11 @@
   linear-gradient(#62d9df,#62d9df) right bottom/1px 11px;
  background-repeat: no-repeat;
 }
-.b33-stats-home .b33-stats-door-system .b33-door-art { stroke: #72e0e7; opacity: .3; }
-.b33-stats-home .b33-stats-door-system .b33-door-preview,
-.b33-stats-home .b33-stats-door-system .b33-door-chevron { color: #a4edf2; }
-.b33-stats-home .b33-stats-door-system:focus-visible { outline-color: #82eaf2; }
-.b33-stats-home .b33-stats-door-system code { display: block; flex: 0 0 100%; margin-top: 1px; color: #87ccda; font-size: .63rem; }
+:is(.b33-stats-home,.companions-route) .b33-stats-door-system .b33-door-art { stroke: #72e0e7; opacity: .3; }
+:is(.b33-stats-home,.companions-route) .b33-stats-door-system .b33-door-preview,
+:is(.b33-stats-home,.companions-route) .b33-stats-door-system .b33-door-chevron { color: #a4edf2; }
+:is(.b33-stats-home,.companions-route) .b33-stats-door-system:focus-visible { outline-color: #82eaf2; }
+:is(.b33-stats-home,.companions-route) .b33-stats-door-system code { display: block; flex: 0 0 100%; margin-top: 1px; color: #87ccda; font-size: .63rem; }
 .b33-stats-home .b33-door-in { animation: b33-door-entry 380ms ease-out var(--b33-door-delay,0ms) both; }
 .b33-stats-home .b33-door-in .b33-door-art { animation: b33-door-art-entry 460ms ease-out calc(var(--b33-door-delay,0ms) + 60ms) both; }
 @keyframes b33-door-entry { from { opacity: .35; transform: translateX(7px); } to { opacity: 1; transform: translateX(0); } }
