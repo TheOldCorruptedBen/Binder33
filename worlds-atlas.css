@@ -100,7 +100,7 @@
 :is(.worlds-atlas,.companions-route,.treasures-gallery) .atlas-podium-entry[data-place="2"] { grid-column: 1; --atlas-metal: #c1cbd9; --atlas-step: 63px; color: #dfebfb; }
 :is(.worlds-atlas,.companions-route,.treasures-gallery) .atlas-podium-entry[data-place="3"] { grid-column: 3; --atlas-metal: #cd8965; --atlas-step: 46px; color: #f4b996; }
 :is(.worlds-atlas,.companions-route,.treasures-gallery) .atlas-podium-entry strong { font-size: clamp(.72rem,3vw,.98rem); line-height: 1.14; overflow-wrap: anywhere; }
-:is(.worlds-atlas,.companions-route,.treasures-gallery) .atlas-podium-entry > small { font-size: .72rem; color: #e3c9cc; }
+.podium-atlas-card > small { font-size: .72rem; color: #e3c9cc; }
 :is(.worlds-atlas,.companions-route,.treasures-gallery) .atlas-podium-entry > svg { width: 26px; height: 26px; margin: 0 auto; color: var(--atlas-metal); filter: drop-shadow(0 0 7px #e8ad5675); }
 :is(.worlds-atlas,.companions-route,.treasures-gallery) .atlas-podium-step {
  display: block;

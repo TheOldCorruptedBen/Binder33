@@ -103,13 +103,11 @@
  stroke-linejoin: round;
  overflow: visible;
 }
-.treasures-gallery .treasure-art .nexus-icon { width: 58px; stroke: none; }
-.treasures-gallery .treasure-art .nexus-icon stop { animation: none; }
+.treasures-gallery .treasure-art .nexus-icon { width: min(100%,91px); height: 84px; max-height: 84px; margin: 0; stroke: none; }
 .treasures-gallery .treasure-glint { fill: currentColor; stroke: none; }
 .treasures-gallery .treasure-fine { opacity: .54; }
 .treasures-gallery .treasure-sublime .treasure-art { background: radial-gradient(ellipse,#efc5793d,transparent 69%); }
 .treasures-gallery .treasure-sublime { color: #f9d991; }
-.treasures-gallery .treasure-multiple { position: absolute; right: 0; bottom: 1px; border-radius: 10px; padding: 2px 6px; background: #422d20; font-size: .74rem; }
 .treasures-gallery .treasure-fan { transform: rotate(var(--angle)); transform-origin: 60px 75px; fill: #241a15; }
 .treasures-gallery .treasure-multiverse { color: #c4a0ce; }
 .treasures-gallery .treasure-vestige { color: #c39970; }
@@ -117,25 +115,22 @@
 .treasures-gallery .treasure-single .treasure-exhibit { margin: auto; }
 .treasures-gallery .treasure-single .vestige-lore { margin: 10px 2px 0; }
 .treasures-gallery .treasure-trio-row-sublime { background: radial-gradient(ellipse at left,#88623528,transparent 70%); }
-.treasures-gallery .treasure-trio-variants { width: 54px; vertical-align: middle; display: inline-flex; color: #efce90; position: relative; }
-.treasures-gallery .treasure-trio-variants svg { width: 100%; height: 34px; fill: none; stroke: currentColor; }
-.treasures-gallery .treasure-trio-variants small { position: absolute; right: 0; bottom: 0; }
+.treasures-gallery .treasure-trio-variants { display: inline-flex; align-items: center; justify-content: flex-end; gap: 2px; min-width: 67px; color: #efce90; }
+.treasures-gallery .treasure-trio-variants svg { width: 43px; height: 34px; fill: none; stroke: currentColor; stroke-width: 2; }
+.treasures-gallery .treasure-trio-variants small { color: inherit; font-variant-numeric: tabular-nums; }
 .treasures-gallery .atlas-enter .treasure-fan { animation: treasure-fan .68s ease-out both; }
 .treasures-gallery .atlas-enter .treasure-mirror-left { animation: treasure-mirror-left .62s ease-out both; }
 .treasures-gallery .atlas-enter .treasure-mirror-right { animation: treasure-mirror-right .62s ease-out both; }
 .treasures-gallery .atlas-enter .treasure-orbits { transform-origin: center; animation: treasure-orbit .9s ease-out both; }
-.treasures-gallery .atlas-enter .nexus-icon { animation: treasure-nexus .7s ease-out both; }
 .treasures-gallery .atlas-enter .treasure-ray { transform-origin: center; animation: treasure-ray .85s ease-out both; }
 .treasures-gallery .atlas-enter .treasure-sand { animation: treasure-sand .95s ease-in both; }
 @keyframes treasure-fan { from { transform: rotate(0deg); opacity: .48; } }
 @keyframes treasure-mirror-left { from { transform: translateX(-8px); opacity: .45; } }
 @keyframes treasure-mirror-right { from { transform: translateX(8px); opacity: .45; } }
 @keyframes treasure-orbit { from { transform: rotate(-35deg); opacity: .55; } }
-@keyframes treasure-nexus { from { transform: scale(1.16); opacity: .4; } }
 @keyframes treasure-ray { 0% { transform: scale(.83); opacity: .48; } 55% { opacity: 1; } }
 @keyframes treasure-sand { 0%,100% { opacity: 0; } 25%,75% { opacity: 1; } 100% { transform: translateY(11px); } }
 @keyframes treasure-diamond { 0%,100% { filter: drop-shadow(0 0 0 transparent); } 50% { filter: drop-shadow(0 0 9px #fbc86cb3); } }
 @media(prefers-reduced-motion:reduce) {
- .treasures-gallery .atlas-enter *,
- .treasures-gallery .treasure-art .nexus-icon stop { animation: none !important; }
+ .treasures-gallery .atlas-enter * { animation: none !important; }
 }

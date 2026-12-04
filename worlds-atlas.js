@@ -58,16 +58,10 @@ function atlasFold(id,title,label,body,preview='') {
  </details>`;
 }
 
-function atlasPodium(rows,display,rank,link=name=>`data-stat-key="tcg" data-stat-value="${esc(name)}"`) {
- return `<div class="atlas-podium" data-size="${Math.min(3,rows.length)}" data-atlas-animate="podium">${[1,0,2].map(i=>{
-  if(!rows[i])return '';
-  const [name,value]=rows[i];
-  return `<button type="button" class="atlas-podium-entry" data-place="${i+1}" ${link(name)}>
-   <span class="atlas-rank-sr">Rang ${rank(i)}</span>
-   ${i===0?statCrown:''}
-   <strong>${esc(name)}</strong><small>${display(value)}</small><span class="atlas-podium-step" aria-hidden="true"></span>
-  </button>`;
- }).join('')}</div>`;
+function atlasPodium(rows,display,link=name=>`data-stat-key="tcg" data-stat-value="${esc(name)}"`) {
+ return podiumMarkup(rows,row=>row[1],([name,value])=>`<button type="button" class="podium-atlas-card" ${link(name)}>
+  <strong>${esc(name)}</strong><small>${display(value)}</small>
+ </button>`);
 }
 
 function atlasChangeTcgMode(mode) {

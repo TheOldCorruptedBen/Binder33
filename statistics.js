@@ -71,15 +71,9 @@ function statSpectrum(rows, palette, filter=false, {bar=true}={}) {
 }
 
 const statCrown = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m3 7 4.5 4L12 4l4.5 7L21 7l-2 12H5zM6 16h12"/></svg>';
-function statPodium(id, rows, renderValue, {attributes=()=>'', extra=()=>''}={}) {
-  if(!rows.length) return '';
-  return `<div class="viz-podium" data-viz-animate="podium-${id}">${[1,0,2].map(i=>{
-    if(!rows[i]) return '';
-    const [name,value] = rows[i];
-    return `<div class="viz-podium-entry" data-place="${i+1}">${attributes(name)}
-      ${i===0?statCrown:''}<strong>${esc(name)}</strong><div class="viz-podium-value">${renderValue(value)}${extra(name)}</div>
-      <span class="viz-podium-step" aria-label="Rang ${i+1}">${i+1}</span></div>`;
-  }).join('')}</div>`;
+function statPodium(id,rows,renderValue){
+  return rows.length?podiumMarkup(rows,row=>row[1],([name,value])=>
+    `<strong>${esc(name)}</strong><div class="viz-podium-value">${renderValue(value)}</div>`,{legacyId:id}):'';
 }
 
 function statJewel(card) {
@@ -172,9 +166,11 @@ function capsuleReport(capsule, previous) {
     <summary>${title}</summary><div class="viz-report-content">${body}</div></details>`;
   const ranking = (id, rows, {display=n=>statCountFormat.format(n), ring=false, podium=false}={})=>{
     const ranked = statRankedRows(rows);
+    const ranks=podiumRanks(ranked,row=>row[1]);
+    const afterPodium=podium?ranks.filter(rank=>rank<=3).length:0;
     return `${ring?statRing(id,ranked,{total:capsule.cards}):''}${podium?statPodium(id,ranked,display):''}
       <div data-viz-animate="rank-${id}">${statRanking(ranked,([name,value],i)=>
-        stats220Row(name,display(value),i+1,{gauge:statGauge(value,ranked[0][1])}),5,podium?3:0)}</div>`;
+        stats220Row(name,display(value),podium?ranks[i]:i+1,{gauge:statGauge(value,ranked[0][1])}),Math.max(5,afterPodium),afterPodium)}</div>`;
   };
   const palette = capsule.colorPalette || defaultCardPalette;
   const hasUnknownShade = (colors || []).some(([name])=>name!=='Sans' && !Object.hasOwn(palette,name));

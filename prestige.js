@@ -6,7 +6,7 @@ const prestigeFallback = '2026-11';
 const prestigeRarities = Object.fromEntries([
   ['Base','B',1], ['Normal','N',1], ['Common','C',1], ['Uncommon','U',2],
   ['UnCommon','UC',2], ['Rare','R',3], ['Kibrille','KB',3], ['Pikachu Rare','PR',3],
-  ['Super','S',5], ['Super Rare','SR',5], ['Double Rare','RR',5],
+  ['Super','S',5], ['Super Rare','SR',5], ['Légende','SR',5], ['Double Rare','RR',5],
   ['Kagayaku','K',5], ['Rare ★','R★',5], ['Promo','P',5],
   ['Illustration Rare','IR',8], ['Rare Holo GX','GX',8], ['Gold Refractor','G',10]
 ].flatMap(([name, code, points]) => [[name, [points, code]], [code, [points, code]]]));
@@ -256,11 +256,12 @@ function prestigeNovember() {
 }
 
 let prestigeTcgMode = 'volume';
-const prestigePlace = (rows,i) => rows.findIndex(row=>row[1]===rows[i][1])+1;
 function prestigeTcgPanel() {
   const rows = prestigeTcgMode==='volume'
     ? tcgCounts(state.cards).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'fr'))
     : prestigeWorlds(state.cards,prestigeTcgMode);
+  const ranks=podiumRanks(rows,row=>row[1]);
+  const rest=rows.map((row,i)=>[row,ranks[i]]).filter(([,rank])=>rank>3);
   const tabs = [['volume','Volume'],['diversity','Diversité'],['prestige','Prestige']];
   const display = n => prestigeTcgMode==='prestige' ? prestigeMark(n) :
     n+' '+(prestigeTcgMode==='volume'?'carte':'rareté')+(n===1?'':'s');
@@ -268,9 +269,9 @@ function prestigeTcgPanel() {
   return `<section class="stat-panel atlas-section atlas-tcg"><h3>Classement des TCG</h3>
     <div class="ex-tabs prestige-tabs" role="group" aria-label="Classement des TCG">${tabs.map(([mode,label])=>
       `<button type="button" aria-pressed="${mode===prestigeTcgMode}" data-atlas-mode="${mode}" onclick="atlasChangeTcgMode('${mode}')">${label}</button>`).join('')}</div>
-    ${rows.length?atlasPodium(rows,display,prestigeTcgMode==='volume'?i=>i+1:i=>prestigePlace(rows,i)):statEmpty}
-    ${rows.length>3?statFold('tcg-rest','Autres TCG','',ring+`<div data-viz-animate="rank-tcg-${prestigeTcgMode}">${rows.slice(3).map(([name,value],i)=>
-      stats220Row(name,display(value),prestigeTcgMode==='volume'?i+4:prestigePlace(rows,i+3),
+    ${rows.length?atlasPodium(rows,display):statEmpty}
+    ${rest.length?statFold('tcg-rest','Autres TCG','',ring+`<div data-viz-animate="rank-tcg-${prestigeTcgMode}">${rest.map(([[name,value],rank])=>
+      stats220Row(name,display(value),rank,
         {filter:'tcg',value:name,gauge:statGauge(value,rows[0][1])})).join('')}</div>`):ring}</section>`;
 }
 function prestigeMonthlyJewel(month, dates=prestigeAcquisitionDates().dates) {

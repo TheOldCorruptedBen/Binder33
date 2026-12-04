@@ -107,7 +107,7 @@ function companionRouteList(people){
  return `${summary}
  ${thronePanel(x,contributorCounts(),people.find(p=>p.key===norm(x.leader)))}
  <section class="stat-panel atlas-section"><h3>Podium des Compagnons</h3><div class="route-switch" role="group" aria-label="Classement du podium">${[['gifts','Contributions'],['influence','Influence']].map(([mode,label])=>`<button type="button" data-route-mode="${mode}" aria-pressed="${companionMode===mode}">${label}</button>`).join('')}</div>
- ${rows.length?atlasPodium(rows,n=>byGifts?atlasPlural(n,'carte offerte','cartes offertes'):`<span class="route-score">${companionScore(n)} pts</span>`,i=>rows.findIndex(row=>row[1]===rows[i][1])+1,name=>`data-companion-open="${esc(norm(name))}"`):'<p class="route-muted">Aucun Compagnon dans ce classement.</p>'}</section>
+ ${rows.length?atlasPodium(rows,n=>byGifts?atlasPlural(n,'carte offerte','cartes offertes'):`<span class="route-score">${companionScore(n)} pts</span>`,name=>`data-companion-open="${esc(norm(name))}"`):'<p class="route-muted">Aucun Compagnon dans ce classement.</p>'}</section>
  <section class="stat-panel atlas-section"><h3>Registre des Compagnons</h3>${people.length?`<ol class="route-list">${people.map((p,i)=>{
  if(!i||p.score!==people[i-1].score)position=i+1;
  return `<li><button type="button" class="route-row" data-companion-open="${esc(p.key)}"><span class="route-rank">${position}</span><span class="route-row-name"><strong>${esc(p.name)}</strong>${companionTitleMarkup(p)}${companionRoleCounts(p)}</span><strong class="route-score" aria-label="${companionScore(p.score)} points d’Influence">${companionScore(p.score)}</strong>${companionArrow}</button></li>`;

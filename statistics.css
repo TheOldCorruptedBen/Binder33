@@ -216,3 +216,35 @@ html.viz-report-open,html.viz-report-open body,html.viz-report-open main {
 .stats-section-link.b33-knowledge { color: var(--sys-cyan); }
 .stats-section-link .stats-section-fragment-hint { display: inline-flex; color: #48d8d0; flex: none; }
 .stats-section-link .stats-section-fragment-hint svg { width: 17px; height: 17px; stroke: currentColor; }
+
+.podium-carousel { min-width: 0; }
+.podium-viewport { display: grid; overflow: hidden; touch-action: pan-y pinch-zoom; }
+.podium-viewport > .podium-slide { grid-area: 1 / 1; }
+.podium-slide { min-width: 0; }
+.podium-slide[aria-hidden="true"] { visibility: hidden; pointer-events: none; }
+.podium-slide > strong { display: block; font-size: .9rem; }
+.podium-atlas-card {
+ display: grid;
+ justify-items: center;
+ width: 100%;
+ gap: 4px;
+ color: inherit;
+ background: transparent;
+ border: 0;
+ padding: 0;
+ overflow-wrap: anywhere;
+}
+.podium-navigation { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); align-items: center; gap: 2px; margin: 3px auto 0; }
+.podium-navigation button {
+ display: grid;
+ place-items: center;
+ min-height: 28px;
+ padding: 0;
+ color: inherit;
+ background: #ffffff0b;
+ border: 1px solid #ffffff20;
+ border-radius: 5px;
+ line-height: 1;
+}
+.podium-counter { color: inherit; font-size: .65rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.podium-viewport .podium-slide button:focus-visible { outline-offset: -2px; }
