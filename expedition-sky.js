@@ -7,18 +7,46 @@ function resetSkyVisit() {
 
 function constellationLayout(cards) {
  const rows=tcgCounts(cards).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'fr'));
- const columns=Math.max(4,Math.ceil(Math.sqrt(rows.length)));
- const lines=Math.max(5,Math.ceil(rows.length/columns));
- const w=columns*80,h=lines*88,max=rows[0]?.[1]||1;
- const cells=Array.from({length:columns*lines},(_,i)=>i);
- const stars=rows.map(([name,n],i)=>{
-  const random=i+Math.floor(Math.random()*(cells.length-i));
-  [cells[i],cells[random]]=[cells[random],cells[i]];
-  const cell=cells[i];
-  return {name,n,r:7+15*Math.sqrt(n/max),
-   x:(cell%columns+.5)*80+(Math.random()-.5)*18,
-   y:(Math.floor(cell/columns)+.5)*88+(Math.random()-.5)*24};
- });
+ const span=Math.sqrt(rows.length);
+ const edge=44;
+ let w=Math.max(320,Math.ceil(span*82)),h=Math.max(440,Math.ceil(span*92));
+ const max=rows[0]?.[1]||1;
+ const clouds=Array.from({length:3},()=>({
+  x:w*(.18+Math.random()*.64),y:h*(.18+Math.random()*.64),
+  width:w*(.08+Math.random()*.13),height:h*(.08+Math.random()*.13)
+ }));
+ const stars=[];
+ for(const [name,n] of rows){
+  const r=7+15*Math.sqrt(n/max);
+  const reach=Math.max(22,r+7);
+  let position=null;
+  for(let attempt=0;attempt<120;attempt++){
+   const x=edge+Math.random()*(w-2*edge);
+   const y=edge+Math.random()*(h-2*edge);
+   const density=Math.max(...clouds.map(cloud=>Math.exp(-(
+    ((x-cloud.x)/cloud.width)**2+((y-cloud.y)/cloud.height)**2
+   )/2)));
+   if(attempt<90&&Math.random()>.34+.66*density)continue;
+   if(stars.every(star=>{
+    const distance=reach+Math.max(22,star.r+7)+4;
+    return (x-star.x)**2+(y-star.y)**2>=distance**2;
+   })){
+    position={x,y};
+    break;
+   }
+  }
+  // Extend the virtual sky if a crowded draw cannot place another star safely.
+  if(!position){
+   if(w/h<=82/92){
+    position={x:w+28,y:edge+Math.random()*(h-2*edge)};
+    w=position.x+edge;
+   }else{
+    position={x:edge+Math.random()*(w-2*edge),y:h+28};
+    h=position.y+edge;
+   }
+  }
+  stars.push({name,n,r,...position});
+ }
  return {w,h,stars};
 }
 
