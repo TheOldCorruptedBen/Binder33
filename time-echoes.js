@@ -90,7 +90,7 @@ function echoGuardCard(card,positions){
 }
 
 function echoGuard(row,recent,positions){
- const cards=echoGuardCards(row,recent),name=recent?'L’Avant-garde':'L’Ancêtre';
+ const cards=echoGuardCards(row,recent),name=recent?'La Relève':'L’Origine';
  const slide=card=>echoGuardCard(card,positions);
  const slides=cards.length>1?`<div class="podium-carousel" data-podium-carousel data-index="0" role="group" aria-label="${name} · ${statCardCount(cards.length)}">
   <div class="podium-viewport">${cards.map((card,i)=>`<div class="podium-slide" aria-hidden="${i!==0}" ${i?'inert':''}>${slide(card)}</div>`).join('')}</div>
