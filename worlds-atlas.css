@@ -96,9 +96,9 @@
  background: transparent;
  padding: 0;
 }
-.worlds-atlas .atlas-podium-entry[data-place="1"] { grid-column: 2; --atlas-metal: #dfb55f; --atlas-step: 76px; }
-.worlds-atlas .atlas-podium-entry[data-place="2"] { grid-column: 1; --atlas-metal: #c1cbd9; --atlas-step: 55px; color: #dfebfb; }
-.worlds-atlas .atlas-podium-entry[data-place="3"] { grid-column: 3; --atlas-metal: #cd8965; --atlas-step: 39px; color: #f4b996; }
+.worlds-atlas .atlas-podium-entry[data-place="1"] { grid-column: 2; --atlas-metal: #dfb55f; --atlas-step: 86px; }
+.worlds-atlas .atlas-podium-entry[data-place="2"] { grid-column: 1; --atlas-metal: #c1cbd9; --atlas-step: 63px; color: #dfebfb; }
+.worlds-atlas .atlas-podium-entry[data-place="3"] { grid-column: 3; --atlas-metal: #cd8965; --atlas-step: 46px; color: #f4b996; }
 .worlds-atlas .atlas-podium-entry strong { font-size: clamp(.72rem,3vw,.98rem); line-height: 1.14; overflow-wrap: anywhere; }
 .worlds-atlas .atlas-podium-entry > small { font-size: .72rem; color: #e3c9cc; }
 .worlds-atlas .atlas-podium-entry > svg { width: 26px; height: 26px; margin: 0 auto; color: var(--atlas-metal); filter: drop-shadow(0 0 7px #e8ad5675); }
@@ -237,13 +237,16 @@
  gap: 5px;
  text-align: center;
 }
-.worlds-atlas .atlas-miniature > span {
+.worlds-atlas .atlas-miniature-card {
  position: relative;
  display: grid;
  place-items: center;
  overflow: hidden;
  width: min(100%,51px);
  aspect-ratio: 36/45;
+ border: 0;
+ padding: 0;
+ cursor: pointer;
  border-radius: 5px;
  background: linear-gradient(150deg,#292029,#181416);
  color: var(--atlas-finish);
@@ -251,9 +254,9 @@
 .worlds-atlas .atlas-miniature svg { display: block; width: 100%; height: auto; fill: none; stroke: currentColor; stroke-width: 1.05; }
 .worlds-atlas .atlas-miniature small { font-size: .74rem; line-height: 1.12; color: var(--atlas-soft); overflow-wrap: anywhere; }
 .worlds-atlas .atlas-miniature strong { font-size: .96rem; font-variant-numeric: tabular-nums; line-height: 1; }
-.worlds-atlas .atlas-miniature[data-finish="matte"] > span { background: #281f22; }
-.worlds-atlas .atlas-miniature[data-finish="special"] > span { background: repeating-linear-gradient(45deg,#251820 0 3px,#34232d 3px 4px); }
-.worlds-atlas .atlas-miniature:is([data-finish="shine"],[data-finish="holo"]) > span::after {
+.worlds-atlas .atlas-miniature[data-finish="matte"] > .atlas-miniature-card { background: #281f22; }
+.worlds-atlas .atlas-miniature[data-finish="special"] > .atlas-miniature-card { background: repeating-linear-gradient(45deg,#251820 0 3px,#34232d 3px 4px); }
+.worlds-atlas .atlas-miniature:is([data-finish="shine"],[data-finish="holo"]) > .atlas-miniature-card::after {
  content: '';
  position: absolute;
  inset: 3px;
@@ -262,11 +265,11 @@
  opacity: 0;
  pointer-events: none;
 }
-.worlds-atlas .atlas-miniature[data-finish="holo"] > span::after {
+.worlds-atlas .atlas-miniature[data-finish="holo"] > .atlas-miniature-card::after {
  background: linear-gradient(123deg,transparent 18%,#52d3ff65 34%,#b07bff86 43%,#ffd48665 51%,transparent 68%);
 }
-.worlds-atlas .atlas-miniature.atlas-visible > span::after { animation: atlas-shimmer 6s ease-in-out infinite; }
-.worlds-atlas .atlas-miniature:nth-child(even) > span::after { animation-delay: 1.4s; }
+.worlds-atlas .atlas-miniature.atlas-visible > .atlas-miniature-card::after { animation: atlas-shimmer 6s ease-in-out infinite; }
+.worlds-atlas .atlas-miniature:nth-child(even) > .atlas-miniature-card::after { animation-delay: 1.4s; }
 
 .worlds-atlas .atlas-color-band-preview { flex: 0 0 100%; padding-top: 5px; }
 .worlds-atlas .atlas-color-band {
@@ -309,8 +312,8 @@
  64% { opacity: .85; }
  79%,90% { opacity: 0; transform: translateX(75%); }
 }
-.finish-shine-paused .worlds-atlas .atlas-miniature > span::after { animation-play-state: paused; }
+.finish-shine-paused .worlds-atlas .atlas-miniature > .atlas-miniature-card::after { animation-play-state: paused; }
 @media(prefers-reduced-motion:reduce) {
  .worlds-atlas .atlas-enter *,
- .worlds-atlas .atlas-miniature > span::after { animation: none !important; }
+ .worlds-atlas .atlas-miniature > .atlas-miniature-card::after { animation: none !important; }
 }

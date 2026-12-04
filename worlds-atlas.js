@@ -106,9 +106,11 @@ function atlasTierCards(count) {
  const compact=count>5,visible=compact?3:count;
  const cards=Array.from({length:visible},(_,i)=>{
   const offset=i-(visible-1)/2;
-  return `<rect x="${10+offset*2.7}" y="4" width="12" height="20" rx="1.8" transform="rotate(${offset*10} 16 24)"/>`;
+  return `<g transform="rotate(${offset*10} 16 24) translate(${offset*2.7} 0)">
+   <rect x="10" y="4" width="12" height="20" rx="1.8"/>${i===visible-1?'<path d="m13 14 3-3 3 3-3 3z"/>':''}
+  </g>`;
  }).join('');
- return `<span class="atlas-tier-icon" aria-hidden="true"><svg viewBox="0 0 32 30">${cards}<path d="m13 14 3-3 3 3-3 3z"/></svg>${compact?`<small>×${atlasCount(count)}</small>`:''}</span>`;
+ return `<span class="atlas-tier-icon" aria-hidden="true"><svg viewBox="0 0 32 30">${cards}</svg>${compact?`<small>×${atlasCount(count)}</small>`:''}</span>`;
 }
 
 function atlasSets(cards,rows) {
@@ -155,7 +157,7 @@ function atlasRarities(cards,rows) {
  const families=rarityFamilies();
  const colors=rows.map((_,i)=>`hsl(${(i*137.508+355)%360} 62% 65%)`);
  const ring=statRing('atlas-rarity',rows.map(([key,n])=>[rarityLabel(key),n]),{
-  total:cards.length,colors,limit:Infinity,center:atlasRingCenter(rows.length,rows.length===1?'catégorie':'catégories')
+  total:cards.length,colors,limit:Infinity,center:atlasRingCenter(rows.length,'Raretés')
  });
  const ranking=rows.map(([key,n],i)=>{
   const family=families.find(f=>f.id===key),label=rarityLabel(key);
@@ -190,7 +192,7 @@ function atlasTypes(cards,rows) {
   <small>${shown===1?'Type représenté':rows.length>=4?'Les 4 types les plus représentés':`Les ${shown} types représentés`}</small>
   <div class="atlas-miniatures">${rows.slice(0,shown).map(([type,n])=>
   `<div class="atlas-miniature" data-finish="${atlasFinish(type)}" style="--atlas-finish:${finishColor(type)}">
-   <span aria-hidden="true"><svg viewBox="0 0 36 45"><rect x="3" y="3" width="30" height="39" rx="4"/><path d="m18 10 8 8-8 9-8-9zM10 33h16m-11 4h6"/></svg></span>
+   <button type="button" class="atlas-miniature-card" aria-label="Faire pivoter la carte ${esc(type)}"><svg viewBox="0 0 36 45" aria-hidden="true"><rect x="3" y="3" width="30" height="39" rx="4"/><path d="m18 10 8 8-8 9-8-9zM10 33h16m-11 4h6"/></svg></button>
    <small>${esc(type)}</small><strong aria-label="${atlasPlural(n,'carte')}">${atlasCount(n)}</strong>
   </div>`).join('')}</div>
  </div>`:'';
@@ -214,7 +216,7 @@ function atlasColors(rows) {
    `<i style="--atlas-share:${n/total};--atlas-color:${palette[name]||'#85818a'}" title="${esc(name+' · '+statPercent(n/total))}" aria-hidden="true"></i>`
   ).join('')}</div>
  </div>`:'';
- return atlasFold('colors','Spectre chromatique',atlasPlural(colored.length,'couleur représentée','couleurs représentées'),statSpectrum(rows,palette,true),preview);
+ return atlasFold('colors','Spectre chromatique',atlasPlural(colored.length,'couleur représentée','couleurs représentées'),statSpectrum(rows,palette,true,{bar:false}),preview);
 }
 
 const atlasLanguageNames=new Intl.DisplayNames('fr',{type:'language',fallback:'none'});
@@ -238,7 +240,7 @@ function atlasLanguages(cards,rows) {
  }).join('');
  const missing=cards.length-known;
  return `<section class="stat-panel atlas-section atlas-languages" data-atlas-animate="languages">
-  <h3>Langues <small>${atlasCount(rows.length)}</small></h3>
+  <h3>Langues</h3>
   ${ranking?`<div class="atlas-histogram-columns" role="group" aria-label="Histogramme des langues">${ranking}</div>`:statEmpty}
   ${missing?`<p class="atlas-missing">${atlasPlural(missing,'carte sans langue renseignée','cartes sans langue renseignée')} · ${atlasPercent(missing/cards.length)}</p>`:''}
  </section>`;
@@ -254,6 +256,19 @@ function worldsAtlas() {
 }
 
 function bindWorldsAtlas(atlas) {
+ for(const card of atlas.querySelectorAll('.atlas-miniature-card')){
+  let spin;
+  card.onclick=event=>{
+   event.preventDefault();
+   event.stopPropagation();
+   if(matchMedia('(prefers-reduced-motion: reduce)').matches||!card.animate)return;
+   spin?.cancel();
+   spin=card.animate([
+    {transform:'perspective(240px) rotateY(0deg)'},
+    {transform:'perspective(240px) rotateY(360deg)'}
+   ],{duration:540,easing:'ease-in-out'});
+  };
+ }
  const search=atlas.querySelector('#atlas-set-search');
  if(!search)return;
  const tiers=[...atlas.querySelectorAll('[data-atlas-tier]')];
