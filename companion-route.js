@@ -149,10 +149,10 @@ function companionFormula(person){
  <p>Chaque axe du radar utilise la même échelle, points ÷ (points + 15). Quinze points atteignent la moitié de l’axe. Les dates ou premières découvertes incertaines restent sans attribution.</p>
  </details>`;
 }
-function companionJewel(card){
+function companionJewel(card,title='Le Joyau du Compagnon',cardAttribute='data-route-jewel'){
  if(!card)return '';
  const descriptors=[card.tcg,card.set&&setDisplay(card.tcg,card.set),card.ref,card.rarity&&rarityFull(card.rarity),card.type,card.lang].filter(Boolean);
- return `<section class="stat-panel atlas-section"><h3>Le Joyau du Compagnon</h3><button type="button" class="route-jewel" data-route-jewel="${esc(String(card.id))}">
+ return `<section class="stat-panel atlas-section"><h3>${title}</h3><button type="button" class="route-jewel" ${cardAttribute}="${esc(String(card.id))}">
  <strong>${esc(card.name)}${card.cardDetail?' ['+esc(card.cardDetail)+']':''}</strong>
  <span>${descriptors.map(esc).join(' · ')}</span>${card.firstEdition===true?'<span>Première édition</span>':''}
  <span class="route-jewel-score">${prestigeMark(prestigeValue(card))}</span>${companionArrow}</button></section>`;

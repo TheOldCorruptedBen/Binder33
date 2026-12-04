@@ -68,7 +68,7 @@
 .companions-route details[data-stat-fold] > summary { padding: 10px 0; cursor: pointer; }
 .companions-route details[data-stat-fold] .route-facts > div { display: block; }
 .companions-route details[data-stat-fold] .route-facts dd { text-align: left; }
-.companions-route .route-jewel {
+:is(.companions-route,.artisans-worlds) .route-jewel {
  position: relative;
  display: grid;
  gap: 6px;
@@ -80,10 +80,10 @@
  background: linear-gradient(160deg,#392c1b,#211914);
  color: #f0d7a4;
 }
-.companions-route .route-jewel > strong { font-size: 1.13rem; }
-.companions-route .route-jewel > span:not(.route-chevron) { overflow-wrap: anywhere; }
-.companions-route .route-jewel-score .prestige-mark { font-size: 1.7rem; }
-.companions-route .route-jewel .route-chevron { position: absolute; right: 12px; top: 43%; color: #efd797; }
+:is(.companions-route,.artisans-worlds) .route-jewel > strong { font-size: 1.13rem; }
+:is(.companions-route,.artisans-worlds) .route-jewel > span:not(.route-chevron) { overflow-wrap: anywhere; }
+:is(.companions-route,.artisans-worlds) .route-jewel-score .prestige-mark { font-size: 1.7rem; }
+:is(.companions-route,.artisans-worlds) .route-jewel .route-chevron { position: absolute; right: 12px; top: 43%; color: #efd797; }
 .companions-route .companion-feat strong { color: #e7b65a; }
 .companions-route .route-note { white-space: pre-wrap; }
 .companions-route .route-title-history li { display: grid; gap: 3px; padding: 8px 0; }
