@@ -32,14 +32,14 @@ function atlasBaseline() {
   colors??historicalColors,languages];
 }
 
-function atlasSummaryMarkup(title,rows,values,baseline) {
+function atlasSummaryMarkup(title,rows,values,baseline,{value=atlasCount,change,unit}={}) {
  let index=0;
  const metric=label=>{
   const i=index++;
-  const delta=Number.isFinite(baseline[i])?values[i]-baseline[i]:null;
+  const delta=change?change(values[i],i):Number.isFinite(baseline[i])?values[i]-baseline[i]:null;
   return `<div class="atlas-metric">
-   <strong>${atlasCount(values[i])}</strong><span class="b33-stat-metric-label">${label}</span>
-   ${statsDeltaMarkup(delta)}
+   <strong>${value(values[i],i)}</strong><span class="b33-stat-metric-label">${label}</span>
+   ${statsDeltaMarkup(delta,unit?amount=>unit(amount,i):undefined)}
   </div>`;
  };
  return `<section class="atlas-summary" aria-label="${title}" data-atlas-animate="summary">

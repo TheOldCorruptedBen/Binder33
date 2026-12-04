@@ -140,13 +140,13 @@ function statsPrestigeDeltas(snapshot) {
  return [statsPrestigeDelta(snapshot.total,previous.total),statsPrestigeDelta(snapshot.average,average)];
 }
 
-function statsDeltaMarkup(delta) {
+function statsDeltaMarkup(delta,format=value=>value.toLocaleString('fr-FR',{maximumFractionDigits:2})) {
  if(!Number.isFinite(delta)||delta===0){
   const label=delta===0?'Aucune évolution mensuelle':'Comparaison mensuelle non établie';
   return `<small class="b33-month-change" aria-label="${label}">–</small>`;
  }
  const rising=delta>0;
- const value=(rising?'+':'−')+Math.abs(delta).toLocaleString('fr-FR',{maximumFractionDigits:2});
+ const value=(rising?'+':'−')+format(Math.abs(delta));
  return `<small class="b33-month-change ${rising?'b33-month-up':'b33-month-down'}" aria-label="Évolution mensuelle de ${value}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="${rising?'M3 13 13 3M7 3h6v6':'M3 3l10 10M7 13h6V7'}"/></svg>${value}</small>`;
 }
 

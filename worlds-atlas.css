@@ -1,12 +1,12 @@
-:is(.worlds-atlas,.companions-route,.treasures-gallery,.artisans-worlds) {
+:is(.worlds-atlas,.companions-route,.treasures-gallery,.artisans-worlds,.time-echoes) {
  --atlas-line: #593338;
  --atlas-red: #ff6a73;
  --atlas-soft: #d3b8ba;
  --atlas-accent: #d43b48;
  color: #f7edef;
 }
-:is(.worlds-atlas,.companions-route,.treasures-gallery,.artisans-worlds) .stat-chapter { margin-bottom: 12px; }
-:is(.worlds-atlas,.companions-route,.treasures-gallery,.artisans-worlds) .atlas-summary {
+:is(.worlds-atlas,.companions-route,.treasures-gallery,.artisans-worlds,.time-echoes) .stat-chapter { margin-bottom: 12px; }
+:is(.worlds-atlas,.companions-route,.treasures-gallery,.artisans-worlds,.time-echoes) .atlas-summary {
  text-align: center;
  margin: 20px 0 23px;
  padding: 18px 0 19px;
@@ -14,31 +14,31 @@
  border-bottom: 1px solid var(--atlas-line);
  background: radial-gradient(ellipse at 50% 4%,#56202855,transparent 64%);
 }
-:is(.worlds-atlas,.companions-route,.treasures-gallery,.artisans-worlds) .atlas-metric {
+:is(.worlds-atlas,.companions-route,.treasures-gallery,.artisans-worlds,.time-echoes) .atlas-metric {
  flex: 0 1 32%;
  min-width: 0;
  display: grid;
  justify-items: center;
  gap: 2px;
 }
-:is(.worlds-atlas,.companions-route,.treasures-gallery,.artisans-worlds) .atlas-metric strong {
+:is(.worlds-atlas,.companions-route,.treasures-gallery,.artisans-worlds,.time-echoes) .atlas-metric strong {
  color: #faeff0;
  font-size: clamp(1.35rem,6.6vw,1.9rem);
  font-variant-numeric: tabular-nums;
  line-height: 1;
 }
-:is(.worlds-atlas,.companions-route,.treasures-gallery,.artisans-worlds) .atlas-summary-main strong {
+:is(.worlds-atlas,.companions-route,.treasures-gallery,.artisans-worlds,.time-echoes) .atlas-summary-main strong {
  color: var(--atlas-red);
  font-size: clamp(3.2rem,13vw,4.6rem);
  letter-spacing: -.065em;
 }
-:is(.worlds-atlas,.companions-route,.treasures-gallery,.artisans-worlds) .atlas-metric > span { color: var(--atlas-soft); }
-:is(.worlds-atlas,.companions-route,.treasures-gallery,.artisans-worlds) .atlas-metric-row { display: flex; justify-content: center; gap: 3px; margin-top: 15px; }
-:is(.worlds-atlas,.companions-route,.treasures-gallery,.artisans-worlds) .b33-month-change { display: flex; align-items: center; gap: 3px; min-height: 16px; font-size: .72rem; color: #b6a4a8; }
-:is(.worlds-atlas,.companions-route,.treasures-gallery,.artisans-worlds) .b33-month-up { color: #74dd94; }
-:is(.worlds-atlas,.companions-route,.treasures-gallery,.artisans-worlds) .b33-month-down { color: #ff8187; }
-:is(.worlds-atlas,.companions-route,.treasures-gallery,.artisans-worlds) .b33-month-change svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-:is(.worlds-atlas,.companions-route,.treasures-gallery,.artisans-worlds) .atlas-section {
+:is(.worlds-atlas,.companions-route,.treasures-gallery,.artisans-worlds,.time-echoes) .atlas-metric > span { color: var(--atlas-soft); }
+:is(.worlds-atlas,.companions-route,.treasures-gallery,.artisans-worlds,.time-echoes) .atlas-metric-row { display: flex; justify-content: center; gap: 3px; margin-top: 15px; }
+:is(.worlds-atlas,.companions-route,.treasures-gallery,.artisans-worlds,.time-echoes) .b33-month-change { display: flex; align-items: center; gap: 3px; min-height: 16px; font-size: .72rem; color: #b6a4a8; }
+:is(.worlds-atlas,.companions-route,.treasures-gallery,.artisans-worlds,.time-echoes) .b33-month-up { color: #74dd94; }
+:is(.worlds-atlas,.companions-route,.treasures-gallery,.artisans-worlds,.time-echoes) .b33-month-down { color: #ff8187; }
+:is(.worlds-atlas,.companions-route,.treasures-gallery,.artisans-worlds,.time-echoes) .b33-month-change svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+:is(.worlds-atlas,.companions-route,.treasures-gallery,.artisans-worlds,.time-echoes) .atlas-section {
  margin: 0 0 18px;
  padding: 15px 0 0;
  background: transparent;
@@ -46,9 +46,9 @@
  border-top: 1px solid var(--atlas-line);
  border-radius: 0;
 }
-:is(.worlds-atlas,.companions-route,.treasures-gallery,.artisans-worlds) .atlas-section h3 { margin: 0 0 12px; font-size: 1.08rem; }
-:is(.worlds-atlas,.companions-route,.treasures-gallery,.artisans-worlds) .atlas-section h3 small { font-size: .78rem; color: var(--atlas-soft); }
-:is(.worlds-atlas,.companions-route,.treasures-gallery,.artisans-worlds) .atlas-section h4 { padding: 0; margin: 0 0 8px; font-size: .88rem; }
+:is(.worlds-atlas,.companions-route,.treasures-gallery,.artisans-worlds,.time-echoes) .atlas-section h3 { margin: 0 0 12px; font-size: 1.08rem; }
+:is(.worlds-atlas,.companions-route,.treasures-gallery,.artisans-worlds,.time-echoes) .atlas-section h3 small { font-size: .78rem; color: var(--atlas-soft); }
+:is(.worlds-atlas,.companions-route,.treasures-gallery,.artisans-worlds,.time-echoes) .atlas-section h4 { padding: 0; margin: 0 0 8px; font-size: .88rem; }
 :is(.worlds-atlas,.treasures-gallery) :is(.atlas-fold,.atlas-set-tier) > summary {
  position: relative;
  display: flex;
@@ -73,7 +73,7 @@
 }
 :is(.worlds-atlas,.treasures-gallery) details[open] > summary > .atlas-chevron { transform: rotate(225deg); margin-top: 5px; }
 :is(.worlds-atlas,.treasures-gallery) .atlas-fold-content { padding-top: 12px; }
-:is(.worlds-atlas,.companions-route,.treasures-gallery,.artisans-worlds) :is(button,input,summary,[tabindex]):focus-visible { outline: 2px solid #ff8390; outline-offset: 3px; }
+:is(.worlds-atlas,.companions-route,.treasures-gallery,.artisans-worlds,.time-echoes) :is(button,input,summary,[tabindex]):focus-visible { outline: 2px solid #ff8390; outline-offset: 3px; }
 :is(.worlds-atlas,.companions-route,.treasures-gallery,.artisans-worlds) .atlas-rank-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 :is(.worlds-atlas,.companions-route,.treasures-gallery,.artisans-worlds) .atlas-podium {
@@ -295,7 +295,7 @@
 .worlds-atlas .atlas-language small { font-variant-numeric: tabular-nums; }
 .worlds-atlas .atlas-missing { color: var(--atlas-soft); font-size: .75rem; margin: 7px 0; }
 
-:is(.worlds-atlas,.companions-route,.treasures-gallery,.artisans-worlds) .atlas-enter .atlas-metric { animation: atlas-appear .4s ease-out both; }
+:is(.worlds-atlas,.companions-route,.treasures-gallery,.artisans-worlds,.time-echoes) .atlas-enter .atlas-metric { animation: atlas-appear .4s ease-out both; }
 .worlds-atlas .atlas-enter .atlas-color-band { animation: atlas-fill .55s ease-out both; }
 :is(.worlds-atlas,.companions-route,.treasures-gallery,.artisans-worlds) .atlas-enter .atlas-podium-step { animation: atlas-rise .55s cubic-bezier(.15,.7,.25,1) both; }
 :is(.worlds-atlas,.companions-route,.treasures-gallery,.artisans-worlds) .atlas-enter .atlas-podium-entry[data-place="1"] .atlas-podium-step { animation-delay: .12s; }
