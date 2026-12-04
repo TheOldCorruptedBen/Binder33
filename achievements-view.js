@@ -92,10 +92,15 @@ function achievementJournalIndex() {
   return dates;
 }
 
+function journalAchievementMatch(entry) {
+  if(entry.achievementId)return achievements.find(a=>a.id===entry.achievementId);
+  const name=Object.hasOwn(oldAchievementNames,entry.name)?oldAchievementNames[entry.name]:entry.name;
+  const matches=achievements.filter(a=>a.name===name);
+  return matches.length===1?matches[0]:null;
+}
+
 function achievementJournalMedal(entry) {
-  const a = entry.achievementId ? achievements.find(a => a.id === entry.achievementId)
-    : achievements.filter(a => a.name === (Object.hasOwn(oldAchievementNames, entry.name) ? oldAchievementNames[entry.name] : entry.name));
-  const match = Array.isArray(a) ? (a.length === 1 ? a[0] : null) : a;
+  const match=journalAchievementMatch(entry);
   const available = match && state.achievements.includes(match.id);
   return achievementMedal(available ? match : { t: Number.isInteger(entry.t) && achievementFrame[entry.t] ? entry.t : 0 }, {
     masked: Boolean(entry.secret || match?.secret) && !available,

@@ -1,0 +1,433 @@
+.journal-view .jc-chronicles {
+ --jc-gold: #dcba83;
+ --jc-ink: #271619;
+ --jc-line: #8d5f466e;
+ display: grid;
+ gap: 12px;
+}
+
+.journal-view .jc-chronicles .journal-page-header { margin: 0; }
+
+.journal-view .jc-hero {
+ position: relative;
+ isolation: isolate;
+ padding: 6px 12px 15px;
+ border: 1px solid var(--jc-line);
+ border-radius: 6px;
+ color: var(--journal-text);
+ background: radial-gradient(ellipse at 50% 18%, #65312e 0, transparent 72%),
+  repeating-linear-gradient(102deg, transparent 0 4px, #dba36a10 4px 5px), var(--jc-ink);
+ text-align: center;
+}
+
+.journal-view .jc-hero::before,
+.journal-view .jc-hero::after {
+ position: absolute;
+ inset: 5px;
+ z-index: -1;
+ border: 1px solid #d5aa732b;
+ border-radius: 3px;
+ content: '';
+ pointer-events: none;
+}
+
+.journal-view .jc-hero::after {
+ inset: 9px;
+ border: 0;
+ background: linear-gradient(90deg, currentColor 15%, transparent 15% 85%, currentColor 85%) top / 100% 1px,
+  linear-gradient(90deg, currentColor 15%, transparent 15% 85%, currentColor 85%) bottom / 100% 1px;
+ background-repeat: no-repeat;
+ color: var(--jc-gold);
+ opacity: .46;
+}
+
+.journal-view .jc-hero .jc-engraving {
+ display: block;
+ width: clamp(88px, 30vw, 130px);
+ margin: 0 auto 1px;
+ color: var(--jc-gold);
+}
+
+.journal-view .jc-fill {
+ fill: currentColor;
+ opacity: .10;
+}
+
+.journal-view .jc-hero h2 {
+ margin: 0;
+ font: 600 clamp(1.6rem, 6vw, 2.35rem)/1.08 var(--journal-serif);
+}
+
+.journal-view .jc-hero p {
+ margin: 6px 0 0;
+ color: var(--journal-muted);
+ font: italic 1rem/1.35 var(--journal-serif);
+}
+
+.journal-view .jc-lost {
+ --jc-gold: #cfa989;
+ --jc-ink: #231b18;
+ --jc-line: #8d684e80;
+}
+
+.journal-view .jc-lost .jc-hero {
+ background: radial-gradient(ellipse at 54% 20%, #5c4030, transparent 70%),
+  repeating-linear-gradient(121deg, transparent 0 4px, #c28a5915 4px 5px), var(--jc-ink);
+}
+
+.journal-view .jc-lost .jc-hero::before { border-style: dashed solid; }
+.journal-view .jc-lost .jc-hero::after { opacity: .24; }
+
+.journal-view .jc-period {
+ display: grid;
+ grid-template-columns: 44px minmax(0, 1fr) 44px;
+ align-items: center;
+ gap: 8px;
+ margin: 0;
+ padding: 6px;
+ border: 1px solid var(--jc-line);
+ border-radius: 6px;
+ background: linear-gradient(90deg, #28191b, var(--jc-ink), #28191b);
+}
+
+.journal-view .jc-period button {
+ display: grid;
+ place-items: center;
+ min-height: 44px;
+ padding: 0;
+ color: var(--jc-gold);
+ background: #422729;
+ border: 1px solid #b98a5b6b;
+ border-radius: 4px;
+}
+
+.journal-view .jc-period button:disabled {
+ opacity: 1;
+ cursor: default;
+ color: #806b61;
+ background: #211a1b;
+ border-color: #534039;
+}
+
+.journal-view .jc-period button svg,
+.journal-view .jc-day-chevron {
+ width: 16px;
+ fill: none;
+ stroke: currentColor;
+ stroke-width: 1.4;
+ stroke-linecap: round;
+ stroke-linejoin: round;
+}
+
+.journal-view .jc-lost .jc-period { text-transform: none; }
+
+.journal-view .jc-period strong {
+ color: var(--jc-gold);
+ text-align: center;
+ font: 600 clamp(1rem, 4.4vw, 1.4rem)/1.2 var(--journal-serif);
+}
+
+.journal-view .jc-timeline {
+ position: relative;
+ display: grid;
+ gap: 9px;
+ padding-inline-start: 13px;
+}
+
+.journal-view .jc-timeline::before {
+ position: absolute;
+ inset: 17px auto 16px 3px;
+ width: 1px;
+ background: linear-gradient(#c49867, #98694d 88%, #614136);
+ content: '';
+}
+
+.journal-view .jc-timeline-row { position: relative; min-width: 0; }
+
+.journal-view .jc-day {
+ min-width: 0;
+ margin: 0;
+ border: 1px solid var(--jc-line);
+ border-radius: 6px;
+ background: #1c1517;
+}
+
+.journal-view .jc-timeline-row::before {
+ position: absolute;
+ top: 24px;
+ left: -14px;
+ width: 7px;
+ height: 7px;
+ background: #3e2625;
+ border: 1px solid var(--jc-gold);
+ transform: rotate(45deg);
+ content: '';
+ pointer-events: none;
+}
+
+.journal-view .jc-timeline-row:has(> .jc-day[open])::before { background: var(--jc-gold); }
+
+.journal-view .jc-day > summary {
+ display: grid;
+ grid-template-columns: 40px minmax(0, 1fr) auto 13px;
+ align-items: center;
+ gap: 7px;
+ min-height: 55px;
+ padding: 6px 8px;
+ background: linear-gradient(106deg, #352124, #22191c 76%);
+ border-radius: 5px;
+ list-style: none;
+}
+
+.journal-view .jc-day > summary::-webkit-details-marker { display: none; }
+.journal-view .jc-day > summary::before,
+.journal-view .jc-day > summary::after { content: none; }
+
+.journal-view .jc-day-number {
+ display: grid;
+ min-height: 38px;
+ place-items: center;
+ border-inline-end: 1px solid var(--jc-line);
+ color: var(--jc-gold);
+ font: 600 1.5rem/1 var(--journal-serif);
+}
+
+.journal-view .jc-day-label { display: grid; gap: 3px; }
+.journal-view .jc-day-label span { color: #d7bcad; font-size: .79rem; text-transform: capitalize; }
+.journal-view .jc-day-label strong { font: 600 1rem/1.15 var(--journal-serif); }
+.journal-view .jc-day summary small { grid-column: 3; margin: 0; color: #d2bca9; text-align: end; line-height: 1.15; font-size: .75rem; }
+.journal-view .jc-day summary small span { display: block; }
+
+.journal-view .jc-day-chevron {
+ grid-column: 4;
+ width: 13px;
+ color: var(--jc-gold);
+ transition: transform 180ms ease;
+}
+
+.journal-view .jc-day[open] > summary .jc-day-chevron { transform: rotate(180deg); }
+
+.journal-view .jc-day > .journal-day-content {
+ display: grid;
+ gap: 8px;
+ padding: 8px;
+ border-top: 1px solid var(--jc-line);
+}
+
+.journal-view .jc-archive-entries { display: grid; gap: 11px; }
+
+.journal-view :is(.jc-chronicles,.journal-today) .jc-event {
+ --jc-accent: #d9b786;
+ position: relative;
+ isolation: isolate;
+ min-width: 0;
+ margin: 0;
+ padding: 11px;
+ border: 1px solid #664a406e;
+ border-inline-start-color: var(--jc-accent);
+ border-radius: 5px;
+ background: linear-gradient(110deg, #352326, #221a1d 60%);
+ color: #f0e2d9;
+}
+
+.journal-view .journal-today .jc-event { margin: 7px 0; }
+.journal-view .jc-lost .jc-event { --jc-accent: #c7a27f; }
+.journal-view .jc-event:is([data-jc-art="card"],[data-jc-art="memory"]) { --jc-accent: #dfa99b; }
+.journal-view .jc-event:is([data-jc-art="compass"],[data-jc-art="globe"],[data-jc-art="exploration"]) { --jc-accent: #aec8a4; }
+.journal-view .jc-event:is([data-jc-art="vestige"],[data-jc-art="time"],[data-jc-art="archive"]) { --jc-accent: #c8b3db; }
+.journal-view .jc-event:is([data-jc-art="guild"],[data-jc-art="rivalry"]) { --jc-accent: #e1a97e; }
+.journal-view .jc-event:is([data-jc-art="prestige"],[data-jc-art="record"],[data-jc-art="honor"]) { --jc-accent: #f0ce84; }
+
+.journal-view .jc-event-header {
+ display: grid;
+ grid-template-columns: auto minmax(0, 1fr);
+ align-items: center;
+ gap: 9px;
+ margin: 0 0 7px;
+}
+
+.journal-view .jc-event-art {
+ display: grid;
+ place-items: center;
+ width: 31px;
+ aspect-ratio: 1;
+ border: 1px solid #a87b585e;
+ border-radius: 4px;
+ color: var(--jc-accent);
+ background: #17121465;
+}
+
+.journal-view .jc-symbol { width: 19px; }
+.journal-view .jc-event .journal-date { color: #d1bcb0; }
+.journal-view :is(.jc-chronicles,.journal-today) .jc-event h3 {
+ margin: 2px 0 0;
+ font: 600 1.1rem/1.2 var(--journal-serif);
+ color: var(--jc-accent);
+}
+
+.journal-view .jc-event-body {
+ font-size: .94rem;
+ line-height: 1.6;
+}
+
+.journal-view .jc-event-body p { margin: .52em 0; }
+.journal-view .jc-event-body p:first-child { margin-top: 0; }
+.journal-view .jc-event-body p:last-child { margin-bottom: 0; }
+.journal-view .jc-event-body ul { padding-inline-start: 1.25em; }
+.journal-view .jc-event-body button { max-width: 100%; }
+
+.journal-view .jc-event[data-jc-weight="featured"] {
+ padding: 13px 11px;
+ border-block-start-color: var(--jc-accent);
+}
+
+.journal-view .jc-event[data-jc-weight="featured"] .jc-event-art { width: 42px; }
+.journal-view .jc-event[data-jc-weight="featured"] .jc-symbol { width: 24px; }
+.journal-view .jc-event[data-jc-art="medal"] .jc-event-art { background: none; border: 0; }
+.journal-view .jc-event .b33-medal { --medal-size: 45px; }
+
+.journal-view .jc-event[data-jc-weight="monument"] {
+ padding: 13px 12px 14px;
+ border: 1px double var(--jc-accent);
+ background: radial-gradient(ellipse at 50% 0, #52302b 0, transparent 62%),
+  repeating-linear-gradient(105deg, transparent 0 4px, #dfbc8110 4px 5px), #241a1c;
+}
+
+.journal-view .jc-event[data-jc-weight="monument"] .jc-event-header {
+ grid-template-columns: minmax(0, 1fr);
+ justify-items: center;
+ gap: 5px;
+ text-align: center;
+}
+
+.journal-view .jc-event[data-jc-weight="monument"] .jc-event-art {
+ width: min(100%, 156px);
+ aspect-ratio: auto;
+ background: none;
+ border: 0;
+}
+
+.journal-view .jc-event[data-jc-weight="monument"] .jc-engraving {
+ width: 100%;
+ max-height: 92px;
+}
+
+.journal-view .jc-event[data-jc-weight="monument"] h3 {
+ font-size: clamp(1.28rem, 4.7vw, 1.85rem);
+}
+
+.journal-view .jc-event[data-jc-weight="monument"] .jc-event-body {
+ max-width: 56ch;
+ margin-inline: auto;
+ padding-block-start: 9px;
+ border-top: 1px solid #bb8c644f;
+}
+
+.journal-view .jc-lost .jc-event[data-jc-weight="monument"] {
+ border-color: #b5936c;
+ background: radial-gradient(ellipse at 50% 0, #57402c, transparent 67%),
+ repeating-linear-gradient(121deg, transparent 0 4px, #ba8c6915 4px 5px), #231b18;
+}
+
+.journal-view .jc-event .jc-note {
+ margin: 10px 0 0;
+ padding: 7px 9px;
+ border: 0;
+ border-inline-start: 2px solid #b38661;
+ border-radius: 0;
+ background: repeating-linear-gradient(transparent 0 23px, #c194611e 23px 24px), #321f226b;
+ color: #e8c9a9;
+ font: italic 1rem/1.5 var(--journal-serif);
+ white-space: pre-wrap;
+ overflow-wrap: anywhere;
+}
+
+.journal-view .jc-note-action {
+ min-height: 36px;
+ margin-top: 8px;
+ padding: 5px 8px;
+ border: 1px solid #946b4f73;
+ border-radius: 4px;
+ background: #171315a0;
+ color: #e7c7a3;
+ font-size: .81rem;
+}
+
+.journal-view :is(.jc-chronicles,.journal-today) .jc-event.journal-system-entry {
+ --jc-accent: #a3f1f3;
+ border: 1px solid #579da3;
+ border-radius: 2px;
+ background: linear-gradient(#68dbe715 1px, transparent 1px) 0 0 / 14px 14px,
+  linear-gradient(90deg, #68dbe715 1px, transparent 1px) 0 0 / 14px 14px, #0d252d;
+}
+
+.journal-view .jc-event.journal-system-entry .jc-event-art { border-color: #5da6ad90; }
+.journal-view .jc-event.journal-system-entry[data-jc-weight="monument"] .jc-event-body { border-color: #70d2df5c; }
+.journal-view .jc-event.journal-system-entry .jc-note { border-color: #80c4c6; }
+
+.journal-view .jc-event.journal-system-entry .jc-event-header::after {
+ position: absolute;
+ top: -1px;
+ right: 12px;
+ width: 40px;
+ height: 2px;
+ background: linear-gradient(90deg, #63dce2 0 42%, transparent 42% 52%, #8df0f0 52% 72%, transparent 72% 82%, #63dce2 82%);
+ content: '';
+ pointer-events: none;
+}
+
+@media (min-width: 540px) {
+ .journal-view .jc-timeline { padding-inline-start: 20px; }
+ .journal-view .jc-timeline::before { inset-inline-start: 8px; }
+ .journal-view .jc-timeline-row::before { inset-inline-start: -16px; }
+ .journal-view .jc-day > summary { grid-template-columns: 48px minmax(0, 1fr) auto 13px; padding-inline: 12px; }
+ .journal-view .jc-day summary small span { display: inline; }
+ .journal-view .jc-day > .journal-day-content { padding: 10px; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+ @supports (interpolate-size: allow-keywords) and selector(details::details-content) {
+  .journal-view .jc-day::details-content {
+   interpolate-size: allow-keywords;
+   block-size: 0;
+   overflow: clip;
+   transition: block-size 220ms ease, content-visibility 220ms allow-discrete;
+  }
+  .journal-view .jc-day[open]::details-content { block-size: auto; }
+ }
+ .journal-view .jc-event[data-jc-weight="monument"].jc-on-screen .jc-engraving {
+  animation: jc-engraving-glow 7s ease-in-out infinite;
+ }
+ .journal-view .jc-event[data-jc-art="exploration"].jc-on-screen .jc-engraving { animation-name: jc-compass-drift; }
+ .journal-view .jc-event[data-jc-art="prestige"].jc-on-screen .jc-engraving { animation-duration: 5.5s; }
+ .journal-view .jc-event[data-jc-art="time"].jc-on-screen .jc-engraving { animation-duration: 11s; }
+ .journal-view .jc-event[data-jc-art="guild"].jc-on-screen .jc-engraving { animation-duration: 9s; }
+ .journal-view .jc-event[data-jc-art="legends"].jc-on-screen .jc-engraving { animation-name: jc-crest-drift; }
+ .journal-view .jc-event.journal-system-entry.jc-on-screen .jc-event-header::after {
+  animation: jc-signal-segment 8.7s linear infinite;
+ }
+ .journal-view .jc-event.journal-system-entry[data-jc-weight="monument"].jc-on-screen .jc-engraving {
+  animation: jc-signal-segment 9.3s linear infinite;
+ }
+ @keyframes jc-engraving-glow {
+  0%, 100% { opacity: .85; }
+  50% { opacity: 1; }
+ }
+ @keyframes jc-compass-drift {
+  0%, 100% { transform: rotate(-1.5deg); }
+  50% { transform: rotate(1.5deg); }
+ }
+ @keyframes jc-crest-drift {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2px); }
+ }
+ @keyframes jc-signal-segment {
+  0%, 32%, 35%, 69%, 72%, 84%, 100% { opacity: 1; transform: none; }
+  33%, 71% { opacity: .55; transform: translateX(2px); }
+  70%, 83% { opacity: .82; transform: translateX(-1px); }
+ }
+}
+
+@media (prefers-reduced-motion: reduce) {
+ .journal-view .jc-day-chevron { transition: none; }
+}

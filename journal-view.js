@@ -44,7 +44,12 @@ function journalEngraving(name) {
 }
 
 function journalVisibleEntries() {
- return state.journal.entries.filter(entry=>!['artifact-layout','artifact-inscriptions'].includes(entry.kind));
+ return state.journal.entries.filter(entry=>{
+  if(['artifact-layout','artifact-inscriptions'].includes(entry.kind))return false;
+  if(entry.kind!=='achievement')return true;
+  const achievement=journalAchievementMatch(entry);
+  return achievement||entry.secret?state.achievements.includes(achievement?.id||entry.achievementId):true;
+ });
 }
 
 function journalHistorical(entry) {
@@ -67,15 +72,18 @@ function journalArchiveHtml(entries, today) {
  const inArchives=journalMonthSelection===journalLostArchives;
  const label=inArchives ? journalLostArchivesTitle :
   new Date(journalMonthSelection+'-01T12:00:00').toLocaleDateString('fr-FR',{month:'long',year:'numeric'});
- const button=(id,destination,label,arrow)=>`<button id="${id}" type="button"
-  ${destination ? `data-journal-period="${destination}"` : 'disabled'} aria-label="${label}">${arrow}</button>`;
- const nav=`<div class="journal-month-nav">
-  ${button('journal-month-prev',destinations[index+1],destinations[index+1]===journalLostArchives ? journalLostArchivesTitle : 'Mois précédent','‹')}
+ const button=(id,destination,label,path)=>`<button id="${id}" type="button"
+  ${destination ? `data-journal-period="${destination}"` : 'disabled'} aria-label="${label}">
+  <svg viewBox="0 0 16 16" aria-hidden="true"><path d="${path}"/></svg></button>`;
+ const nav=`<div class="journal-month-nav jc-period">
+  ${button('journal-month-prev',destinations[index+1],destinations[index+1]===journalLostArchives ? journalLostArchivesTitle : 'Mois précédent','m10 3-5 5 5 5')}
   <strong aria-live="polite">${esc(label)}</strong>
-  ${button('journal-month-next',destinations[index-1],'Mois suivant','›')}
+  ${button('journal-month-next',destinations[index-1],'Mois suivant','m6 3 5 5-5 5')}
  </div>`;
+ const header=journalChronicleHeading(inArchives);
  if(inArchives){
-  return nav+'<div class="journal-day-content">'+ordered.filter(journalHistorical).map(journalEntryHtml).join('')+'</div>';
+  return `<div class="jc-chronicles jc-lost">${header}${nav}<div class="jc-archive-entries">
+   ${ordered.filter(journalHistorical).map(journalChronicleEntry).join('')}</div></div>`;
  }
  const groups=new Map();
  for(const entry of dated){
@@ -85,10 +93,8 @@ function journalArchiveHtml(entries, today) {
  }
  const days=[...groups];
  if(journalMonthSelection===currentMonth&&!groups.has(today))days.unshift([today,[]]);
- return nav+days.map(([day,items])=>`<details class="journal-day" data-journal-fold="day-${esc(day)}"
-  ${day===today?'open':''}><summary><strong>${esc(journalFmt(day))}</strong>
-  ${items.length?`<small>${items.length} événement${items.length>1?'s':''}</small>`:''}</summary>
-  <div class="journal-day-content">${items.length?items.map(journalEntryHtml).join(''):journalEmptyDay}</div></details>`).join('');
+ return `<div class="jc-chronicles">${header}${nav}<div class="jc-timeline">
+  ${days.map(([day,items])=>journalChronicleDay(day,items,today)).join('')}</div></div>`;
 }
 
 const journalEmptyDay = '<p class="journal-empty-day">L’encre attend encore les premières traces de cette journée.</p>';
@@ -118,7 +124,7 @@ function journalHomeHtml(entries,today) {
   </button>
   <details class="journal-panel journal-today" data-journal-fold="today-${today}" open>
    <summary><span>Une page en cours d’écriture</span><time datetime="${today}">${esc(date)}</time></summary>
-   <div class="journal-day-content">${items.length?items.map(journalEntryHtml).join(''):journalEmptyDay}</div>
+   <div class="journal-day-content">${items.length?items.map(journalChronicleEntry).join(''):journalEmptyDay}</div>
   </details>
   <div class="journal-destinations" role="group" aria-label="Destinations du Journal">
    ${Object.entries(journalDestinations).map(([id,[title,description]])=>`
@@ -226,7 +232,7 @@ function renderJournal() {
   time:()=>capsulePanel()+annualArchives(),
   memories:()=>memoryPanel()+latestPanel()
  }[destination]();
- const header=destination==='home'?'':`<div class="journal-page-header">
+ const header=['home','chronicles'].includes(destination)?'':`<div class="journal-page-header">
   <button type="button" data-journal-target="home">‹ Journal de l’Expédition</button>
   <h2 tabindex="-1" data-journal-heading>${journalDestinations[destination][0]}</h2></div>`;
  root.innerHTML=`<section class="journal-view" data-journal-view="${destination}">${header}${contents}</section>`;
@@ -259,6 +265,8 @@ function renderJournal() {
   watchStatVisuals(root);
  }
  journalBindNotes(root,entries);
+ journalBindChronicleFolds(root);
+ journalWatchChronicleMotion(root);
  refreshTcgCatalog();
  rpgPlaceFragment();
  questRenderAction();

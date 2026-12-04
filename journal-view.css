@@ -207,15 +207,6 @@
  content: '';
 }
 
-.journal-view .journal-today .journal-entry:not(.journal-system-entry) {
- background: #1d1517f0;
- border-color: #7751447d;
-}
-
-.journal-view .journal-today .journal-entry > h3 {
- color: var(--journal-text);
-}
-
 .journal-view .journal-destinations {
  display: grid;
  gap: 8px;
