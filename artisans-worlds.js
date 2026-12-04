@@ -42,6 +42,7 @@ function artisanWorks(cards){
 const artisanSorted=(rows,metric)=>[...rows].sort((a,b)=>
  (metric==='name'?0:b[metric]-a[metric])||a.name.localeCompare(b.name,'fr'));
 const artisanRound=value=>Math.round((value+Number.EPSILON)*100)/100;
+const artisanProfileMetrics=kind=>kind==='guild'?['cards','tcgs','sets','prestige']:['cards','works','tcgs'];
 function artisanMeasures(row,values){
  const {members,kind}=row;
  const measures={cards:members.length,tcgs:tcgCounts(members).length};
@@ -77,31 +78,45 @@ function artisanTotals({groups}){
  return [numbers.reduce((sum,n)=>sum+n,0),...numbers];
 }
 
+function artisanSnapshot(roster){
+ return {version:1,totals:artisanTotals(roster),profiles:Object.fromEntries(roster.rows.map(row=>[
+  row.key,Object.fromEntries(artisanProfileMetrics(row.kind).map(key=>[key,row[key]]))
+ ]))};
+}
+
 function artisanCapsule(){
  artisanCurrentRoster=artisanRoster(state.cards);
- const {rows}=artisanCurrentRoster;
- return {version:1,totals:artisanTotals(artisanCurrentRoster),profiles:Object.fromEntries(rows.map(row=>[
-  row.key,Object.fromEntries(['cards','tcgs','sets','works','prestige']
-   .filter(key=>Object.hasOwn(row,key)).map(key=>[key,row[key]]))
- ]))};
+ return artisanSnapshot(artisanCurrentRoster);
 }
 
 function artisanBaseline(){
  const capsule=statsPreviousCapsule();
  if(!capsule)return {};
- if(capsule.cards===0)return {totals:[0,0,0,0],profiles:{}};
- if(capsule.artisans?.version===1)return capsule.artisans;
- const roster=statsCapsuleRoster(capsule);
- if(!roster)return {};
- // Early acquisition entries omit credits. Explicit empty credits are
- // evidence, whereas the absence of the field leaves the history open.
- const hasField=field=>roster.every(({entry})=>typeof entry[field]==='string');
- const hasGuilds=hasField('publisher');
- const noArtists=hasField('illustrator')&&roster.every(({entry})=>!cardIllustrators(entry).length);
- const guildCount=hasGuilds?publisherRows(roster.map(({entry})=>entry)).length:null;
- const totals=[null,noArtists?0:null,noArtists?0:null,guildCount];
- if(totals.slice(1).every(Number.isFinite))totals[0]=guildCount;
- return {totals};
+ if(capsule.cards===0)return {totals:[0,0,0,0],profiles:{},completeProfiles:true};
+ const sealed=capsule.artisans?.version===1?capsule.artisans:null;
+ const totals=Array.from({length:4},(_,i)=>statsCount(sealed?.totals?.[i]));
+ const profiles=sealed?.profiles||{};
+ const completeProfiles=Object.keys(profiles).length===totals[0];
+ const completeMetrics=Object.entries(profiles).every(([key,metrics])=>
+  artisanProfileMetrics(key.split(':',1)[0]).every(field=>Number.isFinite(metrics?.[field])));
+ if(completeProfiles&&completeMetrics&&totals.every(Number.isFinite))return {totals,profiles,completeProfiles};
+
+ // The journal establishes membership at the seal, but old entries do not
+ // store the credits. Measure that roster with the same catalogue as today.
+ const cards=statsCapsuleMembership(capsule)?.cards??
+  statsCapsuleRoster(capsule)?.map(({current})=>current);
+ if(!cards)return {totals,profiles,completeProfiles};
+ const historical=artisanSnapshot(artisanRoster(cards,card=>prestigeDetail(card,prestigeScaleVersion,cards).total));
+ const references=completeProfiles?{}:{...historical.profiles};
+ for(const [key,metrics] of Object.entries(profiles)){
+  const known=Object.fromEntries(Object.entries(metrics||{}).filter(([,value])=>Number.isFinite(value)));
+  references[key]={...historical.profiles[key],...known};
+ }
+ return {
+  totals:totals.map((value,i)=>value??historical.totals[i]),
+  profiles:references,
+  completeProfiles:true
+ };
 }
 
 function artisanAction(row){
@@ -267,9 +282,9 @@ function artisanProfileMarkup(row,roster){
  const guild=row.kind==='guild';
  const section=(title,body)=>`<section class="atlas-section"><h3>${title}</h3>${body}</section>`;
  const [jewel]=prestigeRanked(row.members,card=>roster.values.get(card));
- const baseline=artisanBaseline().profiles;
- const old=baseline&&Object.hasOwn(baseline,row.key)?baseline[row.key]:null;
- const metrics=guild?['cards','tcgs','sets','prestige']:['cards','works','tcgs'];
+ const {profiles={},completeProfiles}=artisanBaseline();
+ const old=profiles[row.key];
+ const metrics=artisanProfileMetrics(row.kind);
  const source=guild?row.members:row.gallery.map(([first])=>first);
  const worlds=tcgCounts(source).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'fr'));
  const missing=source.length-worlds.reduce((sum,[,n])=>sum+n,0);
@@ -277,7 +292,7 @@ function artisanProfileMarkup(row,roster){
  const summary=`<header class="artisan-profile-head" data-atlas-animate="profile">
   ${artisanArt(row.kind)}<h2 tabindex="-1">${esc(row.name)}</h2><p>${artisanKinds[row.kind]}</p>
   <div class="atlas-metric-row artisan-profile-totals">${metrics.map(key=>{
-   const prior=baseline?(old?old[key]:0):null;
+   const prior=old?old[key]:completeProfiles?0:null;
    return `<div class="atlas-metric"><strong>${key==='prestige'?prestigeNumber(row[key]):atlasCount(row[key])}</strong>
     <span class="b33-stat-metric-label">${artisanFigures[key]}</span>
     ${statsDeltaMarkup(statsPrestigeDelta(row[key],prior))}</div>`;
