@@ -7,6 +7,56 @@ const statsDistributionSize=rows=>Array.isArray(rows)&&rows.every(row=>
  Array.isArray(row)&&typeof row[0]==='string'&&row[0].trim()&&statsCount(row[1])>0
 )?new Set(rows.map(([label])=>label)).size:null;
 
+function statsCapsuleTcgMatches(capsule,cards){
+ if(!Array.isArray(capsule.tcg))return true;
+ const counts=new Map(tcgCounts(cards).map(([name,n])=>[tcgCanonical(name),n]));
+ return capsule.tcg.length===counts.size&&capsule.tcg.every(row=>
+  Array.isArray(row)&&counts.get(tcgCanonical(row[0]))===row[1]);
+}
+
+function statsCapsuleMembership(capsule){
+ const total=statsCount(capsule?.cards), cutoff=Date.parse(capsule?.at);
+ if(total===0)return {cards:[],acquisitions:[]};
+ if(total===null||!Number.isFinite(cutoff))return null;
+ const entries=state.journal?.entries||[],foundation=entries.find(entry=>entry.kind==='foundation');
+ const foundingCount=statsCount(foundation?.count);
+ if(foundingCount===null)return null;
+ const cutoffDay=journalDay(new Date(cutoff));
+ const before=(day,at)=>{
+  const timestamp=Date.parse(at);
+  if(Number.isFinite(timestamp))return timestamp<=cutoff;
+  return day===cutoffDay?null:day<cutoffDay;
+ };
+ if(foundingCount>0&&(!prestigeValidDate(foundation.day)||foundation.day.length!==10||before(foundation.day,foundation.at)!==true))return null;
+ const acquisitions=[];
+ for(const entry of entries){
+  if(entry.kind!=='acquisitions')continue;
+  if(!prestigeValidDate(entry.day)||entry.day.length!==10||!Array.isArray(entry.cards))return null;
+  for(const card of entry.cards){
+   const included=before(entry.day,card.at);
+   if(included===null)return null;
+   if(included)acquisitions.push(card);
+  }
+ }
+ // Reconcile legacy acquisition identities before including the founding cards.
+ const {dates,times}=prestigeAcquisitionDates();
+ const live=new Map(state.cards.map(card=>[String(card.id),card]));
+ const founding=[...live].filter(([id])=>!dates.has(id)).map(([,card])=>card);
+ if(live.size!==state.cards.length||founding.length!==foundingCount)return null;
+ const dated=[];
+ for(const [id,day] of dates){
+  const included=before(day,times.get(id));
+  if(included===null)return null;
+  if(!included)continue;
+  const card=live.get(id);
+  if(!card)return null;
+  dated.push(card);
+ }
+ if(dated.length!==acquisitions.length)return null;
+ const cards=[...founding,...dated];
+ return cards.length===total&&statsCapsuleTcgMatches(capsule,cards)?{cards,acquisitions}:null;
+}
+
 function statsCapsuleRoster(capsule) {
  const total=statsCount(capsule?.cards), cutoff=Date.parse(capsule?.at);
  if(total===0)return [];
@@ -32,11 +82,7 @@ function statsCapsuleRoster(capsule) {
  }
  if(roster.size!==total)return null;
  const rows=[...roster.values()];
- if(Array.isArray(capsule.tcg)){
-  const counts=new Map(tcgCounts(rows.map(({entry})=>entry)).map(([name,n])=>[tcgCanonical(name),n]));
-  if(capsule.tcg.length!==counts.size||!capsule.tcg.every(row=>Array.isArray(row)&&counts.get(tcgCanonical(row[0]))===row[1]))return null;
- }
- return rows;
+ return statsCapsuleTcgMatches(capsule,rows.map(({entry})=>entry))?rows:null;
 }
 
 function statsHistoricalValue(roster,key,normalize,measure) {

@@ -6,6 +6,36 @@ const companionScore=n=>companionFigure(n/10);
 const companionTitle=p=>companionTitleHistory(p.profile).at(-1)?.label||'';
 const companionArrow='<span class="route-chevron" aria-hidden="true">›</span>';
 
+function companionRoleDistribution(cards,field){
+ const people=new Map();
+ for(const card of cards){
+  const name=norm(card[field]);
+  if(name)people.set(name,(people.get(name)||0)+1);
+ }
+ return people;
+}
+
+function companionDistributionsMatch(a,b){
+ return a.size===b.size&&[...a].every(([name,count])=>b.get(name)===count);
+}
+
+function companionHistoricalRoles(capsule,donors){
+ const roster=statsCapsuleMembership(capsule);
+ if(!roster)return {donors,guides:null};
+ const {cards,acquisitions}=roster;
+ const gifted=companionRoleDistribution(cards.filter(card=>card.origin==='gift'),'donor');
+ const donated=companionRoleDistribution(acquisitions.filter(card=>card.origin==='gift'),'donor');
+ const boosters=cards.filter(card=>card.origin==='booster');
+ const guides=companionRoleDistribution(boosters,'boosterChooser');
+ // Older entries may omit origin but still record who chose the booster.
+ const guided=companionRoleDistribution(acquisitions.filter(card=>!card.origin||card.origin==='booster'),'boosterChooser');
+ const sealBoosters=statsDistributionSize(capsule.origins)!==null?(capsule.origins.find(([label])=>label==='Boosters')?.[1]??0):null;
+ return {
+  donors:donors??(companionDistributionsMatch(gifted,donated)?gifted:null),
+  guides:companionDistributionsMatch(guides,guided)&&(sealBoosters===null||boosters.length===sealBoosters)?guides:null
+ };
+}
+
 function companionBaseline(){
  const capsule=statsPreviousCapsule();
  const route=capsule?.companionsRoute?.version===1?capsule.companionsRoute:null;
@@ -14,27 +44,24 @@ function companionBaseline(){
  const compatible=route?.influenceVersion===companionInfluenceVersion||
   (route&&(route.influenceVersion??1)===1&&totals[2]===0&&totals[3]===0);
  const scores=compatible?route.scores:null;
- if(totals.slice(1).every(n=>n!==null))return {totals,scores};
- if(capsule?.cards===0)return {totals:[totals[0],0,0,0],scores};
- const donors=capsule?.donors;
- const gifts=statsDistributionSize(donors)!==null?donors.reduce((sum,row)=>sum+row[1],0):null;
- totals[1]??=gifts;
- const roster=totals.slice(1).some(n=>n===null)?statsCapsuleRoster(capsule):null;
- if(roster){
-  const historicalGifts=statsHistoricalValue(roster,'origin',card=>card.origin==='gift'?'gift|'+norm(card.donor):card.origin,rows=>
-   rows.filter(card=>card.origin==='gift'));
-  if(historicalGifts?.every(card=>typeof card.donor==='string')){
-   totals[1]??=historicalGifts.filter(card=>!anonymousGift(card)).length;
-  }
-  const historicalGuides=statsHistoricalValue(roster,'origin',card=>card.origin==='booster'?'booster|'+norm(card.boosterChooser):card.origin,rows=>
-   rows.filter(card=>card.origin==='booster'));
-  if(historicalGuides?.every(card=>typeof card.boosterChooser==='string')){
-   const guides=historicalGuides.map(card=>norm(card.boosterChooser)).filter(Boolean);
-   totals[2]??=new Set(guides).size;
-   totals[3]??=guides.length;
-  }
+ if(!route?.rolePopulation)totals[0]=null;
+ if(totals.every(n=>n!==null))return {totals,scores};
+ if(capsule?.cards===0)return {totals:[0,0,0,0],scores};
+ const sealed=capsule?.donors;
+ const donors=statsDistributionSize(sealed)!==null?new Map():null;
+ if(donors)for(const [name,n] of sealed){
+  const key=norm(name);
+  donors.set(key,(donors.get(key)||0)+n);
  }
- // The roster of Companions may also include people recorded only in explorations.
+ const history=companionHistoricalRoles(capsule,donors);
+ const sum=roles=>roles?[...roles.values()].reduce((total,n)=>total+n,0):null;
+ totals[1]??=sum(history.donors);
+ totals[2]??=history.guides?.size??null;
+ totals[3]??=sum(history.guides);
+ const donorsVerified=history.donors&&sum(history.donors)===totals[1];
+ const guidesVerified=history.guides&&history.guides.size===totals[2]&&sum(history.guides)===totals[3];
+ if(donorsVerified&&guidesVerified)totals[0]??=new Set([...history.donors.keys(),...history.guides.keys()]).size;
+ else if(donorsVerified&&totals[2]===0&&totals[3]===0)totals[0]??=history.donors.size;
  return {totals,scores};
 }
 function companionMetrics(values,labels){
@@ -49,7 +76,8 @@ function companionDate(value){
 }
 function companionRoleCounts(person){
  const cards='<rect x="7" y="6" width="12" height="15" rx="1.5"/><path d="M4 17V4a1 1 0 0 1 1-1h10m-5 8h6m-6 4h4"/>';
- const counts=[[cards,person.gifts.length,'Cartes offertes'],[collectionOriginIcons.get('booster'),person.guides.length,'Découvertes guidées']];
+ const counts=[[cards,person.gifts.length,'Cartes offertes'],[collectionOriginIcons.get('booster'),person.guides.length,'Découvertes guidées']].filter(([,n])=>n>0);
+ if(!counts.length)return '';
  return `<small class="route-role-counts">${counts.map(([icon,n,label])=>`<span role="img" aria-label="${label} : ${companionFigure(n)}"><svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg>${companionFigure(n)}</span>`).join('')}</small>`;
 }
 function companionArcadeLink(){

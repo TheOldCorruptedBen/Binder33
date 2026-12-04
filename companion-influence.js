@@ -171,13 +171,13 @@ function getCompanionRoute() {
 }
 
 function companionRouteTotals(people) {
- return [people.length,people.reduce((sum,p)=>sum+p.gifts.length,0),people.filter(p=>p.guides.length).length,
+ return [people.filter(p=>p.gifts.length||p.guides.length).length,people.reduce((sum,p)=>sum+p.gifts.length,0),people.filter(p=>p.guides.length).length,
   people.reduce((sum,p)=>sum+p.guides.length,0)];
 }
 
 function companionRouteCapsule() {
  const people=refreshCompanionRoute();
- return {version:1,influenceVersion:companionInfluenceVersion,totals:companionRouteTotals(people),scores:Object.fromEntries(people.filter(p=>p.profile?.routeId).map(p=>[p.profile.routeId,p.score]))};
+ return {version:1,influenceVersion:companionInfluenceVersion,rolePopulation:true,totals:companionRouteTotals(people),scores:Object.fromEntries(people.filter(p=>p.profile?.routeId).map(p=>[p.profile.routeId,p.score]))};
 }
 
 const companionHonorCatalog={
