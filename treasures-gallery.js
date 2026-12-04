@@ -56,14 +56,29 @@ function treasureSummary(groups){
 
 const treasureCardShape='<rect x="36" y="12" width="48" height="66" rx="5"/><path d="m60 33 8 11-8 11-8-11zM44 21h9m14 48h9"/>';
 function treasureArt(kind,count=3){
- const svg=art=>`<svg viewBox="0 0 120 90" aria-hidden="true">${art}</svg>`;
- if(kind==='trio'||kind==='sublime'){
-  const size=Math.max(3,Math.min(5,count));
-  const angles=Array.from({length:size},(_,i)=>(i-(size-1)/2)*(size===3?17:12)).sort((a,b)=>Math.abs(b)-Math.abs(a));
+ const svg=(art,viewBox="0 0 120 90")=>`<svg viewBox="${viewBox}" aria-hidden="true">${art}</svg>`;
+ if(kind==='trio'||kind==='sublime'||kind==='pair'){
+  const size=kind==='pair'?2:Math.max(3,Math.min(5,count));
+  const angles=Array.from({length:size},(_,i)=>(i-(size-1)/2)*(size<=3?17:12)).sort((a,b)=>Math.abs(b)-Math.abs(a));
   return svg(angles.map(angle=>`<g class="treasure-fan" style="--angle:${angle}deg">${treasureCardShape}</g>`).join(''));
  }
- if(kind==='reflet')return svg('<path class="treasure-fine" d="M60 11v68m-8-60 8-8 8 8m-16 52 8 8 8-8"/><g class="treasure-mirror treasure-mirror-left"><rect x="13" y="22" width="34" height="47" rx="4"/><path d="m23 35 14 21m-14-10 8 12"/></g><g class="treasure-mirror treasure-mirror-right"><rect x="73" y="22" width="34" height="47" rx="4"/><path d="M97 35 83 56m14-10-8 12"/></g>');
- if(kind==='multiverse')return svg('<g class="treasure-orbits"><ellipse cx="60" cy="45" rx="43" ry="14"/><ellipse cx="60" cy="45" rx="43" ry="14" transform="rotate(58 60 45)"/><ellipse cx="60" cy="45" rx="43" ry="14" transform="rotate(-58 60 45)"/><circle class="treasure-glint" cx="103" cy="45" r="3"/></g><circle class="treasure-glint" cx="60" cy="45" r="4"/>');
+ if(kind==='reflet'){
+  const card=`<g clip-path="url(#treasure-foil-clip)">
+   <rect class="treasure-foil" x="-25" y="22" width="34" height="47" fill="url(#treasure-foil-gold)" stroke="none"/>
+  </g><rect x="13" y="22" width="34" height="47" rx="4"/><path d="m23 35 14 21m-14-10 8 12"/>`;
+  return svg(`<defs>
+   <clipPath id="treasure-foil-clip"><rect x="14" y="23" width="32" height="45" rx="3"/></clipPath>
+   <linearGradient id="treasure-foil-gold" x1="0%" y1="100%" x2="95%" y2="0%">
+    <stop stop-color="#b67736" stop-opacity="0"/>
+    <stop offset=".34" stop-color="#d49644" stop-opacity=".24"/>
+    <stop offset=".54" stop-color="#ffe4a0" stop-opacity=".82"/>
+    <stop offset=".68" stop-color="#eab95e" stop-opacity=".48"/>
+    <stop offset="1" stop-color="#b67736" stop-opacity="0"/>
+   </linearGradient>
+  </defs><path class="treasure-fine" d="M60 11v68m-8-60 8-8 8 8m-16 52 8 8 8-8"/>
+  <g>${card}</g><g transform="translate(120 0) scale(-1 1)">${card}</g>`,'4 3 112 84');
+ }
+ if(kind==='multiverse')return svg('<ellipse cx="60" cy="45" rx="43" ry="14"/><ellipse cx="60" cy="45" rx="43" ry="14" transform="rotate(58 60 45)"/><ellipse cx="60" cy="45" rx="43" ry="14" transform="rotate(-58 60 45)"/><circle class="treasure-glint" cx="60" cy="45" r="4"/><circle class="treasure-glint treasure-satellite" cx="103" cy="45" r="3"/>','4 3 112 84');
  if(kind==='convergence')return nexusIcon('treasure-exhibit','0 0 24 22');
  if(kind==='relic')return svg('<g class="treasure-ray"><circle class="treasure-fine" cx="60" cy="45" r="34"/><path d="m60 21 6.7 14.5 16 2-11.8 11.1 3.2 16L60 57l-14.1 7.6 3.2-16-11.8-11.1 16-2Z"/><path d="M20 33v10m-5-5h10M98 54v11m-5.5-5.5h11M87 16v8m-4-4h8"/></g>');
  return svg('<path d="M40 11h40m-40 68h40M45 11v9c0 12 4 18 15 25-11 7-15 13-15 25v9m30-68v9c0 12-4 18-15 25 11 7 15 13 15 25v9"/><path class="treasure-glint" d="M49 29h22c-2 5-6 10-11 13-5-3-9-8-11-13zm0 45c3-8 7-10 11-14 4 4 8 6 11 14z"/><circle class="treasure-sand treasure-glint" cx="60" cy="47" r="1.5"/>');
@@ -146,6 +161,14 @@ function watchTreasuresGallery(gallery){
  });
 }
 
+function treasureVariantBadge(kind,count){
+ const pair=kind==='reflet'||kind==='multiverse';
+ const color=kind==='multiverse'?' treasure-variants-multiverse':'';
+ return `<span class="treasure-trio-variants${color}" role="img" aria-label="${count} ${pair?'cartes':'variantes'}">
+  ${treasureArt(pair?'pair':kind,count)}<small aria-hidden="true">×${atlasCount(count)}</small>
+ </span>`;
+}
+
 function treasureTrioDetails(groups){
  const rows=groups.slice().sort((a,b)=>
   b.cards.length-a.cards.length||a.cards[0].name.localeCompare(b.cards[0].name,'fr'));
@@ -156,7 +179,7 @@ function treasureTrioDetails(groups){
    return `${l.binder}.${l.page}.${l.slot}`;
   });
   const sublime=cards.length>=4;
-  const variants=`<span class="treasure-trio-variants" role="img" aria-label="${cards.length} variantes">${treasureArt(sublime?'sublime':'trio',cards.length)}<small aria-hidden="true">×${cards.length}</small></span>`;
+  const variants=treasureVariantBadge(sublime?'sublime':'trio',cards.length);
   return `<button type="button" class="stat-link trio-row trio-layout${sublime?' treasure-trio-row-sublime':''}" data-stat-key="trio" data-stat-value="${esc(id)}"><span class="trio-name">${esc(first.name)}${sublime?' '+trioMark(cards.length):''}</span><span class="trio-count">${variants}</span><small class="trio-meta">${esc(first.tcg)} · ${esc(trioDisplayRefs(cards))}</small><span class="trio-positions">${positions.map(p=>`<span>${p}</span>`).join('')}</span></button>`;
  }).join('')||'<small>Aucun trio découvert pour le moment.</small>';
  const review='<button class="trio-review-action" id="trio-review-open" type="button">'+trioCheckIcon+'Vérifier les Trios</button>';
@@ -165,13 +188,13 @@ function treasureTrioDetails(groups){
 
 function treasureReflectionDetails(ordinary,multiverse){
  const total=ordinary.reduce((n,g)=>n+g.length,0);
- const list=groups=>groups.slice().sort((a,b)=>b.length-a.length||a[0].name.localeCompare(b[0].name,'fr')).map(g=>{
+ const list=(groups,kind)=>groups.slice().sort((a,b)=>b.length-a.length||a[0].name.localeCompare(b[0].name,'fr')).map(g=>{
   const positions=g.map(c=>state.cards.indexOf(c)+1).filter(p=>p>0).sort((a,b)=>a-b).map(p=>{const l=memoryLocation(p);return l.binder+'.'+l.page+'.'+l.slot;});
   const tcgs=[...new Set(g.map(c=>c.tcg))].join(' · ');
   const refs=[...new Set(g.map(c=>c.ref))].join(' · ');
-  return '<div class="stat-link trio-row trio-layout"><span class="trio-name">'+esc(g[0].name)+'</span><span class="trio-count">'+g.length+' cartes</span><small class="trio-meta">'+esc(tcgs)+' · '+esc(refs)+'</small><span class="trio-positions">'+positions.map(p=>'<span>'+esc(p)+'</span>').join('')+'</span></div>';
+  return '<div class="stat-link trio-row trio-layout"><span class="trio-name">'+esc(g[0].name)+'</span><span class="trio-count">'+treasureVariantBadge(kind,g.length)+'</span><small class="trio-meta">'+esc(tcgs)+' · '+esc(refs)+'</small><span class="trio-positions">'+positions.map(p=>'<span>'+esc(p)+'</span>').join('')+'</span></div>';
  }).join('');
- const details=`${ordinary.length?'<h4>Reflets</h4>'+list(ordinary):''}${multiverse.length?'<h4>Reflets multiversels</h4>'+list(multiverse):''}`;
+ const details=`${ordinary.length?'<h4>Reflets</h4>'+list(ordinary,'reflet'):''}${multiverse.length?'<h4>Reflets multiversels</h4>'+list(multiverse,'multiverse'):''}`;
  return details?atlasFold('reflets','Inventaire des Reflets',atlasPlural(total,'carte reflétée','cartes reflétées'),details):'';
 }
 

@@ -103,7 +103,9 @@
  stroke-linejoin: round;
  overflow: visible;
 }
-.treasures-gallery .treasure-art .nexus-icon { width: min(100%,91px); height: 84px; max-height: 84px; margin: 0; stroke: none; }
+.treasures-gallery :is(.treasure-reflet,.treasure-multiverse,.treasure-convergence) .treasure-art { height: 82px; }
+.treasures-gallery :is(.treasure-reflet,.treasure-multiverse) .treasure-art svg { max-height: 82px; stroke-width: 1.8; }
+.treasures-gallery .treasure-art .nexus-icon { width: min(100%,88px); height: 81px; max-height: 81px; margin: 0; stroke: none; }
 .treasures-gallery .treasure-glint { fill: currentColor; stroke: none; }
 .treasures-gallery .treasure-fine { opacity: .54; }
 .treasures-gallery .treasure-sublime .treasure-art { background: radial-gradient(ellipse,#efc5793d,transparent 69%); }
@@ -117,20 +119,29 @@
 .treasures-gallery .treasure-trio-row-sublime { background: radial-gradient(ellipse at left,#88623528,transparent 70%); }
 .treasures-gallery .treasure-trio-variants { display: inline-flex; align-items: center; justify-content: flex-end; gap: 2px; min-width: 67px; color: #efce90; }
 .treasures-gallery .treasure-trio-variants svg { width: 43px; height: 34px; fill: none; stroke: currentColor; stroke-width: 2; }
+.treasures-gallery .treasure-variants-multiverse { color: #c4a0ce; }
 .treasures-gallery .treasure-trio-variants small { color: inherit; font-variant-numeric: tabular-nums; }
 .treasures-gallery .atlas-enter .treasure-fan { animation: treasure-fan .68s ease-out both; }
-.treasures-gallery .atlas-enter .treasure-mirror-left { animation: treasure-mirror-left .62s ease-out both; }
-.treasures-gallery .atlas-enter .treasure-mirror-right { animation: treasure-mirror-right .62s ease-out both; }
-.treasures-gallery .atlas-enter .treasure-orbits { transform-origin: center; animation: treasure-orbit .9s ease-out both; }
 .treasures-gallery .atlas-enter .treasure-ray { transform-origin: center; animation: treasure-ray .85s ease-out both; }
 .treasures-gallery .atlas-enter .treasure-sand { animation: treasure-sand .95s ease-in both; }
 @keyframes treasure-fan { from { transform: rotate(0deg); opacity: .48; } }
-@keyframes treasure-mirror-left { from { transform: translateX(-8px); opacity: .45; } }
-@keyframes treasure-mirror-right { from { transform: translateX(8px); opacity: .45; } }
-@keyframes treasure-orbit { from { transform: rotate(-35deg); opacity: .55; } }
 @keyframes treasure-ray { 0% { transform: scale(.83); opacity: .48; } 55% { opacity: 1; } }
 @keyframes treasure-sand { 0%,100% { opacity: 0; } 25%,75% { opacity: 1; } 100% { transform: translateY(11px); } }
 @keyframes treasure-diamond { 0%,100% { filter: drop-shadow(0 0 0 transparent); } 50% { filter: drop-shadow(0 0 9px #fbc86cb3); } }
+@media (prefers-reduced-motion: no-preference) {
+ .treasures-gallery .treasure-foil { animation: treasure-foil-sweep 4.8s linear infinite; }
+ @supports (offset-path: path("M 0 0 L 1 1")) {
+  .treasures-gallery .treasure-satellite {
+   offset-path: path("M 103 45 A 43 14 0 1 1 17 45 A 43 14 0 1 1 103 45");
+   offset-anchor: center;
+   offset-rotate: 0deg;
+   transform-box: fill-box;
+   animation: treasure-satellite-lap 6s linear infinite;
+  }
+ }
+}
+@keyframes treasure-foil-sweep { to { transform: translateX(76px); } }
+@keyframes treasure-satellite-lap { to { offset-distance: 100%; } }
 @media(prefers-reduced-motion:reduce) {
  .treasures-gallery .atlas-enter * { animation: none !important; }
 }
