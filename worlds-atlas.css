@@ -1,12 +1,12 @@
-.worlds-atlas {
+:is(.worlds-atlas,.companions-route) {
  --atlas-line: #593338;
  --atlas-red: #ff6a73;
  --atlas-soft: #d3b8ba;
  --atlas-accent: #d43b48;
  color: #f7edef;
 }
-.worlds-atlas .stat-chapter { margin-bottom: 12px; }
-.worlds-atlas .atlas-summary {
+:is(.worlds-atlas,.companions-route) .stat-chapter { margin-bottom: 12px; }
+:is(.worlds-atlas,.companions-route) .atlas-summary {
  text-align: center;
  margin: 20px 0 23px;
  padding: 18px 0 19px;
@@ -14,31 +14,31 @@
  border-bottom: 1px solid var(--atlas-line);
  background: radial-gradient(ellipse at 50% 4%,#56202855,transparent 64%);
 }
-.worlds-atlas .atlas-metric {
+:is(.worlds-atlas,.companions-route) .atlas-metric {
  flex: 0 1 32%;
  min-width: 0;
  display: grid;
  justify-items: center;
  gap: 2px;
 }
-.worlds-atlas .atlas-metric strong {
+:is(.worlds-atlas,.companions-route) .atlas-metric strong {
  color: #faeff0;
  font-size: clamp(1.35rem,6.6vw,1.9rem);
  font-variant-numeric: tabular-nums;
  line-height: 1;
 }
-.worlds-atlas .atlas-summary-main strong {
+:is(.worlds-atlas,.companions-route) .atlas-summary-main strong {
  color: var(--atlas-red);
  font-size: clamp(3.2rem,13vw,4.6rem);
  letter-spacing: -.065em;
 }
-.worlds-atlas .atlas-metric > span { color: var(--atlas-soft); }
-.worlds-atlas .atlas-metric-row { display: flex; justify-content: center; gap: 3px; margin-top: 15px; }
-.worlds-atlas .b33-month-change { display: flex; align-items: center; gap: 3px; min-height: 16px; font-size: .72rem; color: #b6a4a8; }
-.worlds-atlas .b33-month-up { color: #74dd94; }
-.worlds-atlas .b33-month-down { color: #ff8187; }
-.worlds-atlas .b33-month-change svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-.worlds-atlas .atlas-section {
+:is(.worlds-atlas,.companions-route) .atlas-metric > span { color: var(--atlas-soft); }
+:is(.worlds-atlas,.companions-route) .atlas-metric-row { display: flex; justify-content: center; gap: 3px; margin-top: 15px; }
+:is(.worlds-atlas,.companions-route) .b33-month-change { display: flex; align-items: center; gap: 3px; min-height: 16px; font-size: .72rem; color: #b6a4a8; }
+:is(.worlds-atlas,.companions-route) .b33-month-up { color: #74dd94; }
+:is(.worlds-atlas,.companions-route) .b33-month-down { color: #ff8187; }
+:is(.worlds-atlas,.companions-route) .b33-month-change svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+:is(.worlds-atlas,.companions-route) .atlas-section {
  margin: 0 0 18px;
  padding: 15px 0 0;
  background: transparent;
@@ -46,9 +46,9 @@
  border-top: 1px solid var(--atlas-line);
  border-radius: 0;
 }
-.worlds-atlas .atlas-section h3 { margin: 0 0 12px; font-size: 1.08rem; }
-.worlds-atlas .atlas-section h3 small { font-size: .78rem; color: var(--atlas-soft); }
-.worlds-atlas .atlas-section h4 { padding: 0; margin: 0 0 8px; font-size: .88rem; }
+:is(.worlds-atlas,.companions-route) .atlas-section h3 { margin: 0 0 12px; font-size: 1.08rem; }
+:is(.worlds-atlas,.companions-route) .atlas-section h3 small { font-size: .78rem; color: var(--atlas-soft); }
+:is(.worlds-atlas,.companions-route) .atlas-section h4 { padding: 0; margin: 0 0 8px; font-size: .88rem; }
 .worlds-atlas :is(.atlas-fold,.atlas-set-tier) > summary {
  position: relative;
  display: flex;
@@ -73,17 +73,17 @@
 }
 .worlds-atlas details[open] > summary > .atlas-chevron { transform: rotate(225deg); margin-top: 5px; }
 .worlds-atlas .atlas-fold-content { padding-top: 12px; }
-.worlds-atlas :is(button,input,summary,[tabindex]):focus-visible { outline: 2px solid #ff8390; outline-offset: 3px; }
-.worlds-atlas .atlas-rank-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+:is(.worlds-atlas,.companions-route) :is(button,input,summary,[tabindex]):focus-visible { outline: 2px solid #ff8390; outline-offset: 3px; }
+:is(.worlds-atlas,.companions-route) .atlas-rank-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-.worlds-atlas .atlas-podium {
+:is(.worlds-atlas,.companions-route) .atlas-podium {
  display: grid;
  grid-template-columns: repeat(3,minmax(0,1fr));
  align-items: end;
  gap: 5px;
  margin: 14px 0 12px;
 }
-.worlds-atlas .atlas-podium-entry {
+:is(.worlds-atlas,.companions-route) .atlas-podium-entry {
  min-width: 0;
  display: flex;
  flex-direction: column;
@@ -96,13 +96,13 @@
  background: transparent;
  padding: 0;
 }
-.worlds-atlas .atlas-podium-entry[data-place="1"] { grid-column: 2; --atlas-metal: #dfb55f; --atlas-step: 86px; }
-.worlds-atlas .atlas-podium-entry[data-place="2"] { grid-column: 1; --atlas-metal: #c1cbd9; --atlas-step: 63px; color: #dfebfb; }
-.worlds-atlas .atlas-podium-entry[data-place="3"] { grid-column: 3; --atlas-metal: #cd8965; --atlas-step: 46px; color: #f4b996; }
-.worlds-atlas .atlas-podium-entry strong { font-size: clamp(.72rem,3vw,.98rem); line-height: 1.14; overflow-wrap: anywhere; }
-.worlds-atlas .atlas-podium-entry > small { font-size: .72rem; color: #e3c9cc; }
-.worlds-atlas .atlas-podium-entry > svg { width: 26px; height: 26px; margin: 0 auto; color: var(--atlas-metal); filter: drop-shadow(0 0 7px #e8ad5675); }
-.worlds-atlas .atlas-podium-step {
+:is(.worlds-atlas,.companions-route) .atlas-podium-entry[data-place="1"] { grid-column: 2; --atlas-metal: #dfb55f; --atlas-step: 86px; }
+:is(.worlds-atlas,.companions-route) .atlas-podium-entry[data-place="2"] { grid-column: 1; --atlas-metal: #c1cbd9; --atlas-step: 63px; color: #dfebfb; }
+:is(.worlds-atlas,.companions-route) .atlas-podium-entry[data-place="3"] { grid-column: 3; --atlas-metal: #cd8965; --atlas-step: 46px; color: #f4b996; }
+:is(.worlds-atlas,.companions-route) .atlas-podium-entry strong { font-size: clamp(.72rem,3vw,.98rem); line-height: 1.14; overflow-wrap: anywhere; }
+:is(.worlds-atlas,.companions-route) .atlas-podium-entry > small { font-size: .72rem; color: #e3c9cc; }
+:is(.worlds-atlas,.companions-route) .atlas-podium-entry > svg { width: 26px; height: 26px; margin: 0 auto; color: var(--atlas-metal); filter: drop-shadow(0 0 7px #e8ad5675); }
+:is(.worlds-atlas,.companions-route) .atlas-podium-step {
  display: block;
  height: var(--atlas-step);
  margin-top: 3px;
@@ -295,11 +295,11 @@
 .worlds-atlas .atlas-language small { font-variant-numeric: tabular-nums; }
 .worlds-atlas .atlas-missing { color: var(--atlas-soft); font-size: .75rem; margin: 7px 0; }
 
-.worlds-atlas .atlas-enter .atlas-metric { animation: atlas-appear .4s ease-out both; }
+:is(.worlds-atlas,.companions-route) .atlas-enter .atlas-metric { animation: atlas-appear .4s ease-out both; }
 .worlds-atlas .atlas-enter .atlas-color-band { animation: atlas-fill .55s ease-out both; }
-.worlds-atlas .atlas-enter .atlas-podium-step { animation: atlas-rise .55s cubic-bezier(.15,.7,.25,1) both; }
-.worlds-atlas .atlas-enter .atlas-podium-entry[data-place="1"] .atlas-podium-step { animation-delay: .12s; }
-.worlds-atlas .atlas-enter .atlas-podium-entry[data-place="2"] .atlas-podium-step { animation-delay: .06s; }
+:is(.worlds-atlas,.companions-route) .atlas-enter .atlas-podium-step { animation: atlas-rise .55s cubic-bezier(.15,.7,.25,1) both; }
+:is(.worlds-atlas,.companions-route) .atlas-enter .atlas-podium-entry[data-place="1"] .atlas-podium-step { animation-delay: .12s; }
+:is(.worlds-atlas,.companions-route) .atlas-enter .atlas-podium-entry[data-place="2"] .atlas-podium-step { animation-delay: .06s; }
 .worlds-atlas .atlas-enter .atlas-meter i { animation: atlas-fill .55s ease-out both; }
 .worlds-atlas .atlas-enter .atlas-column-well i { animation: atlas-rise .55s ease-out both; }
 .worlds-atlas .atlas-enter .viz-ring-segment { animation: atlas-ring .65s ease-out both; }

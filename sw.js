@@ -1,7 +1,7 @@
-const CACHE='binder33-cache-v92';
+const CACHE='binder33-cache-v93';
 const ROOT=new URL('./',self.location.href);
 const MAP_DATA_PATHS=['./shop-map-communes/','./shop-map-germany/'].map(path=>new URL(path,ROOT).pathname);
-const ASSETS=['./','./index.html','./quest-campaigns.js','./artifacts.js','./seasons.js','./annual-recap.js','./annual-view.js','./annual.css','./artifacts.css','./prestige.js','./prestige.css','./statistics.js','./statistics.css','./stats-home.js','./stats-home.css','./worlds-atlas.js','./worlds-atlas.css','./expedition-sky.js','./portrait-view.js','./expedition-view.css','./system.css','./cards.json','./manifest.json','./icon.png','./tcg-list.json','./shop-map-countries.json','./shop-map-france.json'];
+const ASSETS=['./','./index.html','./quest-campaigns.js','./artifacts.js','./seasons.js','./annual-recap.js','./annual-view.js','./annual.css','./artifacts.css','./prestige.js','./prestige.css','./statistics.js','./statistics.css','./stats-home.js','./stats-home.css','./worlds-atlas.js','./companion-influence.js','./companion-route.js','./companion-route.css','./worlds-atlas.css','./expedition-sky.js','./portrait-view.js','./expedition-view.css','./system.css','./cards.json','./manifest.json','./icon.png','./tcg-list.json','./shop-map-countries.json','./shop-map-france.json'];
 self.addEventListener('install',e=>e.waitUntil((async()=>{const c=await caches.open(CACHE);await c.addAll(ASSETS.map(p=>new Request(new URL(p,ROOT),{cache:'reload'})));await self.skipWaiting();})()));
 self.addEventListener('activate',e=>e.waitUntil((async()=>{await self.clients.claim();await Promise.all((await caches.keys()).filter(k=>k.startsWith('binder33-')&&k!==CACHE).map(k=>caches.delete(k)));})()));
 self.addEventListener('fetch',e=>{const r=e.request,u=new URL(r.url);if(r.method!=='GET'||u.origin!==ROOT.origin||!u.pathname.startsWith(ROOT.pathname))return;
