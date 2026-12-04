@@ -1,12 +1,12 @@
-:is(.worlds-atlas,.companions-route) {
+:is(.worlds-atlas,.companions-route,.treasures-gallery) {
  --atlas-line: #593338;
  --atlas-red: #ff6a73;
  --atlas-soft: #d3b8ba;
  --atlas-accent: #d43b48;
  color: #f7edef;
 }
-:is(.worlds-atlas,.companions-route) .stat-chapter { margin-bottom: 12px; }
-:is(.worlds-atlas,.companions-route) .atlas-summary {
+:is(.worlds-atlas,.companions-route,.treasures-gallery) .stat-chapter { margin-bottom: 12px; }
+:is(.worlds-atlas,.companions-route,.treasures-gallery) .atlas-summary {
  text-align: center;
  margin: 20px 0 23px;
  padding: 18px 0 19px;
@@ -14,31 +14,31 @@
  border-bottom: 1px solid var(--atlas-line);
  background: radial-gradient(ellipse at 50% 4%,#56202855,transparent 64%);
 }
-:is(.worlds-atlas,.companions-route) .atlas-metric {
+:is(.worlds-atlas,.companions-route,.treasures-gallery) .atlas-metric {
  flex: 0 1 32%;
  min-width: 0;
  display: grid;
  justify-items: center;
  gap: 2px;
 }
-:is(.worlds-atlas,.companions-route) .atlas-metric strong {
+:is(.worlds-atlas,.companions-route,.treasures-gallery) .atlas-metric strong {
  color: #faeff0;
  font-size: clamp(1.35rem,6.6vw,1.9rem);
  font-variant-numeric: tabular-nums;
  line-height: 1;
 }
-:is(.worlds-atlas,.companions-route) .atlas-summary-main strong {
+:is(.worlds-atlas,.companions-route,.treasures-gallery) .atlas-summary-main strong {
  color: var(--atlas-red);
  font-size: clamp(3.2rem,13vw,4.6rem);
  letter-spacing: -.065em;
 }
-:is(.worlds-atlas,.companions-route) .atlas-metric > span { color: var(--atlas-soft); }
-:is(.worlds-atlas,.companions-route) .atlas-metric-row { display: flex; justify-content: center; gap: 3px; margin-top: 15px; }
-:is(.worlds-atlas,.companions-route) .b33-month-change { display: flex; align-items: center; gap: 3px; min-height: 16px; font-size: .72rem; color: #b6a4a8; }
-:is(.worlds-atlas,.companions-route) .b33-month-up { color: #74dd94; }
-:is(.worlds-atlas,.companions-route) .b33-month-down { color: #ff8187; }
-:is(.worlds-atlas,.companions-route) .b33-month-change svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-:is(.worlds-atlas,.companions-route) .atlas-section {
+:is(.worlds-atlas,.companions-route,.treasures-gallery) .atlas-metric > span { color: var(--atlas-soft); }
+:is(.worlds-atlas,.companions-route,.treasures-gallery) .atlas-metric-row { display: flex; justify-content: center; gap: 3px; margin-top: 15px; }
+:is(.worlds-atlas,.companions-route,.treasures-gallery) .b33-month-change { display: flex; align-items: center; gap: 3px; min-height: 16px; font-size: .72rem; color: #b6a4a8; }
+:is(.worlds-atlas,.companions-route,.treasures-gallery) .b33-month-up { color: #74dd94; }
+:is(.worlds-atlas,.companions-route,.treasures-gallery) .b33-month-down { color: #ff8187; }
+:is(.worlds-atlas,.companions-route,.treasures-gallery) .b33-month-change svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+:is(.worlds-atlas,.companions-route,.treasures-gallery) .atlas-section {
  margin: 0 0 18px;
  padding: 15px 0 0;
  background: transparent;
@@ -46,10 +46,10 @@
  border-top: 1px solid var(--atlas-line);
  border-radius: 0;
 }
-:is(.worlds-atlas,.companions-route) .atlas-section h3 { margin: 0 0 12px; font-size: 1.08rem; }
-:is(.worlds-atlas,.companions-route) .atlas-section h3 small { font-size: .78rem; color: var(--atlas-soft); }
-:is(.worlds-atlas,.companions-route) .atlas-section h4 { padding: 0; margin: 0 0 8px; font-size: .88rem; }
-.worlds-atlas :is(.atlas-fold,.atlas-set-tier) > summary {
+:is(.worlds-atlas,.companions-route,.treasures-gallery) .atlas-section h3 { margin: 0 0 12px; font-size: 1.08rem; }
+:is(.worlds-atlas,.companions-route,.treasures-gallery) .atlas-section h3 small { font-size: .78rem; color: var(--atlas-soft); }
+:is(.worlds-atlas,.companions-route,.treasures-gallery) .atlas-section h4 { padding: 0; margin: 0 0 8px; font-size: .88rem; }
+:is(.worlds-atlas,.treasures-gallery) :is(.atlas-fold,.atlas-set-tier) > summary {
  position: relative;
  display: flex;
  flex-wrap: wrap;
@@ -59,10 +59,10 @@
  cursor: pointer;
  list-style: none;
 }
-.worlds-atlas :is(.atlas-fold,.atlas-set-tier) > summary::-webkit-details-marker { display: none; }
-.worlds-atlas .atlas-fold-heading { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
-.worlds-atlas .atlas-fold-heading > small { color: var(--atlas-soft); font-size: .755rem; }
-.worlds-atlas .atlas-chevron {
+:is(.worlds-atlas,.treasures-gallery) :is(.atlas-fold,.atlas-set-tier) > summary::-webkit-details-marker { display: none; }
+:is(.worlds-atlas,.treasures-gallery) .atlas-fold-heading { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+:is(.worlds-atlas,.treasures-gallery) .atlas-fold-heading > small { color: var(--atlas-soft); font-size: .755rem; }
+:is(.worlds-atlas,.treasures-gallery) .atlas-chevron {
  flex: none;
  width: 7px;
  height: 7px;
@@ -71,19 +71,19 @@
  transform: rotate(45deg);
  margin: 0 4px 4px 2px;
 }
-.worlds-atlas details[open] > summary > .atlas-chevron { transform: rotate(225deg); margin-top: 5px; }
-.worlds-atlas .atlas-fold-content { padding-top: 12px; }
-:is(.worlds-atlas,.companions-route) :is(button,input,summary,[tabindex]):focus-visible { outline: 2px solid #ff8390; outline-offset: 3px; }
-:is(.worlds-atlas,.companions-route) .atlas-rank-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+:is(.worlds-atlas,.treasures-gallery) details[open] > summary > .atlas-chevron { transform: rotate(225deg); margin-top: 5px; }
+:is(.worlds-atlas,.treasures-gallery) .atlas-fold-content { padding-top: 12px; }
+:is(.worlds-atlas,.companions-route,.treasures-gallery) :is(button,input,summary,[tabindex]):focus-visible { outline: 2px solid #ff8390; outline-offset: 3px; }
+:is(.worlds-atlas,.companions-route,.treasures-gallery) .atlas-rank-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-:is(.worlds-atlas,.companions-route) .atlas-podium {
+:is(.worlds-atlas,.companions-route,.treasures-gallery) .atlas-podium {
  display: grid;
  grid-template-columns: repeat(3,minmax(0,1fr));
  align-items: end;
  gap: 5px;
  margin: 14px 0 12px;
 }
-:is(.worlds-atlas,.companions-route) .atlas-podium-entry {
+:is(.worlds-atlas,.companions-route,.treasures-gallery) .atlas-podium-entry {
  min-width: 0;
  display: flex;
  flex-direction: column;
@@ -96,13 +96,13 @@
  background: transparent;
  padding: 0;
 }
-:is(.worlds-atlas,.companions-route) .atlas-podium-entry[data-place="1"] { grid-column: 2; --atlas-metal: #dfb55f; --atlas-step: 86px; }
-:is(.worlds-atlas,.companions-route) .atlas-podium-entry[data-place="2"] { grid-column: 1; --atlas-metal: #c1cbd9; --atlas-step: 63px; color: #dfebfb; }
-:is(.worlds-atlas,.companions-route) .atlas-podium-entry[data-place="3"] { grid-column: 3; --atlas-metal: #cd8965; --atlas-step: 46px; color: #f4b996; }
-:is(.worlds-atlas,.companions-route) .atlas-podium-entry strong { font-size: clamp(.72rem,3vw,.98rem); line-height: 1.14; overflow-wrap: anywhere; }
-:is(.worlds-atlas,.companions-route) .atlas-podium-entry > small { font-size: .72rem; color: #e3c9cc; }
-:is(.worlds-atlas,.companions-route) .atlas-podium-entry > svg { width: 26px; height: 26px; margin: 0 auto; color: var(--atlas-metal); filter: drop-shadow(0 0 7px #e8ad5675); }
-:is(.worlds-atlas,.companions-route) .atlas-podium-step {
+:is(.worlds-atlas,.companions-route,.treasures-gallery) .atlas-podium-entry[data-place="1"] { grid-column: 2; --atlas-metal: #dfb55f; --atlas-step: 86px; }
+:is(.worlds-atlas,.companions-route,.treasures-gallery) .atlas-podium-entry[data-place="2"] { grid-column: 1; --atlas-metal: #c1cbd9; --atlas-step: 63px; color: #dfebfb; }
+:is(.worlds-atlas,.companions-route,.treasures-gallery) .atlas-podium-entry[data-place="3"] { grid-column: 3; --atlas-metal: #cd8965; --atlas-step: 46px; color: #f4b996; }
+:is(.worlds-atlas,.companions-route,.treasures-gallery) .atlas-podium-entry strong { font-size: clamp(.72rem,3vw,.98rem); line-height: 1.14; overflow-wrap: anywhere; }
+:is(.worlds-atlas,.companions-route,.treasures-gallery) .atlas-podium-entry > small { font-size: .72rem; color: #e3c9cc; }
+:is(.worlds-atlas,.companions-route,.treasures-gallery) .atlas-podium-entry > svg { width: 26px; height: 26px; margin: 0 auto; color: var(--atlas-metal); filter: drop-shadow(0 0 7px #e8ad5675); }
+:is(.worlds-atlas,.companions-route,.treasures-gallery) .atlas-podium-step {
  display: block;
  height: var(--atlas-step);
  margin-top: 3px;
@@ -295,11 +295,11 @@
 .worlds-atlas .atlas-language small { font-variant-numeric: tabular-nums; }
 .worlds-atlas .atlas-missing { color: var(--atlas-soft); font-size: .75rem; margin: 7px 0; }
 
-:is(.worlds-atlas,.companions-route) .atlas-enter .atlas-metric { animation: atlas-appear .4s ease-out both; }
+:is(.worlds-atlas,.companions-route,.treasures-gallery) .atlas-enter .atlas-metric { animation: atlas-appear .4s ease-out both; }
 .worlds-atlas .atlas-enter .atlas-color-band { animation: atlas-fill .55s ease-out both; }
-:is(.worlds-atlas,.companions-route) .atlas-enter .atlas-podium-step { animation: atlas-rise .55s cubic-bezier(.15,.7,.25,1) both; }
-:is(.worlds-atlas,.companions-route) .atlas-enter .atlas-podium-entry[data-place="1"] .atlas-podium-step { animation-delay: .12s; }
-:is(.worlds-atlas,.companions-route) .atlas-enter .atlas-podium-entry[data-place="2"] .atlas-podium-step { animation-delay: .06s; }
+:is(.worlds-atlas,.companions-route,.treasures-gallery) .atlas-enter .atlas-podium-step { animation: atlas-rise .55s cubic-bezier(.15,.7,.25,1) both; }
+:is(.worlds-atlas,.companions-route,.treasures-gallery) .atlas-enter .atlas-podium-entry[data-place="1"] .atlas-podium-step { animation-delay: .12s; }
+:is(.worlds-atlas,.companions-route,.treasures-gallery) .atlas-enter .atlas-podium-entry[data-place="2"] .atlas-podium-step { animation-delay: .06s; }
 .worlds-atlas .atlas-enter .atlas-meter i { animation: atlas-fill .55s ease-out both; }
 .worlds-atlas .atlas-enter .atlas-column-well i { animation: atlas-rise .55s ease-out both; }
 .worlds-atlas .atlas-enter .viz-ring-segment { animation: atlas-ring .65s ease-out both; }

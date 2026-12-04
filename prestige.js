@@ -304,25 +304,6 @@ function prestigeGlobal() {
       <small>Joyau du mois</small>${monthlyJewel===null?'':statsDeltaMarkup(jewelChange)}
     </div></div></section>`;
 }
-function prestigeJewels() {
-  const rows = prestigeRanked(state.cards);
-  const line = ({card,value},rank) => `<button type="button" class="prestige-jewel" onclick="prestigeOpenCard(${Number(card.id)})">
-    ${rank?'<span class="prestige-rank">'+rank+'</span>':''}<span><strong>${esc(card.name)}</strong>
-    <small>${[card.ref,card.tcg,card.rarity,card.lang].map(esc).join(' · ')}</small></span>${prestigeMark(value)}</button>`;
-  const rank = i => rows.findIndex(row=>row.value===rows[i].value)+1;
-  const worlds = new Map();
-  for(const row of rows) {
-    const key = tcgCanonical(row.card.tcg);
-    if(!worlds.has(key)) worlds.set(key,[]);
-    const leaders = worlds.get(key);
-    if(!leaders.length || leaders[0].value===row.value) leaders.push(row);
-  }
-  return statFold('prestige-jewels','Les Joyaux du Binder',rows.length+(rows.length===1?' carte':' cartes'),`
-    ${statJewel(rows[0] && prestigeCardSnapshot(rows[0].card,rows[0].value))}
-    <div class="prestige-jewel-podium">${rows.slice(0,3).map((row,i)=>line(row,rank(i))).join('') || '<p class="muted">Aucune carte.</p>'}</div>
-    ${rows.length>3?statFold('prestige-all','Classement complet',rows.length+' cartes',rows.map((row,i)=>line(row,rank(i))).join('')):''}
-    ${worlds.size?statFold('prestige-worlds','Joyaux des univers',worlds.size+' TCG',[...worlds.values()].flat().map(row=>line(row)).join('')):''}`);
-}
 function prestigeOpenCard(id) {
   const card = state.cards.find(c=>c.id===id);
   if(card && !questSearchRequest()) edit(card);

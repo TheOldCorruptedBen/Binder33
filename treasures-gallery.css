@@ -1,0 +1,141 @@
+.treasures-gallery {
+ --treasure-gold: #efc579;
+ --treasure-soft: #d3bda1;
+ --treasure-line: #654838;
+ --atlas-line: var(--treasure-line);
+ --atlas-soft: var(--treasure-soft);
+}
+.treasures-gallery .atlas-summary {
+ background: radial-gradient(ellipse at 50% 4%,#7b542c55,transparent 65%);
+}
+.treasures-gallery .atlas-summary-main strong { color: var(--treasure-gold); }
+.treasures-gallery .atlas-section { margin: 0 0 20px; }
+.treasures-gallery .atlas-section h3 { color: #f5dfb9; }
+.treasures-gallery .atlas-fold { margin: 10px 0 0; padding-top: 11px; }
+.treasures-gallery .atlas-chevron { border-color: var(--treasure-gold); }
+.treasures-gallery :is(h4,h5) { color: #e6c496; margin: 7px 0; }
+.treasures-gallery :is(button,summary):focus-visible { outline-color: #eac578; }
+
+.treasures-gallery .treasure-jewel {
+ width: 100%;
+ padding: 18px 10px;
+ display: grid;
+ justify-items: center;
+ gap: 5px;
+ border: 1px solid #6f5030;
+ border-radius: 12px;
+ background: radial-gradient(ellipse at 50% 18%,#70502761,transparent 70%),#1f1713;
+ color: #f4e3c9;
+ overflow: hidden;
+}
+.treasures-gallery .treasure-jewel > strong { font-size: clamp(1.05rem,4.6vw,1.52rem); overflow-wrap: anywhere; }
+.treasures-gallery .treasure-jewel > small { color: var(--treasure-soft); overflow-wrap: anywhere; }
+.treasures-gallery .treasure-jewel-label { color: #dbb78a; font-size: .79rem; }
+.treasures-gallery .treasure-jewel-score {
+ color: var(--treasure-gold);
+ font-size: clamp(2.2rem,10vw,3.8rem);
+ font-variant-numeric: tabular-nums;
+ line-height: 1.03;
+}
+.treasures-gallery .treasure-diamond {
+ color: var(--treasure-gold);
+ display: grid;
+ place-items: center;
+ width: 82px;
+ height: 72px;
+ background: radial-gradient(ellipse,#ecb96635,transparent 69%);
+}
+.treasures-gallery .treasure-diamond svg,.treasures-gallery .treasure-empty-diamond svg { width: 63px; height: 63px; }
+.treasures-gallery .atlas-enter .treasure-diamond svg { animation: treasure-diamond 1.1s ease-out both; }
+.treasures-gallery .treasure-empty-diamond { display: grid; justify-items: center; color: #b29161; opacity: .48; }
+.treasures-gallery .treasure-empty { text-align: center; color: var(--treasure-soft); }
+
+.treasures-gallery .treasure-card-button {
+ display: flex;
+ width: 100%;
+ align-items: center;
+ gap: 7px;
+ border: 0;
+ border-bottom: 1px solid #6548387a;
+ border-radius: 0;
+ padding: 8px 0;
+ min-height: 44px;
+ background: transparent;
+ color: #f4e0c3;
+ text-align: left;
+}
+.treasures-gallery .treasure-card-copy { display: grid; flex: 1; min-width: 0; gap: 3px; overflow-wrap: anywhere; }
+.treasures-gallery .treasure-card-copy small { color: var(--treasure-soft); font-size: .72rem; }
+.treasures-gallery .treasure-card-rank { min-width: 2ch; color: var(--treasure-soft); text-align: center; }
+.treasures-gallery .treasure-card-score { color: var(--treasure-gold); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.treasures-gallery .treasure-podium-card { display: grid; justify-items: center; text-align: center; min-height: 64px; color: inherit; }
+.treasures-gallery .treasure-podium-card small { font-size: .64rem; overflow-wrap: anywhere; }
+.treasures-gallery .treasure-podium-card .treasure-card-score { font-size: .79rem; }
+.treasures-gallery .treasure-podium-card .prestige-diamond { display: none; }
+.treasures-gallery .treasure-world { border-top: 1px solid #6548387a; padding-top: 5px; }
+.treasures-gallery .treasure-world + .treasure-world { margin-top: 10px; }
+
+.treasures-gallery .treasure-exhibits { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 5px; }
+.treasures-gallery .treasure-pair { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.treasures-gallery .treasure-exhibit {
+ display: grid;
+ justify-items: center;
+ text-align: center;
+ align-content: start;
+ min-width: 0;
+ padding: 5px 0 8px;
+ gap: 3px;
+ color: var(--treasure-gold);
+ overflow-wrap: anywhere;
+}
+.treasures-gallery .treasure-exhibit strong { font-size: clamp(1.5rem,7vw,2.1rem); line-height: 1; font-variant-numeric: tabular-nums; }
+.treasures-gallery .treasure-exhibit > span:last-child { color: #e9cda6; font-size: .77rem; line-height: 1.2; }
+.treasures-gallery .treasure-art { height: 77px; width: min(100%,113px); display: grid; place-items: center; position: relative; }
+.treasures-gallery .treasure-exhibit[data-empty] .treasure-art { opacity: .44; }
+.treasures-gallery .treasure-art svg {
+ display: block;
+ width: 100%;
+ max-height: 77px;
+ fill: none;
+ stroke: currentColor;
+ stroke-width: 1.55;
+ stroke-linecap: round;
+ stroke-linejoin: round;
+ overflow: visible;
+}
+.treasures-gallery .treasure-art .nexus-icon { width: 58px; stroke: none; }
+.treasures-gallery .treasure-art .nexus-icon stop { animation: none; }
+.treasures-gallery .treasure-glint { fill: currentColor; stroke: none; }
+.treasures-gallery .treasure-fine { opacity: .54; }
+.treasures-gallery .treasure-sublime .treasure-art { background: radial-gradient(ellipse,#efc5793d,transparent 69%); }
+.treasures-gallery .treasure-sublime { color: #f9d991; }
+.treasures-gallery .treasure-multiple { position: absolute; right: 0; bottom: 1px; border-radius: 10px; padding: 2px 6px; background: #422d20; font-size: .74rem; }
+.treasures-gallery .treasure-fan { transform: rotate(var(--angle)); transform-origin: 60px 75px; fill: #241a15; }
+.treasures-gallery .treasure-multiverse { color: #c4a0ce; }
+.treasures-gallery .treasure-vestige { color: #c39970; }
+.treasures-gallery .treasure-single .treasure-art { height: 88px; background: radial-gradient(ellipse,#c3955330,transparent 68%); }
+.treasures-gallery .treasure-single .treasure-exhibit { margin: auto; }
+.treasures-gallery .treasure-single .vestige-lore { margin: 10px 2px 0; }
+.treasures-gallery .treasure-trio-row-sublime { background: radial-gradient(ellipse at left,#88623528,transparent 70%); }
+.treasures-gallery .treasure-trio-variants { width: 54px; vertical-align: middle; display: inline-flex; color: #efce90; position: relative; }
+.treasures-gallery .treasure-trio-variants svg { width: 100%; height: 34px; fill: none; stroke: currentColor; }
+.treasures-gallery .treasure-trio-variants small { position: absolute; right: 0; bottom: 0; }
+.treasures-gallery .atlas-enter .treasure-fan { animation: treasure-fan .68s ease-out both; }
+.treasures-gallery .atlas-enter .treasure-mirror-left { animation: treasure-mirror-left .62s ease-out both; }
+.treasures-gallery .atlas-enter .treasure-mirror-right { animation: treasure-mirror-right .62s ease-out both; }
+.treasures-gallery .atlas-enter .treasure-orbits { transform-origin: center; animation: treasure-orbit .9s ease-out both; }
+.treasures-gallery .atlas-enter .nexus-icon { animation: treasure-nexus .7s ease-out both; }
+.treasures-gallery .atlas-enter .treasure-ray { transform-origin: center; animation: treasure-ray .85s ease-out both; }
+.treasures-gallery .atlas-enter .treasure-sand { animation: treasure-sand .95s ease-in both; }
+@keyframes treasure-fan { from { transform: rotate(0deg); opacity: .48; } }
+@keyframes treasure-mirror-left { from { transform: translateX(-8px); opacity: .45; } }
+@keyframes treasure-mirror-right { from { transform: translateX(8px); opacity: .45; } }
+@keyframes treasure-orbit { from { transform: rotate(-35deg); opacity: .55; } }
+@keyframes treasure-nexus { from { transform: scale(1.16); opacity: .4; } }
+@keyframes treasure-ray { 0% { transform: scale(.83); opacity: .48; } 55% { opacity: 1; } }
+@keyframes treasure-sand { 0%,100% { opacity: 0; } 25%,75% { opacity: 1; } 100% { transform: translateY(11px); } }
+@keyframes treasure-diamond { 0%,100% { filter: drop-shadow(0 0 0 transparent); } 50% { filter: drop-shadow(0 0 9px #fbc86cb3); } }
+@media(prefers-reduced-motion:reduce) {
+ .treasures-gallery .atlas-enter *,
+ .treasures-gallery .treasure-art .nexus-icon stop { animation: none !important; }
+}
