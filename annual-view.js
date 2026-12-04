@@ -105,7 +105,7 @@ function openAnnual(edition) {
     dialog.remove();
     if(before?.isConnected) before.focus({preventScroll:true});
     // The seasonal hand-off may have created a new Journal entry point.
-    if(page==='journal'&&!checkBinderStorage()&&!document.querySelector('.annual-archives')) renderJournal();
+    if(page==='journal'&&journalSection==='time'&&!checkBinderStorage()&&!document.querySelector('.annual-archives')) renderJournal();
   },{once:true});
   document.body.append(dialog);
   dialog.showModal();

@@ -468,32 +468,19 @@ function chronicleBack(){
 }
 
 function chronicleGoToExploration(id,button){
- const entry=state.journal.entries.find(row=>row.kind==='exploration-report'&&String(row.explorationId)===id);
  const journey=exList().find(row=>String(row.id)===id);
  if(!journey)return;
  const links=[...$('.chronicles-view').querySelectorAll('[data-chronicle-exploration]')];
  chronicleReturn={destination:'journal',id,index:links.indexOf(button),top:$('main').scrollTop};
- if(entry)journalMonthSelection=entry.day.slice(0,7);
+ journalSection='travel';
+ journalHomeScroll=0;
  page='journal';
  render();
- let report=entry&&document.querySelector(`[data-chronicle-report="${id}"]`);
- if(!report){
-  const exploration=$('#view .exploration-journal');
-  if(!exploration)return;
-  report=document.createElement('section');
-  report.className='journal-entry';
-  report.dataset.chronicleReport=id;
-  report.innerHTML=`<h3>${esc(exTitle(journey))}</h3>${exReport(journey)}`;
-  exploration.append(report);
- }
- if(report.closest('details'))report.closest('details').open=true;
- report.scrollIntoView({block:'start'});
- const back=document.createElement('button');
- back.type='button';
- back.textContent='‹ Les Chroniques de l’Expédition';
- back.onclick=returnToChronicles;
- report.prepend(back);
- back.focus({preventScroll:true});
+ const trip=[...document.querySelectorAll('[data-journal-trip]')].find(item=>item.dataset.journalTrip===id);
+ if(!trip)return;
+ trip.open=true;
+ trip.scrollIntoView({block:'start'});
+ trip.querySelector('[data-journal-stats-return]')?.focus({preventScroll:true});
 }
 
 function returnToChronicles(){
