@@ -14,18 +14,21 @@ function echoCapsule(){
  return {version:1,...echoMetrics(releaseTimeline(state.cards))};
 }
 
+function echoHistoricalTimeline(members) {
+ // An empty date on a surviving card is known to be unrecorded.
+ // A missing date field on an acquisition-only record has unknown coverage.
+ if(!members||!members.every(card=>Object.hasOwn(card,'year')))return null;
+ return releaseTimeline(members);
+}
+
 function echoBaseline(capsule=statsPreviousCapsule()){
  if(!capsule)return null;
- if(capsule.cards===0)return echoMetrics({rows:[]});
  const saved=capsule.timeEchoes;
  if(saved?.version===1&&statsCount(saved.years)!==null&&statsCount(saved.decades)!==null&&
   (saved.years===0||(validYear(saved.first)&&validYear(saved.last)&&saved.first<=saved.last&&
    (saved.months===null||statsCount(saved.months)!==null))))return saved;
- // The old seals omit release dates. Verify membership at the seal, then
- // use the recorded release dates of those cards, independently of acquisition.
- const members=statsCapsuleMembership(capsule)?.cards??
-  statsCapsuleRoster(capsule)?.map(({current})=>current);
- return members?echoMetrics(releaseTimeline(members)):null;
+ const timeline=echoHistoricalTimeline(statsCapsuleHistoricalCards(capsule,renownHistory()));
+ return timeline?echoMetrics(timeline):null;
 }
 
 function echoMonthly(current,previous){

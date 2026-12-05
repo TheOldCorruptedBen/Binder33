@@ -77,38 +77,129 @@ function heritageExplorationArchive(capsule,entries) {
   reportedIds.size!==ids.size||[...ids].some(id=>!reportedIds.has(id)))return null;
  const duration=before.map(exploration=>travelElapsed(exploration));
  const minutes=duration.every(Number.isFinite)?duration.map(ms=>Math.floor(ms/60000)):null;
- return {count:before.length,total:minutes?.reduce((sum,value)=>sum+value,0),longest:minutes?Math.max(...minutes):null};
+ return {closed:before,count:before.length,total:minutes?.reduce((sum,value)=>sum+value,0),longest:minutes?Math.max(...minutes):null};
 }
 
-function heritageMirrorRows(capsule,entries,readHistory) {
+function heritageExplorationCards(capsule,archive,history,members) {
+ if(!archive||!history?.complete||!members)return null;
+ const closed=archive.closed;
+ if(closed.every(exploration=>Array.isArray(exploration.acquiredCardIds)&&
+  new Set(exploration.acquiredCardIds.map(String)).size===exploration.acquiredCardIds.length)){
+  const ids=new Set(members.map(card=>String(card.id)));
+  const counts=closed.map(exploration=>exploration.acquiredCardIds.filter(id=>ids.has(String(id))).length);
+  // A later reassignment changes the current result. The closing roster takes precedence.
+  if(new Set(closed.flatMap(exploration=>exploration.acquiredCardIds.map(String))).size!==closed.reduce((n,e)=>n+e.acquiredCardIds.length,0))return null;
+  return [counts.reduce((sum,count)=>sum+count,0),Math.max(0,...counts)];
+ }
+ // Legacy reports were made before card IDs were stored at closing. Validate the
+ // automatic association against the dated ledger and the preserved card links.
+ const intervals=closed.map(exploration=>[String(exploration.id),Date.parse(exploration.start),Date.parse(exploration.end)]);
+ if(intervals.some(([,start,end])=>!Number.isFinite(start)||start>end))return null;
+ const dated=renownAtSeal(capsule,history);
+ if(!dated||dated.some(row=>!Number.isFinite(row.time)&&intervals.some(([,start,end])=>
+  row.date>=journalDay(new Date(start))&&row.date<=journalDay(new Date(end)))))return null;
+ const link=new Map();
+ for(const row of dated){
+  const matches=intervals.filter(([,start,end])=>row.time>=start&&row.time<end);
+  if(matches.length>1||matches.length&&row.id===null)return null;
+  if(matches.length)link.set(String(row.id),matches[0][0]);
+ }
+ const linked=new Set(intervals.map(([id])=>id));
+ const counts=new Map();
+ for(const card of members){
+  const id=String(card.id),recorded=String(card.explorationId);
+  if(!linked.has(recorded)&&!link.has(id))continue;
+  if(link.get(id)!==recorded)return null;
+  counts.set(recorded,(counts.get(recorded)||0)+1);
+ }
+ if(link.size!==[...counts.values()].reduce((sum,count)=>sum+count,0))return null;
+ return [link.size,Math.max(0,...counts.values())];
+}
+
+function heritageHistoricalOrigins(capsule,members,history) {
+ if(capsule.cards===0)return [];
+ if(!members||!history?.complete)return null;
+ const byId=new Map((renownAtSeal(capsule,history)||[]).map(row=>[String(row.id),row.record]));
+ const evidence=members.map(card=>byId.get(String(card.id)));
+ const documented=evidence.filter(record=>record&&Object.hasOwn(record,'origin')&&
+  (record.origin!=='gift'||Object.hasOwn(record,'donor')));
+ const rows=originRows(documented);
+ if(documented.length===members.length)return rows;
+ const possible=rows.filter(row=>row.k!=='unknown');
+ // Unrecorded cards cannot introduce a sixth acquisition category.
+ return possible.every(row=>row.n>0)?possible:null;
+}
+
+function heritageHistoricalShopCount(capsule,history,members) {
+ if(!history?.complete||!members)return null;
+ const dated=renownAtSeal(capsule,history);
+ if(!dated)return null;
+ const byId=new Map(dated.map(row=>[String(row.id),row.record]));
+ const confirmed=[];
+ for(const card of members){
+  const record=byId.get(String(card.id));
+  if(!record||!Object.hasOwn(record,'origin')||(personalOrigins.includes(record.origin)&&!Object.hasOwn(record,'shop')))return null;
+  if(renownEligible(record))confirmed.push({key:norm(record.shop)});
+ }
+ return chronicleRegisteredBefore(capsule,confirmed);
+}
+
+function heritageMirrorRows(capsule,entries=state.journal?.entries||[],historySource=renownHistory) {
+ let historyCache;
+ const readHistory=()=>historyCache??=historySource();
+ let historical,roster,hasHistorical=false,hasRoster=false;
+ const members=()=>{
+  if(!hasHistorical){historical=statsCapsuleHistoricalCards(capsule,readHistory(),membership());hasHistorical=true}
+  return historical;
+ };
+ const membership=()=>{
+  if(!hasRoster){roster=statsCapsuleMembership(capsule);hasRoster=true}
+  return roster;
+ };
  const fields=timeCapsuleFieldRows(capsule);
  const [
   tcg,sets,rarities,types,colors,languages
  ]=atlasBaseline(capsule);
  const cardCount=statsCount(capsule.cards);
  const collection=new Map([
-  ['TCG',tcg],['Sets',sets],['Raretés',rarities],['Types',types],['Couleurs',colors],['Langues',languages]
+  ['TCG',()=>tcg??(members()?tcgCounts(members()).length:null)],
+  ['Sets',()=>sets??(members()?.every(card=>Object.hasOwn(card,'set'))?statFieldRows(members(),'set').length:null)],
+  ['Raretés',()=>rarities??(members()?.every(card=>Object.hasOwn(card,'rarity'))?atlasRarityRows(members()).length:null)],
+  ['Types',()=>types??(members()?.every(card=>Object.hasOwn(card,'type'))?statFieldRows(members(),'type').length:null)],
+  ['Couleurs',()=>colors??(members()?.every(card=>Array.isArray(card.colors))?colorDistribution(members()).filter(([name])=>name!=='Sans').length:null)],['Langues',()=>languages??(members()?.every(card=>Object.hasOwn(card,'lang'))?statFieldRows(members(),'lang').length:null)],
+  ['Catégories d’origine renseignées',()=>heritageHistoricalOrigins(capsule,members(),readHistory())?.filter(row=>row.k!=='unknown'&&row.n>0).length]
  ]);
  fields.Collection=fields.Collection.map(([label,value])=>[
-  label,value??collection.get(label)
+  label,value??collection.get(label)?.()
  ]);
  const prestige=capsule.prestige;
  const count=statsCount(prestige?.count)??cardCount;
  const total=Number.isFinite(prestige?.total)&&prestige.total>=0?prestige.total:null;
- const average=count===0?null:Number.isFinite(prestige?.average)&&prestige.average>=0?
+ const average=Number.isFinite(prestige?.average)&&prestige.average>=0?
   prestige.average:count>0&&total!==null?total/count:null;
  fields.Prestige=[['Prestige total',total,'prestige'],['Prestige moyen',average,'prestige']];
 
- const donors=statsDistributionSize(capsule.donors)===null?null:new Set(capsule.donors.map(([name])=>norm(name))).size;
- const namedGifts=donors===null?null:capsule.donors.reduce((sum,[,n])=>sum+n,0);
+ const donorRows=statsDistributionSize(capsule.donors)===null?null:new Map();
+ if(donorRows)for(const [name,count] of capsule.donors){
+  const key=norm(name);
+  donorRows.set(key,(donorRows.get(key)||0)+count);
+ }
  const origins=capsule.origins;
- const noBoosters=statsDistributionSize(origins)!==null&&origins.reduce((sum,[,n])=>sum+n,0)===cardCount&&
-  origins.every(([name])=>originStatDefs.some(([,label])=>label===name))&&!origins.some(([name])=>name==='Boosters');
+ const noBoosters=cardCount===0||(statsDistributionSize(origins)!==null&&origins.reduce((sum,[,n])=>sum+n,0)===cardCount&&
+  origins.every(([name])=>originStatDefs.some(([,label])=>label===name))&&!origins.some(([name])=>name==='Boosters'));
  const roles=Object.fromEntries(fields.Compagnons);
- const guides=roles['Guides du Destin']??(noBoosters?0:null);
- const guided=roles['Découvertes guidées']??(guides===0?0:null);
+ const needRoles=Object.values(roles).some(value=>value===null);
+ const historicalRoles=needRoles?companionHistoricalRoles(capsule,donorRows,membership()):null;
+ const knownDonors=donorRows??historicalRoles?.donors;
+ const knownGuides=historicalRoles?.guides;
+ const donors=knownDonors?.size??(cardCount===0?0:null);
+ const namedGifts=knownDonors?[...knownDonors.values()].reduce((sum,n)=>sum+n,0):cardCount===0?0:null;
+ const guides=roles['Guides du Destin']??(noBoosters?0:knownGuides?.size??null);
+ const guided=roles['Découvertes guidées']??(guides===0?0:knownGuides?[...knownGuides.values()].reduce((sum,n)=>sum+n,0):null);
+ const active=guides===0?donors:knownDonors&&knownGuides&&guides===knownGuides.size?
+  new Set([...knownDonors.keys(),...knownGuides.keys()]).size:null;
  fields.Compagnons=[
-  ['Compagnons actifs',roles['Compagnons actifs']??(guides===0?donors:null)],['Compagnons donateurs',donors],
+  ['Compagnons actifs',roles['Compagnons actifs']??active],['Compagnons donateurs',donors],
   ['Cartes offertes',roles['Cartes offertes']??namedGifts],['Guides du Destin',guides],['Découvertes guidées',guided]
  ];
 
@@ -117,7 +208,15 @@ function heritageMirrorRows(capsule,entries,readHistory) {
   (label==='Trios'&&cardCount!==null&&cardCount<3)||
   (label==='Reflets'&&cardCount!==null&&cardCount<2)||
   (label==='Convergences'&&((cardCount!==null&&cardCount<3)||(Number.isFinite(tcg)&&tcg<3)));
- fields['Les Trésors de l’Expédition']=treasures.map(([label,value])=>[label,value??(zeroTreasure(label)?0:null)]);
+ const historicTreasures=treasures.slice(0,3).some(([,value])=>value===null)?treasureBaseline(capsule,membership()):[];
+ const prints=treasures.slice(0,3).some(([,value])=>value===null)?members():null;
+ if(prints?.every(card=>['name','tcg','ref'].every(key=>typeof card[key]==='string'))){
+  const [trios,reflections,convergences]=treasureTotals(treasureGroups(prints));
+  if(!state.trioReviews?.length||trios===detectTrios(prints).length)historicTreasures[0]??=trios;
+  historicTreasures[1]??=reflections;
+  historicTreasures[2]??=convergences;
+ }
+ fields['Les Trésors de l’Expédition']=treasures.map(([label,value],i)=>[label,value??historicTreasures[i]??(zeroTreasure(label)?0:null)]);
 
  const profiles=capsule.artisans?.version===1?capsule.artisans.profiles:null;
  const profileKeys=profiles&&typeof profiles==='object'&&!Array.isArray(profiles)?Object.keys(profiles):null;
@@ -131,21 +230,46 @@ function heritageMirrorRows(capsule,entries,readHistory) {
   fields['Les Artisans']=fields['Les Artisans'].map(([label,value])=>[label,value??profileCounts.get(label)]);
  }
 
+ const artisans=fields['Les Artisans'];
+ const credits=artisans.some(([,value])=>value==null)?members():null;
+ const artistsKnown=credits?.every(card=>Object.hasOwn(card,'illustrator'));
+ const publishersKnown=credits?.every(card=>Object.hasOwn(card,'publisher'));
+ const creditTotals=artistsKnown||publishersKnown?artisanTotals(artisanRoster(credits,()=>0)):[];
+ const creditValues=[
+  artistsKnown&&publishersKnown?creditTotals[0]:null,artistsKnown?creditTotals[1]:null,artistsKnown?creditTotals[2]:null,
+  publishersKnown?creditTotals[3]:null,publishersKnown?publisherRows(credits).length:null
+ ];
+ fields['Les Artisans']=artisans.map(([label,value],i)=>[label,value??creditValues[i]]);
+
+ const echoes=fields['Les Échos du temps'];
+ const timeline=echoHistoricalTimeline(members());
+ const echoValues=timeline?echoMetrics(timeline):{};
+ const dates=[echoValues.first,echoValues.last,echoValues.years,echoValues.decades,echoValues.months];
+ const landmarks=timeline?[echoGuardCards(timeline.rows[0],false),echoGuardCards(timeline.rows.at(-1),true)]:[];
+ fields['Les Échos du temps']=echoes.map(([label,value,kind],i)=>{
+  const resolved=value??dates[i];
+  const cards=landmarks[i]||[],card=cards[0];
+  const name=card?.name&&Number(card.year)===resolved?
+   card.name+(cards.length>1?` (+${cards.length-1} de même date)`:''):null;
+  return [label,resolved,kind,name];
+ });
+
  const chronicles=fields['Les Chroniques de l’Expédition'];
  const recorded=Object.fromEntries(chronicles);
- const archive=['Explorations terminées','Durée cumulée d’exploration','Plus longue exploration'].some(label=>recorded[label]===null)?
+ const archive=['Explorations terminées','Durée cumulée d’exploration','Plus longue exploration','Cartes acquises en exploration','Record de cartes en exploration'].some(label=>recorded[label]===null)?
   heritageExplorationArchive(capsule,entries):null;
- const history=recorded['Jours d’acquisition']===null?readHistory():null;
+ const history=readHistory();
+ const historicCardCounts=heritageExplorationCards(capsule,archive,history,members());
  const dated=history?.complete?renownAtSeal(capsule,history):null;
  const renown=capsule.chronicles?.version===1?capsule.chronicles.renown:null;
  const shops=renown&&typeof renown==='object'&&!Array.isArray(renown)?Object.entries(renown):null;
  const verifiedShops=shops?.every(([key,score])=>key.startsWith('shop:')&&Number.isFinite(score)&&score>=0)?shops.length:null;
  const chronicleFallback=new Map([
-  ['Échoppes recensées',verifiedShops],
+  ['Échoppes recensées',verifiedShops??(recorded['Échoppes recensées']===null?heritageHistoricalShopCount(capsule,history,members()):null)],
   ['Jours d’acquisition',dated?.length?new Set(dated.map(entry=>entry.date)).size:null],
   ['Explorations terminées',archive?.count],['Durée cumulée d’exploration',archive?.total],['Plus longue exploration',archive?.longest],
-  ['Cartes acquises en exploration',recorded['Explorations terminées']===0?0:null],
-  ['Record de cartes en exploration',recorded['Explorations terminées']===0?0:null]
+  ['Cartes acquises en exploration',recorded['Explorations terminées']===0?0:historicCardCounts?.[0]],
+  ['Record de cartes en exploration',recorded['Explorations terminées']===0?0:historicCardCounts?.[1]]
  ]);
  fields['Les Chroniques de l’Expédition']=chronicles.map(([label,value,kind])=>[label,value??chronicleFallback.get(label),kind]);
  return fields;
@@ -176,33 +300,30 @@ function heritageComparison(a,b,current) {
   (statsDistributionSize(a.rarity)!==null&&statsDistributionSize(b.rarity)!==null&&a.rarity.length===b.rarity.length&&
    a.rarity.every(([name])=>b.rarity.some(([other])=>other===name)));
  const groups=Object.entries(left).map(([family,rows])=>{
-  const rightByName=new Map(right[family].map(([label,value])=>[label,value]));
-  const common=rows.map(([label,value,kind])=>[label,value,rightByName.get(label),kind])
-   .filter(([,x,y])=>Number.isFinite(x)||Number.isFinite(y));
+  const rightByName=new Map(right[family].map(row=>[row[0],row]));
+  const common=rows.map(([label,value,kind,name])=>[label,value,rightByName.get(label)?.[1],kind,name,rightByName.get(label)?.[3]]);
   if(family==='Les Artisans'){
    const editors=common.find(([label])=>label==='Éditeurs');
    const guilds=common.find(([label])=>label==='Guildes');
-   if(editors&&guilds&&editors[1]===guilds[1]&&editors[2]===guilds[2]){
+   if(editors&&guilds&&(Number.isFinite(editors[1])||Number.isFinite(editors[2]))&&editors[1]===guilds[1]&&editors[2]===guilds[2]){
     guilds[0]='Éditeurs (guildes)';
     common.splice(common.indexOf(editors),1);
    }
   }
-  if(!common.length)return null;
   return {family,rows:common};
- }).filter(Boolean);
+ });
  return `<div class="heritage-comparison">${heading}
   <div class="heritage-comparison-groups" data-binder-fold-group>
   ${groups.map(({family,rows},i)=>`<details class="heritage-compare-fold" ${i===0?'open':''}>
-    <summary>${esc(family)}${timeChevron}</summary><dl>${rows.map(([label,x,y,kind])=>{
+    <summary>${esc(family)}${timeChevron}</summary><dl>${rows.map(([label,x,y,kind,leftName,rightName])=>{
      const caveat=kind==='prestige'&&!compatible?'Barèmes non comparables':
       label==='Raretés'&&!compatibleRarity?'Regroupements non comparables':'';
      return `<div class="heritage-pair">
-      <dt>${esc(label)}</dt><dd aria-label="Première époque">${timeFieldValue(x,kind)}</dd>
+      <dt>${esc(label)}</dt><dd aria-label="Première époque">${timeFieldValue(x,kind)}${leftName?`<small> · ${esc(leftName)}</small>`:''}</dd>
       <dd aria-label="Évolution">${caveat&&Number.isFinite(x)&&Number.isFinite(y)?
        `<span class="heritage-unavailable">${caveat}</span>`:heritageDelta(x,y,kind)}</dd>
-      <dd aria-label="Seconde époque">${timeFieldValue(y,kind)}</dd></div>`;
+      <dd aria-label="Seconde époque">${timeFieldValue(y,kind)}${rightName?`<small> · ${esc(rightName)}</small>`:''}</dd></div>`;
    }).join('')}</dl></details>`).join('')}
-  ${groups.length?'':'<p>Aucun indicateur documenté pour ces périodes.</p>'}
   </div></div>`;
 }
 

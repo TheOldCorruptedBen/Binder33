@@ -121,7 +121,7 @@ function timeFieldValue(value,kind) {
 function timeReportFacts(rows) {
  const known=rows.filter(([,value])=>Number.isFinite(value));
  if(!known.length)return '';
- return `<dl class="jt-facts">${known.map(([label,value,kind])=>`<div><dt>${esc(label)}</dt><dd>${timeFieldValue(value,kind)}</dd></div>`).join('')}</dl>`;
+ return `<dl class="jt-facts">${known.map(([label,value,kind,note])=>`<div><dt>${esc(label)}</dt><dd>${timeFieldValue(value,kind)}${note?` <small>· ${esc(note)}</small>`:''}</dd></div>`).join('')}</dl>`;
 }
 
 function timeReportRanking(id,rows,{title,display=statCountFormat.format,ring=false,podium=false,categoryLabel}={}) {
@@ -145,7 +145,7 @@ function timeReportEvolution(capsule,previous) {
 }
 
 function journalCapsuleReport(capsule,previous,live,number) {
- const fields=timeCapsuleFieldRows(capsule),snapshot=capsule.prestige;
+ const fields=heritageMirrorRows(capsule),snapshot=capsule.prestige;
  const category=(icon,title,body,open=false)=>body?`<details class="viz-report-fold jt-report-fold" name="capsule-report" ${open?'open':''}>
   <summary>${timeGlyph(timeReportIcons[icon])}<span>${title}</span></summary><div class="viz-report-content">${body}</div></details>`:'';
  const top=rows=>statRankedRows(Array.isArray(rows)?rows:[])[0]?.[0];
@@ -167,7 +167,7 @@ function journalCapsuleReport(capsule,previous,live,number) {
   category('worlds','Les mondes connus',list('tcg',capsule.tcg,undefined,'TCG'))+
   category('spectrum','Le spectre des découvertes',colors.length?statSpectrum(statRankedRows(colors),palette)+
    (unknownShade?'<small>Gris neutre pour les teintes personnalisées absentes de cet instantané.</small>':''):'')+
-  category('cards','Les trésors conservés',list('rarity',capsule.rarity,'Raretés','raretés')+list('types',capsule.types,'Types','types')+
+  category('cards','Les trésors conservés',list('rarity',capsule.rarity,'Raretés','raretés')+(list('types',capsule.types,'Types','types')||timeReportFacts(fields.Collection.filter(([name])=>name==='Types')))+
    timeReportFacts(fields['Les Trésors de l’Expédition']))+
   category('voices','Les voix du multivers',list('languages',capsule.languages,undefined,'langues'))+
   category('lands','Les terres d’origine',list('origins',capsule.origins,undefined,'origines'))+

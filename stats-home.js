@@ -57,6 +57,39 @@ function statsCapsuleMembership(capsule){
  return cards.length===total&&statsCapsuleTcgMatches(capsule,cards)?{cards,acquisitions}:null;
 }
 
+function statsHistoricalPrintMatches(current,record) {
+ return current&&record.tcg&&record.ref&&record.set&&record.lang&&
+  tcgCanonical(record.tcg)===tcgCanonical(current.tcg)&&norm(record.ref)===norm(current.ref)&&
+  setGroupKey(record.tcg,resolveReference('set',record.set))===setGroupKey(current.tcg,current.set)&&
+  norm(resolveReference('lang',record.lang))===norm(current.lang);
+}
+
+function statsCapsuleHistoricalCards(capsule,history,roster=statsCapsuleMembership(capsule)) {
+ const dated=history?.complete?renownAtSeal(capsule,history):null;
+ if(roster){
+  if(!dated)return roster.cards;
+  const byId=new Map(dated.map(row=>[String(row.id),row.record]));
+  return roster.cards.map(card=>{
+   const recorded=byId.get(String(card.id));
+   if(!recorded||!statsHistoricalPrintMatches(card,recorded))return card;
+   const intrinsic=['year','month','illustrator','illustratorSecondary','illustratorUncredited','publisher','publisherSecondary'];
+   return {...card,...Object.fromEntries(intrinsic.filter(key=>Object.hasOwn(recorded,key)).map(key=>[key,recorded[key]]))};
+  });
+ }
+ const total=statsCount(capsule.cards);
+ if(total===null||statsDistributionSize(capsule.tcg)===null||!dated)return null;
+ const cutoff=Date.parse(capsule.at);
+ const founding=statsCount(history.foundation?.count);
+ if(founding!==history.undated.length||dated.some(row=>row.id===null)||
+  (founding>0&&(!prestigeValidDate(history.foundation.day)||history.foundation.day.length!==10||
+   history.foundation.day>=journalDay(new Date(cutoff)))))return null;
+ const cards=[...history.undated,...dated.map(({id,current,record})=>({
+  ...(statsHistoricalPrintMatches(current,record)?current:null),...record,id:Number(id)
+ }))];
+ return cards.length===total&&new Set(cards.map(card=>String(card.id))).size===total&&
+  statsCapsuleTcgMatches(capsule,cards)?cards:null;
+}
+
 function statsCapsuleRoster(capsule) {
  const total=statsCount(capsule?.cards), cutoff=Date.parse(capsule?.at);
  if(total===0)return [];

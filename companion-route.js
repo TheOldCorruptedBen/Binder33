@@ -19,8 +19,7 @@ function companionDistributionsMatch(a,b){
  return a.size===b.size&&[...a].every(([name,count])=>b.get(name)===count);
 }
 
-function companionHistoricalRoles(capsule,donors){
- const roster=statsCapsuleMembership(capsule);
+function companionHistoricalRoles(capsule,donors,roster=statsCapsuleMembership(capsule)){
  if(!roster)return {donors,guides:null};
  const {cards,acquisitions}=roster;
  const gifted=companionRoleDistribution(cards.filter(card=>card.origin==='gift'),'donor');

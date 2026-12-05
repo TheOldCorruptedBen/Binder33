@@ -18,13 +18,11 @@ function treasureCapsule(){
  treasureCurrentGroups=treasureGroups(state.cards);
  return {version:1,totals:treasureTotals(treasureCurrentGroups)};
 }
-function treasureBaseline(){
- const capsule=statsPreviousCapsule();
+function treasureBaseline(capsule=statsPreviousCapsule(),roster=statsCapsuleMembership(capsule)){
  if(capsule?.cards===0)return Array(5).fill(0);
  const recorded=capsule?.treasures?.version===1?capsule.treasures.totals:null;
  const baseline=Array.from({length:5},(_,i)=>statsCount(recorded?.[i]));
  if(baseline.every(n=>n!==null))return baseline;
- const roster=statsCapsuleMembership(capsule);
  if(!roster)return baseline;
  const cards=new Map(roster.cards.map(card=>[card.id,card]));
  const consistent=key=>roster.acquisitions.every(entry=>{
