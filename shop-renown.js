@@ -151,10 +151,15 @@ function renownSealedPrestige(capsule,cards){
  const sealed=capsule.prestige;
  if(!Number.isFinite(sealed?.total)||!Number.isInteger(sealed.scale)||sealed.scale<1||
   sealed.scale>prestigeScaleVersion||sealed.count!==cards.length)return null;
+ const rarities=sealed.rarityFactors;
+ if(sealed.scale>=prestigeGroupedRarityScale&&(!rarities||cards.some(card=>{
+  const factor=Object.hasOwn(rarities,card.rarity)&&rarities[card.rarity];
+  return !Array.isArray(factor)||!Number.isFinite(factor[0])||factor[0]<=0||typeof factor[1]!=='string';
+ })))return null;
  const equal=(a,b)=>Number.isFinite(a)&&Number.isFinite(b)&&Math.abs(a-b)<1e-6;
  const options=[];
  for(const edition of new Set([sealed.scale,1])){
-  const values=new Map(cards.map(card=>[card.id,prestigeDetail(card,sealed.scale,cards,edition).total]));
+  const values=new Map(cards.map(card=>[card.id,prestigeDetail(card,sealed.scale,cards,edition,undefined,rarities).total]));
   if(!equal([...values.values()].reduce((sum,n)=>sum+n,0),sealed.total))continue;
   if(sealed.jewel&&!equal(values.get(sealed.jewel.id),sealed.jewel.value))continue;
   const byWorld=new Map();

@@ -580,8 +580,8 @@ body>nav [data-page="player"]>svg.quest-feedback-error{animation:quest-player-sh
 #shop-location button{margin-top:8px}
 </style><link rel="stylesheet" href="artifacts.css"><link rel="stylesheet" href="prestige.css"><link rel="stylesheet" href="statistics.css"><link rel="stylesheet" href="stats-home.css"><link rel="stylesheet" href="system.css"><link rel="stylesheet" href="annual.css"><link rel="stylesheet" href="expedition-view.css"><link rel="stylesheet" href="worlds-atlas.css"><link rel="stylesheet" href="companion-route.css"><link rel="stylesheet" href="treasures-gallery.css"><link rel="stylesheet" href="artisans-worlds.css"><link rel="stylesheet" href="time-echoes.css"><link rel="stylesheet" href="chronicles.css"><link rel="stylesheet" href="achievements.css"><link rel="stylesheet" href="journal-view.css"><link rel="stylesheet" href="journal-chronicles.css"><link rel="stylesheet" href="journal-travel.css"><link rel="stylesheet" href="journal-time.css"><link rel="stylesheet" href="journal-heritage.css"></head><body><main><header>BINDER<em>33/</em> <span class="app-version"></span><div id="collector-title" hidden></div></header><section id="binder-storage-notice" hidden><p role="status">Le Binder a été modifié dans un autre onglet.</p><button type="button" id="binder-storage-refresh">Charger la dernière sauvegarde</button></section><div id="view"></div></main><nav><button data-page="collection"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M8 9h8M8 13h8"/></svg><span>Collection</span></button><button data-page="stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10h4v10M10 20V4h4v16M16 20v-7h4v7"/></svg><span>Stats</span></button><button data-page="achievements"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h8v7a4 4 0 0 1-8 0zM8 5H4v3a4 4 0 0 0 4 4M16 5h4v3a4 4 0 0 1-4 4M12 14v6M8 21h8"/></svg><span>Exploits</span></button><button data-page="journal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6C9 3 5 3 2 5v15c4-2 7-1 10 1 3-2 6-3 10-1V5c-3-2-7-2-10 1v15"/></svg><span>Journal</span></button><button data-page="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/><circle cx="12" cy="12" r="7"/></svg><span>Réglages</span></button></nav><dialog id="editor"></dialog><dialog id="trio-review" class="trio-review" aria-labelledby="trio-review-title"></dialog><dialog id="companion-erasure" aria-labelledby="erasure-title"></dialog><dialog id="deleteConfirm" aria-labelledby="deleteTitle"></dialog><dialog id="memory-dialog" class="memory-dialog" aria-label="Le Souvenir oublié"></dialog><script src="artifacts.js"></script><script src="prestige.js"></script><script src="seasons.js"></script><script src="annual-recap.js"></script><script src="annual-view.js"></script><script src="podiums.js"></script><script src="statistics.js"></script><script src="stats-home.js"></script><script src="worlds-atlas.js"></script><script src="companion-influence.js"></script><script src="companion-route.js"></script><script src="treasures-gallery.js"></script><script src="artisans-worlds.js"></script><script src="time-echoes.js"></script><script src="shop-renown.js"></script><script src="chronicles.js"></script><script src="expedition-sky.js"></script><script src="portrait-view.js"></script><script src="quest-campaigns.js"></script><script src="achievement-art.js"></script><script src="achievements-view.js"></script><script src="achievements-notice.js"></script><script src="journal-view.js"></script><script src="journal-chronicles.js"></script><script src="binder-folds.js"></script><script src="journal-travel.js"></script><script src="journal-time.js"></script><script src="journal-capsules.js"></script><script src="journal-heritage.js"></script><script src="journal-discoveries.js"></script><script>
 // Single public version after the System awakening.
-const binderRelease = '3.8.29';
-const binderDevelopmentCount = 396;
+const binderRelease = '3.8.30';
+const binderDevelopmentCount = 397;
 const binderEra = 'L’Ère du Prestige';
 function binderVersion() { return binderRelease; }
 const fields={ref:'Référence',name:'Nom',rarity:'Rareté',type:'Type',tcg:'TCG',publisher:'Éditeur',illustrator:'Illustrateur',set:'Set',lang:'Langue',notes:'Notes'}, keys=['tcg','set','rarity','type','lang','publisher','illustrator'];const optionalCardLists=new Set(['publisher','illustrator']);let state,page='collection',query='',sort='binder',filters={},currentPage=1,pageSize=33;const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])), norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim(), ordered=a=>[...new Set(a)].sort((a,b)=>a.localeCompare(b,'fr',{numeric:true,sensitivity:'base'}));const binderStorageKey='binder33-v1';
@@ -2306,8 +2306,8 @@ function bindRaritiesV2(){
  ['Acronyme','<label for="rv-abbr">Acronyme affiché</label><input id="rv-abbr" placeholder="Ex. SR"><button id="rv-abbr-save">Enregistrer l’acronyme</button>'],
  ['Renommer','<label for="rv-rename">Nouveau nom</label><input id="rv-rename"><button id="rv-rename-save">Renommer</button>'],
  ['Fusionner','<p class="muted">Les cartes utilisant la rareté source seront réaffectées à la destination.</p><label for="rv-merge">Rareté de destination</label><select id="rv-merge"></select><button id="rv-merge-save">Fusionner</button>'],
- ['Regrouper les raretés','<p class="muted">Les cartes gardent leur rareté. Le regroupement compte pour une seule famille dans les statistiques et succès.</p><div id="rv-group-current"></div><label for="rv-group-name">Nom du regroupement</label><input id="rv-group-name" placeholder="Ex. Super Rare"><label for="rv-group-member">Ajouter une rareté existante</label><select id="rv-group-member"></select><button id="rv-group-add">Ajouter au regroupement</button><label for="rv-group-new">Ou créer une rareté dans ce regroupement</label><input id="rv-group-new" placeholder="Nouvelle rareté"><button id="rv-group-create">Créer et ajouter</button><button id="rv-group-unlink">Délier le regroupement</button>'],
- ['Modifier les regroupements','<p class="muted">Sélectionnez un regroupement pour voir et modifier ses raretés. Les cartes restent inchangées.</p><label for="rv-family-choice">Regroupement</label><select id="rv-family-choice"></select><div id="rv-family-members"></div><label for="rv-family-add-choice">Ajouter une rareté existante</label><select id="rv-family-add-choice"></select><button type="button" id="rv-family-add">Ajouter la rareté</button><label for="rv-family-new">Ou créer une rareté</label><input id="rv-family-new" placeholder="Nom de la nouvelle rareté"><button type="button" id="rv-family-create">Créer et ajouter</button>'],
+ ['Regrouper les raretés','<p class="muted">Les cartes gardent leur rareté. Le regroupement compte pour une seule famille dans les statistiques et succès et partage le même barème de Prestige.</p><div id="rv-group-current"></div><label for="rv-group-name">Nom du regroupement</label><input id="rv-group-name" placeholder="Ex. Super Rare"><label for="rv-group-member">Ajouter une rareté existante</label><select id="rv-group-member"></select><button id="rv-group-add">Ajouter au regroupement</button><label for="rv-group-new">Ou créer une rareté dans ce regroupement</label><input id="rv-group-new" placeholder="Nouvelle rareté"><button id="rv-group-create">Créer et ajouter</button><button id="rv-group-unlink">Délier le regroupement</button>'],
+ ['Modifier les regroupements','<p class="muted">Sélectionnez un regroupement pour voir et modifier ses raretés. La rareté native reste sur chaque carte.</p><label for="rv-family-choice">Regroupement</label><select id="rv-family-choice"></select><div id="rv-family-members"></div><label for="rv-family-prestige">Rareté de référence pour le Prestige</label><select id="rv-family-prestige"></select><button type="button" id="rv-family-prestige-save">Enregistrer la référence</button><label for="rv-family-add-choice">Ajouter une rareté existante</label><select id="rv-family-add-choice"></select><button type="button" id="rv-family-add">Ajouter la rareté</button><label for="rv-family-new">Ou créer une rareté</label><input id="rv-family-new" placeholder="Nom de la nouvelle rareté"><button type="button" id="rv-family-create">Créer et ajouter</button>'],
  ['Créer une rareté','<label for="rv-create">Nom de la nouvelle rareté</label><input id="rv-create"><label for="rv-create-abbr">Acronyme facultatif</label><input id="rv-create-abbr"><button id="rv-create-save">Créer la rareté</button>'],
  ['Alias connus','<div id="rv-aliases"></div><label for="rv-alias">Nouvel alias</label><input id="rv-alias"><button id="rv-alias-save">Ajouter cet alias</button>'],
  ['Supprimer une rareté','<p class="muted">Suppression autorisée uniquement si aucune carte ne possède cette rareté.</p><button id="rv-delete">Supprimer la rareté sélectionnée</button>']
@@ -2315,7 +2315,7 @@ function bindRaritiesV2(){
  const bodies=new Map();
  for(const [title,html] of sections){const d=document.createElement('details');d.className='settings-accordion settings-subaccordion';const sum=document.createElement('summary');sum.textContent=title;d.append(sum);const body=document.createElement('div');body.className='settings-body';body.innerHTML=html;d.append(body);root.append(d);bodies.set(title,d)}
  const el=id=>pane.querySelector('#'+id),selected=()=>choice.value;
- const familyOf=v=>rarityFamilies().find(f=>f.members.includes(v));
+ const familyOf=rarityFamilyFor;
  const aliases=v=>Object.entries(state.referenceAliases?.rarity||{}).filter(([a])=>resolveReference('rarity',a)===v&&norm(a)!==norm(v)).map(([a])=>a);
  function redraw(preferred){
   const names=options('rarity'),current=preferred||selected();
@@ -2330,9 +2330,9 @@ function bindRaritiesV2(){
   el('rv-group-current').innerHTML=family?'<p><strong>'+esc(family.name)+'</strong></p>'+family.members.map(m=>'<div class="row" style="align-items:center;justify-content:space-between"><span>'+esc(m)+'</span><button type="button" data-rv-remove="'+esc(m)+'">Retirer</button></div>').join(''):'<p class="muted">Aucun regroupement pour cette rareté.</p>';
   el('rv-group-unlink').hidden=!family;
   el('rv-aliases').innerHTML=aliases(v).map(a=>'<div class="row" style="justify-content:space-between"><span>'+esc(a)+'</span><button type="button" data-rv-alias-remove="'+esc(a)+'">Retirer</button></div>').join('')||'<p class="muted">Aucun alias enregistré.</p>';
-  pane.querySelectorAll('[data-rv-remove]').forEach(b=>b.onclick=()=>{const f=familyOf(v),member=b.dataset.rvRemove;if(!f||!confirm('Retirer « '+member+' » du regroupement ? Les cartes restent intactes.'))return;f.members=f.members.filter(n=>n!==member);state.rarityFamilies=rarityFamilies().filter(x=>x.members.length>=2);save();redraw(v)});
+  pane.querySelectorAll('[data-rv-remove]').forEach(b=>b.onclick=()=>{const f=familyOf(v),member=b.dataset.rvRemove;if(!f||!confirm('Retirer « '+member+' » du regroupement ? Les cartes restent intactes.'))return;f.members=f.members.filter(n=>n!==member);if(f.prestigeReference===member)delete f.prestigeReference;state.rarityFamilies=rarityFamilies().filter(x=>x.members.length>=2);updateCapsule();redraw(v)});
   if(typeof redrawFamilies==='function')redrawFamilies();
-  pane.querySelectorAll('[data-rv-alias-remove]').forEach(b=>b.onclick=()=>{delete referenceAliases('rarity')[b.dataset.rvAliasRemove];save();redraw(v)});
+  pane.querySelectorAll('[data-rv-alias-remove]').forEach(b=>b.onclick=()=>{delete referenceAliases('rarity')[b.dataset.rvAliasRemove];updateCapsule();redraw(v)});
  }
  function create(name,abbr){name=name.trim();if(!name)return alert('Saisis un nom de rareté.');if(options('rarity').some(n=>norm(n)===norm(name))||Object.keys(state.referenceAliases?.rarity||{}).some(n=>norm(n)===norm(name)))return alert('Cette rareté ou cet alias existe déjà.');state.lists.rarity=ordered([...options('rarity'),name]);if(abbr.trim()){state.rarityAliases=state.rarityAliases||{};state.rarityAliases[name]=abbr.trim()}return name}
  function join(name,isNew){
@@ -2345,7 +2345,7 @@ function bindRaritiesV2(){
   if(!confirm((f?'Ajouter « '+target+' » au regroupement « '+label+' » ?':'Créer le regroupement « '+label+' » avec « '+v+' » et « '+target+' » ?')+'\nLes cartes resteront inchangées.'))return;
   if(isNew)create(target,'');
   if(f)f.members.push(target);else state.rarityFamilies=[...rarityFamilies(),{id:'family:'+Date.now(),name:label,members:[v,target]}];
-  save();redraw(v);
+  updateCapsule();redraw(v);
  }
 
  // Gestion directe des familles, sans passer par une rareté membre.
@@ -2356,6 +2356,13 @@ function bindRaritiesV2(){
    familyChoice.innerHTML='<option value="">Choisir un regroupement</option>'+families.map(f=>'<option value="'+esc(f.id)+'">'+esc(f.name)+'</option>').join('');
    if(families.some(f=>f.id===chosen))familyChoice.value=chosen;
    const family=currentFamily(),members=el('rv-family-members'),available=options('rarity').filter(n=>!familyOf(n));
+   const reference=el('rv-family-prestige');
+   const automatic=family&&prestigeRarityFamilyReference({...family,prestigeReference:undefined});
+   const referenceOption=name=>esc(name)+' · '+prestigeNumber(prestigeRarityEntry(name)?.[0]??1)+' pts';
+   reference.innerHTML='<option value="">'+(automatic?'Automatique · '+referenceOption(automatic):'Automatique')+'</option>'+
+    (family?.members||[]).map(name=>'<option value="'+esc(name)+'">'+referenceOption(name)+'</option>').join('');
+   reference.value=family?.members.includes(family.prestigeReference)?family.prestigeReference:'';
+   reference.disabled=el('rv-family-prestige-save').disabled=!family;
    members.innerHTML=family?'<p><strong>'+esc(family.name)+'</strong> · '+family.members.length+' rareté(s)</p>'+family.members.map(n=>'<div class="row" style="gap:8px;padding:7px 0;border-bottom:1px solid #333"><span style="overflow-wrap:anywhere;min-width:0">'+esc(n)+'</span><button type="button" data-family-remove="'+esc(n)+'">Retirer</button></div>').join(''):'<p class="muted">Choisissez un regroupement pour afficher ses raretés.</p>';
    el('rv-family-add-choice').innerHTML='<option value="">Choisir une rareté</option>'+available.map(n=>'<option value="'+esc(n)+'">'+esc(n)+'</option>').join('');
    for(const id of ['rv-family-add-choice','rv-family-add','rv-family-new','rv-family-create'])el(id).disabled=!family;
@@ -2364,16 +2371,24 @@ function bindRaritiesV2(){
      const dissolves=f.members.length<=2;
      if(!confirm(dissolves?'Retirer « '+name+' » dissoudra le regroupement « '+f.name+' » (moins de deux raretés). Les cartes restent intactes. Continuer ?':'Retirer « '+name+' » du regroupement « '+f.name+' » ? Les cartes restent intactes.'))return;
      f.members=f.members.filter(n=>n!==name);
+     if(f.prestigeReference===name)delete f.prestigeReference;
      if(f.members.length<2)state.rarityFamilies=rarityFamilies().filter(x=>x!==f);
-     save();redraw();redrawFamilies(f.members.length>=2?f.id:'');
+     updateCapsule();redraw();redrawFamilies(f.members.length>=2?f.id:'');
    });
  }
  familyChoice.onchange=()=>redrawFamilies();
+ el('rv-family-prestige-save').onclick=()=>{
+   const family=currentFamily(),reference=el('rv-family-prestige').value;
+   if(!family||reference&&!family.members.includes(reference))return;
+   if(reference)family.prestigeReference=reference;
+   else delete family.prestigeReference;
+   updateCapsule();redrawFamilies(family.id);
+ };
  el('rv-family-add').onclick=()=>{
    const f=currentFamily(),name=el('rv-family-add-choice').value;
    if(!f||!name||familyOf(name))return alert('Choisissez une rareté disponible.');
    if(!confirm('Ajouter « '+name+' » au regroupement « '+f.name+' » ?'))return;
-   f.members.push(name);save();redraw();redrawFamilies(f.id);
+   f.members.push(name);updateCapsule();redraw();redrawFamilies(f.id);
  };
  el('rv-family-create').onclick=()=>{
    const f=currentFamily(),name=el('rv-family-new').value.trim();
@@ -2381,11 +2396,11 @@ function bindRaritiesV2(){
    if(!name)return alert('Saisissez un nom de rareté.');
    if(!confirm('Créer « '+name+' » et l’ajouter à « '+f.name+' » ?'))return;
    if(!create(name,''))return;
-   f.members.push(name);el('rv-family-new').value='';save();redraw();redrawFamilies(f.id);
+   f.members.push(name);el('rv-family-new').value='';updateCapsule();redraw();redrawFamilies(f.id);
  };
  redrawFamilies();
  choice.onchange=()=>redraw();
- el('rv-abbr-save').onclick=()=>{const v=selected();if(!v)return;state.rarityAliases=state.rarityAliases||{};const a=el('rv-abbr').value.trim();if(a)state.rarityAliases[v]=a;else delete state.rarityAliases[v];save();redraw(v)};
+ el('rv-abbr-save').onclick=()=>{const v=selected();if(!v)return;state.rarityAliases=state.rarityAliases||{};const a=el('rv-abbr').value.trim();if(a)state.rarityAliases[v]=a;else delete state.rarityAliases[v];updateCapsule();redraw(v)};
  function change(merge){
   const old=selected(),dest=merge?el('rv-merge').value:el('rv-rename').value.trim();
   if(!old||!dest||old===dest)return alert('Choisis deux noms différents.');
@@ -2410,10 +2425,10 @@ function bindRaritiesV2(){
  el('rv-merge-save').onclick=()=>change(true);
  el('rv-group-add').onclick=()=>join(el('rv-group-member').value,false);
  el('rv-group-create').onclick=()=>join(el('rv-group-new').value,true);
- el('rv-group-unlink').onclick=()=>{const f=familyOf(selected());if(!f||!confirm('Délier ce regroupement ? Les cartes seront conservées.'))return;state.rarityFamilies=rarityFamilies().filter(x=>x!==f);save();redraw()};
+ el('rv-group-unlink').onclick=()=>{const f=familyOf(selected());if(!f||!confirm('Délier ce regroupement ? Les cartes seront conservées.'))return;state.rarityFamilies=rarityFamilies().filter(x=>x!==f);updateCapsule();redraw()};
  el('rv-create-save').onclick=()=>{const name=el('rv-create').value.trim();if(!name)return;const made=create(name,el('rv-create-abbr').value);if(made){save();redraw(made);el('rv-create').value='';el('rv-create-abbr').value=''}};
- el('rv-alias-save').onclick=()=>{const v=selected(),alias=el('rv-alias').value.trim();if(!v||!alias)return;if(options('rarity').some(n=>norm(n)===norm(alias))||Object.keys(state.referenceAliases?.rarity||{}).some(n=>norm(n)===norm(alias)))return alert('Ce nom est déjà utilisé.');referenceAliases('rarity')[alias]=v;save();el('rv-alias').value='';redraw(v)};
- el('rv-delete').onclick=()=>{const v=selected();if(!v)return;const count=state.cards.filter(c=>c.rarity===v).length;if(count)return alert('Suppression impossible : '+count+' carte(s) utilisent « '+v+' ».\nFusionne ou modifie ces cartes avant de supprimer la rareté.');if(!confirm('Supprimer définitivement « '+v+' » ? Les cartes ne seront pas modifiées.'))return;state.lists.rarity=options('rarity').filter(n=>n!==v);if(state.rarityAliases)delete state.rarityAliases[v];renameRarityFamily(v,'');if(state.referenceAliases?.rarity)for(const [a,t] of Object.entries(state.referenceAliases.rarity))if(a===v||t===v)delete state.referenceAliases.rarity[a];save();redraw()};
+ el('rv-alias-save').onclick=()=>{const v=selected(),alias=el('rv-alias').value.trim();if(!v||!alias)return;if(options('rarity').some(n=>norm(n)===norm(alias))||Object.keys(state.referenceAliases?.rarity||{}).some(n=>norm(n)===norm(alias)))return alert('Ce nom est déjà utilisé.');referenceAliases('rarity')[alias]=v;updateCapsule();el('rv-alias').value='';redraw(v)};
+ el('rv-delete').onclick=()=>{const v=selected();if(!v)return;const count=state.cards.filter(c=>c.rarity===v).length;if(count)return alert('Suppression impossible : '+count+' carte(s) utilisent « '+v+' ».\nFusionne ou modifie ces cartes avant de supprimer la rareté.');if(!confirm('Supprimer définitivement « '+v+' » ? Les cartes ne seront pas modifiées.'))return;state.lists.rarity=options('rarity').filter(n=>n!==v);if(state.rarityAliases)delete state.rarityAliases[v];renameRarityFamily(v,'');if(state.referenceAliases?.rarity)for(const [a,t] of Object.entries(state.referenceAliases.rarity))if(a===v||t===v)delete state.referenceAliases.rarity[a];updateCapsule();redraw()};
  redraw();
 }
 
@@ -3648,12 +3663,25 @@ const rpgCharacteristics=[
 ];
 
 function rarityFamilies(){return Array.isArray(state.rarityFamilies)?state.rarityFamilies:[]}
-function rarityKey(v){if(!v)return '';return rarityFamilies().find(f=>f.members.includes(v))?.id||'raw:'+v}
-function rarityFull(v){return rarityFamilies().find(f=>f.members.includes(v))?.name||v||''}
+const rarityFamilyFor=v=>rarityFamilies().find(f=>f.members.includes(v));
+function rarityKey(v){if(!v)return '';return rarityFamilyFor(v)?.id||'raw:'+v}
+function rarityFull(v){return rarityFamilyFor(v)?.name||v||''}
 function rarityLabel(k){return rarityFamilies().find(f=>f.id===k)?.name||k.replace(/^raw:/,'')}
 function rarityBase(v){let r=norm(v);return r==='gold refractor'?6:r.includes('illustration')||r.includes('pikachu rare')?6:r==='sr'||r==='s'||r==='legende'||r.includes('super rare')?5:r.includes('double rare')||r.includes('kibrille')?4:['u','uc','uncommon'].includes(r)||r.includes('uncommon')?2:r==='r'||r.includes('rare')||r.includes('promo')?3:['c','common','commune'].includes(r)?1:null}
 function rarityWeight(v){let f=rarityFamilies().find(f=>f.members.includes(v));return (f?(rarityBase(f.name)??f.members.map(rarityBase).find(n=>n!==null)):rarityBase(v))??1}
-function renameRarityFamily(o,n){let fs=rarityFamilies(),target=fs.find(f=>f.members.includes(n));for(const f of fs){if(f.members.includes(o))f.members=[...new Set(f.members.flatMap(v=>v===o?(n&&(!target||target===f)?[n]:[]):[v]))]}state.rarityFamilies=fs.filter(f=>f.members.length>=2)}
+function renameRarityFamily(oldName,newName){
+ const families=rarityFamilies(),target=rarityFamilyFor(newName);
+ for(const family of families){
+  if(!family.members.includes(oldName))continue;
+  const replacement=newName&&(!target||target===family)?newName:'';
+  family.members=[...new Set(family.members.flatMap(name=>name===oldName?(replacement?[replacement]:[]):[name]))];
+  if(family.prestigeReference===oldName){
+   if(replacement)family.prestigeReference=replacement;
+   else delete family.prestigeReference;
+  }
+ }
+ state.rarityFamilies=families.filter(family=>family.members.length>=2);
+}
 function bindRarityFamilies(){let root=document.createElement('section');$('#view').append(settingsAccordion('Liaisons de raretés','rarity-families',[root]));let editing=null,chosen=[''],name='';function draw(){let fs=rarityFamilies();root.innerHTML=`<p class="muted">Liez des raretés équivalentes sans modifier les cartes.</p>${fs.map(f=>`<div class="companion-card"><strong>${esc(f.name)}</strong><small style="display:block">${esc(f.members.join(' · '))}</small><div class="row"><button data-rf-edit="${esc(f.id)}">Modifier</button><button data-rf-delete="${esc(f.id)}">Délier</button></div></div>`).join('')}<label>Nom de la famille</label><input id="rf-name" value="${esc(name)}" placeholder="Ex. Uncommon">${chosen.map((v,i)=>`<label>Rareté ${i+1}</label><div class="row"><select data-rf-index="${i}"><option value="">Choisir une rareté</option>${options('rarity').filter(r=>r===v||(!chosen.includes(r)&&!fs.some(f=>f.id!==editing&&f.members.includes(r)))).map(r=>`<option value="${esc(r)}" ${r===v?'selected':''}>${esc(r)} (${esc(rarityShort(r))})</option>`).join('')}</select>${v?`<button data-rf-remove="${i}">×</button>`:''}</div>`).join('')}<div class="row" style="margin-top:12px"><button id="rf-save" class="primary">Enregistrer la liaison</button>${editing?'<button id="rf-cancel">Annuler</button>':''}</div>`;root.querySelector('#rf-name').oninput=e=>name=e.target.value;root.querySelectorAll('[data-rf-index]').forEach(e=>e.onchange=()=>{chosen[+e.dataset.rfIndex]=e.value;chosen=chosen.filter(Boolean).concat('');draw()});root.querySelectorAll('[data-rf-remove]').forEach(b=>b.onclick=()=>{chosen.splice(+b.dataset.rfRemove,1);draw()});root.querySelectorAll('[data-rf-edit]').forEach(b=>b.onclick=()=>{let f=fs.find(f=>f.id===b.dataset.rfEdit);editing=f.id;name=f.name;chosen=[...f.members,''];draw()});root.querySelectorAll('[data-rf-delete]').forEach(b=>b.onclick=()=>{if(!confirm('Supprimer cette liaison ? Les cartes restent intactes.'))return;state.rarityFamilies=fs.filter(f=>f.id!==b.dataset.rfDelete);delete filters.rarityFamily;save();render()});let cancel=root.querySelector('#rf-cancel');if(cancel)cancel.onclick=()=>{editing=null;name='';chosen=[''];draw()};root.querySelector('#rf-save').onclick=()=>{let members=chosen.filter(Boolean),n=name.trim();if(!n||members.length<2){alert('Choisissez un nom et au moins deux raretés.');return}if(fs.some(f=>f.id!==editing&&(norm(f.name)===norm(n)||f.members.some(v=>members.includes(v))))){alert('Nom ou rareté déjà utilisé dans une autre famille.');return}state.rarityFamilies=fs.filter(f=>f.id!==editing).concat({id:editing||'family:'+Date.now(),name:n,members});save();render()}}draw()}
 
 function rpgNumberedMultiplier(type){

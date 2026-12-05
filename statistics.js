@@ -203,7 +203,7 @@ function capsuleReport(capsule, previous) {
     (capsule.origins?category('Origines',ranking('origins',capsule.origins,{ring:true})):'')+
     category('Compagnons · Cartes offertes',ranking('donors',donors,{display:statCardCount,podium:true}))+
     category('Prestige',prestige?
-      `${prestigeCapsule(prestige,previous?.prestige)}<small>Version du barème · ${esc(String(prestige.scale ?? '—'))}</small>
+      `${prestigeCapsule(prestige,timePrestigeComparable(capsule,previous)?previous.prestige:null)}<small>Version du barème · ${esc(String(prestige.scale ?? '—'))}</small>
       ${statJewel(prestige.jewel)}<h4>Classement des TCG</h4>${ranking('tcg-prestige',prestige.tcgs,{display:prestigeMark})}`
       : '<p class="muted">Prestige historique indisponible.</p>')+
     (prestige?category('Compagnons · Prestige',ranking('donor-prestige',prestige.companions,{display:prestigeMark,podium:true})):'');

@@ -1,6 +1,7 @@
 'use strict';
 
-const prestigeScaleVersion = 4;
+const prestigeScaleVersion = 5;
+const prestigeGroupedRarityScale = 5;
 const prestigeRepeatFactor = 0.99;
 const prestigeFallback = '2026-11';
 const prestigeRarities = Object.fromEntries([
@@ -112,10 +113,51 @@ function prestigeRepeatFactorFor(card, cards, scale) {
     sameSet(other)) ? prestigeRepeatFactor : 1;
 }
 
-function prestigeDetail(card, scale = prestigeScaleVersion, collection = state.cards, editionScale = scale) {
+const prestigeRarityEntry = name => prestigeRarities[prestigeToken('rarity',name,prestigeRarities)];
+
+function prestigeRarityFamilyReference(family) {
+  if(family.members.includes(family.prestigeReference)) return family.prestigeReference;
+  const name = resolveReference('rarity',family.name);
+  if(prestigeRarityEntry(name)) return name;
+  const named = [...family.members,...Object.keys(prestigeRarities)]
+    .find(member=>norm(member)===norm(name)&&prestigeRarityEntry(member));
+  if(named) return named;
+  return family.members.find(name => prestigeRarityEntry(name)) ?? family.members[0];
+}
+
+function prestigeRarityFamilyDetail(family) {
+  if(!family) return;
+  const reference = prestigeRarityFamilyReference(family);
+  return {name:family.name,reference,points:prestigeRarityEntry(reference)?.[0] ?? 1};
+}
+
+function prestigeRarityPolicy() {
+  const groups = new Map(), changed = [];
+  for(const family of rarityFamilies()) {
+    const detail = prestigeRarityFamilyDetail(family);
+    for(const member of family.members) {
+      if(groups.has(member)) continue;
+      groups.set(member,detail);
+      if(detail.points!==(prestigeRarityEntry(member)?.[0] ?? 1)) changed.push([member,detail.points]);
+    }
+  }
+  return {groups,basis:JSON.stringify(changed.sort(([a],[b])=>a.localeCompare(b,'fr')||Number(a>b)-Number(a<b)))};
+}
+
+function prestigeSameScale(a,b) {
+  return Number.isSafeInteger(a?.scale) && a.scale>0 && a.scale===b?.scale &&
+    (a.scale<prestigeGroupedRarityScale || typeof a.rarityBasis==='string' && a.rarityBasis===b.rarityBasis);
+}
+
+function prestigeDetail(card, scale = prestigeScaleVersion, collection = state.cards, editionScale = scale,
+    groups, sealedRarities) {
   const reference = card.prestigeReference || prestigeFallback;
-  const rarityKey = prestigeToken('rarity',card.rarity,prestigeRarities);
-  const [rarity, code] = prestigeRarities[rarityKey] || [1,''];
+  const [nativePoints,nativeCode] = prestigeRarityEntry(card.rarity) || [1,''];
+  const family = scale>=prestigeGroupedRarityScale && !sealedRarities
+    ? (groups ? groups.get(card.rarity) :
+      prestigeRarityFamilyDetail(rarityFamilyFor(card.rarity))) : undefined;
+  const [rarity,code] = sealedRarities && Object.hasOwn(sealedRarities,card.rarity)
+    ? sealedRarities[card.rarity] : [family?.points ?? nativePoints,nativeCode];
   const typeKey = prestigeToken('type',card.type,prestigeTypes,v => norm(v).replace(/\s*\/\s*/g,'/'));
   const type = code === 'P' && typeKey === 'promo' ? 1 : prestigeTypes[typeKey] ?? 1;
   const language = prestigeLanguages[prestigeToken('lang',card.lang,prestigeLanguages,norm)] ?? 1;
@@ -129,7 +171,7 @@ function prestigeDetail(card, scale = prestigeScaleVersion, collection = state.c
   if(scale===1) return {rarity,type,language,age,reference,total};
   const edition = editionScale>=2 && card.firstEdition===true ? 1.25 : 1;
   const repetition = scale>=3 ? prestigeRepeatFactorFor(card,collection,scale) : 1;
-  return {rarity,type,language,age,reference,edition,repetition,total:total*edition*repetition};
+  return {rarity,type,language,age,reference,edition,repetition,family,rarityCode:code,total:total*edition*repetition};
 }
 
 const prestigeValue = card => prestigeDetail(card).total;
@@ -189,13 +231,17 @@ function prestigeCardSnapshot(card, value = prestigeValue(card)) {
   return {id:card.id,name:card.name,ref:card.ref,tcg:card.tcg,rarity:card.rarity,lang:card.lang,value};
 }
 function prestigeSnapshot(cards, scale = prestigeScaleVersion, editionScale = scale) {
-  const value = card => prestigeDetail(card,scale,cards,editionScale).total;
+  const policy = prestigeRarityPolicy();
+  const details = new Map(cards.map(card=>[card,prestigeDetail(card,scale,cards,editionScale,policy.groups)]));
+  const value = card => details.get(card).total;
   const total = cards.reduce((sum,card)=>sum+value(card),0);
   const {roman,title} = prestigeHonor(total);
   const best = prestigeRanked(cards,value)[0];
   return {total,count:cards.length,average:cards.length ? total/cards.length : 0,
     level:roman,title,tcgs:prestigeWorlds(cards,'prestige',value),companions:prestigePeople(cards,'gift',value),
-    jewel:best ? prestigeCardSnapshot(best.card,best.value) : null,scale};
+    jewel:best ? prestigeCardSnapshot(best.card,best.value) : null,scale,
+    ...(scale>=prestigeGroupedRarityScale?{rarityBasis:policy.basis,rarityFactors:Object.fromEntries(
+      [...details].map(([card,detail])=>[card.rarity,[detail.rarity,detail.rarityCode]]))}:{})};
 }
 
 // Verify the exact reference collection without distributing the user's export.
@@ -223,9 +269,9 @@ function prestigeMonthlyJewel(month, dates=prestigeAcquisitionDates().dates) {
   return prestigeRanked(acquired)[0]?.value??null;
 }
 
-function prestigePreviousMonthlyJewel(capsule, dates) {
+function prestigePreviousMonthlyJewel(capsule, dates, current) {
   const previous=capsule?.prestige;
-  if(previous?.scale!==prestigeScaleVersion)return null;
+  if(!prestigeSameScale(previous,current))return null;
   if(Object.hasOwn(previous,'monthlyJewel'))return previous.monthlyJewel;
   // A sealed all-time winner is also the monthly winner if its acquisition is dated to that month.
   return dates.get(String(previous.jewel?.id))?.startsWith(capsule.month+'-')?previous.jewel.value:null;
@@ -236,7 +282,7 @@ function prestigeGlobal() {
   const [totalChange,averageChange]=statsPrestigeDeltas(snap);
   const dates=prestigeAcquisitionDates().dates;
   const monthlyJewel=prestigeMonthlyJewel(journalDay().slice(0,7),dates);
-  const jewelChange=statsPrestigeDelta(monthlyJewel,prestigePreviousMonthlyJewel(statsPreviousCapsule(),dates));
+  const jewelChange=statsPrestigeDelta(monthlyJewel,prestigePreviousMonthlyJewel(statsPreviousCapsule(),dates,snap));
   return `<section class="stat-panel prestige-panel"><h3>Prestige du Binder</h3>${prestigeEmblem}
     <p class="prestige-title"><strong>${snap.level}</strong> · ${esc(snap.title)}</p>
     <div class="prestige-total viz-prestige" data-viz-animate="prestige-total">${prestigeMark(snap.total)}</div>
@@ -265,7 +311,9 @@ document.addEventListener('click',event=>{
   const date = new Date(d.reference+(d.reference.length===7?'-01':'')+'T12:00:00').toLocaleDateString('fr-FR',{
     year:'numeric', month:'long', ...(d.reference.length===10?{day:'numeric'}:{})
   });
-  const rows = [['Rareté',d.rarity],['Type','×'+prestigeNumber(d.type)],['Langue','×'+prestigeNumber(d.language)],
+  const rows = [['Rareté native',card.rarity||'Non renseignée'],
+    ...(d.family?[['Regroupement',d.family.name],['Rareté de référence',d.family.reference]]:[]),
+    ['Barème de rareté',prestigeNumber(d.rarity)],['Type','×'+prestigeNumber(d.type)],['Langue','×'+prestigeNumber(d.language)],
     ['Ancienneté','×'+prestigeNumber(d.age)],
     ...(d.edition>1?[['Première édition','×'+prestigeNumber(d.edition)]]:[]),
     ...(d.repetition<1?[['Malus de répétition','−1 %']]:[]),['Date de référence',date]];

@@ -106,7 +106,10 @@ function artisanBaseline(){
  const cards=statsCapsuleMembership(capsule)?.cards??
   statsCapsuleRoster(capsule)?.map(({current})=>current);
  if(!cards)return {totals,profiles,completeProfiles};
- const historical=artisanSnapshot(artisanRoster(cards,card=>prestigeDetail(card,prestigeScaleVersion,cards).total));
+ const scale=capsule.prestige?.scale;
+ const verified=scale>=prestigeGroupedRarityScale?renownSealedPrestige(capsule,cards):null;
+ const historical=artisanSnapshot(artisanRoster(cards,card=>scale>=prestigeGroupedRarityScale?
+  verified?.get(card.id):prestigeDetail(card,prestigeGroupedRarityScale-1,cards).total));
  const references=completeProfiles?{}:{...historical.profiles};
  for(const [key,metrics] of Object.entries(profiles)){
   const known=Object.fromEntries(Object.entries(metrics||{}).filter(([,value])=>Number.isFinite(value)));

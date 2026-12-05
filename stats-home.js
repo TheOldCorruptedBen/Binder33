@@ -166,7 +166,7 @@ function statsPrestigeDeltas(snapshot) {
  const capsule=statsPreviousCapsule();
  if(capsule?.cards===0)return [statsPrestigeDelta(snapshot.total,0),statsPrestigeDelta(snapshot.average,0)];
  const previous=capsule?.prestige;
- if(!previous||previous.scale!==snapshot.scale)return [null,null];
+ if(!prestigeSameScale(previous,snapshot))return [null,null];
  const count=statsCount(previous.count)??statsCount(capsule.cards);
  let average=previous.average;
  if(!Number.isFinite(average)&&count>0&&Number.isFinite(previous.total))average=previous.total/count;

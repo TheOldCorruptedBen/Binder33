@@ -12,7 +12,7 @@ function journalDiscoveryCard(card) {
 
 function journalCaptureDiscovery(record,card,value){
  record.discovery={...journalDiscoveryCard(card),colors:cardColors(card),shop:renownEligible(card)?card.shop:'',
-  prestige:value,scale:prestigeScaleVersion};
+  prestige:value,scale:prestigeScaleVersion,rarityBasis:prestigeRarityPolicy().basis};
 }
 
 function journalDiscoveryLedger() {
@@ -40,7 +40,7 @@ function journalDiscoveryLedger() {
  });
 }
 
-function journalDiscoveryCards(capsule,rows) {
+function journalDiscoveryCards(capsule,rows,livePolicy) {
  // Try the same historical verification used by the shop statistics. The
  // repetition penalty must see all cards that were in the Binder at the seal.
  const members=rows.some(({record})=>!record.discovery)&&capsule?statsCapsuleMembership(capsule)?.cards:null;
@@ -65,13 +65,20 @@ function journalDiscoveryCards(capsule,rows) {
   if(estimated.length)card.estimated=estimated;
   const raw=saved.prestige;
   const verified=sealed?.get(id);
-  if(Number.isFinite(raw)&&raw>=0){
+  if(livePolicy&&current){
+   card.prestige=prestigeDetail(current,prestigeScaleVersion,state.cards,prestigeScaleVersion,livePolicy.groups).total;
+   card.scale=prestigeScaleVersion;
+   card.rarityBasis=livePolicy.basis;
+   card.prestigeSource='live';
+  }else if(Number.isFinite(raw)&&raw>=0){
    card.prestige=raw;
    card.scale=saved.scale??null;
+   if(typeof saved.rarityBasis==='string')card.rarityBasis=saved.rarityBasis;
    card.prestigeSource='acquisition';
   }else if(Number.isFinite(verified)){
    card.prestige=verified;
    card.scale=capsule.prestige.scale;
+   if(typeof capsule.prestige.rarityBasis==='string')card.rarityBasis=capsule.prestige.rarityBasis;
    card.prestigeSource='seal';
   }
   return card;
@@ -119,6 +126,7 @@ function journalDiscoveryStats(cards,events={}) {
  const prestigeKnown=cards.filter(card=>Number.isFinite(card.prestige));
  const completePrestige=prestigeKnown.length===cards.length;
  const total=prestigeKnown.reduce((sum,card)=>sum+card.prestige,0);
+ const rarityBases=[...new Set(prestigeKnown.map(card=>card.rarityBasis??null))];
  const jewel=completePrestige?prestigeRanked(prestigeKnown,card=>card.prestige)[0]:null;
  const rarity=metric(['rarity'],()=>tally(cards.map(card=>rarityLabel(rarityKey(card.rarity))).filter(Boolean)));
  const illustrated=artists;
@@ -134,13 +142,14 @@ function journalDiscoveryStats(cards,events={}) {
   prestige:{total:completePrestige?total:null,average:completePrestige&&cards.length?total/cards.length:null,
    known:prestigeKnown.length,documentedTotal:total,jewel:jewel?prestigeCardSnapshot(jewel.card,jewel.value):null,
    verifiedSeal:prestigeKnown.some(card=>card.prestigeSource==='seal'),
-   scales:[...new Set(prestigeKnown.map(card=>card.scale??null))]},
+   scales:[...new Set(prestigeKnown.map(card=>card.scale??null))],
+   ...(rarityBases.length===1&&typeof rarityBases[0]==='string'?{rarityBasis:rarityBases[0]}:{})},
   ...events
  };
 }
 
-function journalDiscoverySnapshot(capsule,rows,entries,month) {
- const cards=journalDiscoveryCards(capsule,rows);
+function journalDiscoverySnapshot(capsule,rows,entries,month,livePolicy) {
+ const cards=journalDiscoveryCards(capsule,rows,livePolicy);
  const events=journalDiscoveryEvents(entries,month);
  return {version:1,sealed:month!==journalDay().slice(0,7),cards,events,summary:journalDiscoveryStats(cards,events)};
 }
@@ -160,9 +169,13 @@ function journalDiscoveriesSync() {
  const current=journalDay().slice(0,7),capsules=state.capsules;
  if(!capsules?.[current]||!Array.isArray(state.journal?.entries))return;
  const entries=state.journal.entries;
+ const policy=prestigeRarityPolicy();
  const signature=[current,entries.length,entries.reduce((n,entry)=>n+(entry.kind==='acquisitions'?(entry.cards?.length||0):0),0)];
+ signature.push(policy.basis,rarityFamilies(),state.cards.map(card=>[
+  card.id,card.rarity,card.type,card.lang,card.tcg,card.set,card.ref,card.year,card.month,card.firstEdition,card.prestigeReference
+ ]),state.setFamilies,state.prestigeNames,state.rarityAliases,state.referenceAliases?.rarity);
  for(const capsule of Object.values(capsules))if(capsule.month)signature.push(capsule.month,Boolean(capsule.discoveries),capsule.discoveries?.sealed);
- const key=signature.join('|');
+ const key=JSON.stringify(signature);
  if(journalDiscoveryBinder===state&&journalDiscoveryKey===key)return;
  const backup=binderStorageKey+'-before-discoveries-v1';
  try{
@@ -180,17 +193,21 @@ function journalDiscoveriesSync() {
  for(const capsule of journalCapsules()){
   if(capsule.month>current)continue;
   const existing=capsule.discoveries;
+  if(existing?.sealed)continue;
   if(capsule.month!==current&&existing){
-   if(!existing.sealed){
-    const rows=ledger.filter(row=>row.day.startsWith(capsule.month));
-    const events=journalDiscoveryEvents(entries,capsule.month);
-    const changed=rows.length!==existing.cards.length||JSON.stringify(events)!==JSON.stringify(existing.events);
-    updated[capsule.month]={...capsule,discoveries:changed?
-     journalDiscoverySnapshot(capsule,rows,entries,capsule.month):{...existing,sealed:true}};
-   }
+   const events=journalDiscoveryEvents(entries,capsule.month);
+   const missing=ledger.filter(row=>row.day.startsWith(capsule.month)&&
+    !existing.cards.some(card=>card.day===row.day&&
+     (row.id!=null?String(card.id)===String(row.id):
+      card.id==null&&statsHistoricalPrintMatches(card,row.record)&&norm(card.type)===norm(row.record.type))));
+   const cards=missing.length?[...existing.cards,...journalDiscoveryCards(capsule,missing)]:existing.cards;
+   const changed=missing.length||JSON.stringify(events)!==JSON.stringify(existing.events);
+   updated[capsule.month]={...capsule,discoveries:changed?
+    {...existing,sealed:true,cards,events,summary:journalDiscoveryStats(cards,events)}:{...existing,sealed:true}};
    continue;
   }
-  updated[capsule.month]={...capsule,discoveries:journalDiscoverySnapshot(capsule,ledger.filter(row=>row.day.startsWith(capsule.month)),entries,capsule.month)};
+  updated[capsule.month]={...capsule,discoveries:journalDiscoverySnapshot(capsule,
+   ledger.filter(row=>row.day.startsWith(capsule.month)),entries,capsule.month,capsule.month===current?policy:undefined)};
  }
  state.capsules=updated;
  journalDiscoveryBinder=state;
@@ -307,8 +324,8 @@ function journalArchiveIdentity(){
 }
 
 function journalDiscoveryComparable(a,b){
- const known=data=>data?.prestige?.scales?.length===1&&Number.isSafeInteger(data.prestige.scales[0])&&data.prestige.scales[0]>0;
- return known(a)&&known(b)&&a.prestige.scales[0]===b.prestige.scales[0]&&
+ const rule=data=>data?.prestige?.scales?.length===1?{scale:data.prestige.scales[0],rarityBasis:data.prestige.rarityBasis}:null;
+ return prestigeSameScale(rule(a),rule(b))&&
   a.prestige.verifiedSeal===b.prestige.verifiedSeal;
 }
 

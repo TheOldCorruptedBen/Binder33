@@ -22,10 +22,11 @@ function timeCapsulePages(capsule) {
  return cards!==null&&cards<=slots*pages.length?Math.floor(cards/slots):null;
 }
 function timePrestigeRule(capsule) {
- const scale=capsule?.prestige?.scale;
- if(!Number.isSafeInteger(scale)||scale<1)return null;
+ const prestige=capsule?.prestige;
+ if(!prestigeSameScale(prestige,prestige))return null;
+ const basis=prestige.scale>=prestigeGroupedRarityScale?':'+prestige.rarityBasis:'';
  // The verified November seal was corrected under a historical policy for first editions.
- return statsVerifiedNovember(capsule)?`archive:${scale}`:`standard:${scale}`;
+ return `${statsVerifiedNovember(capsule)?'archive':'standard'}:${prestige.scale}${basis}`;
 }
 
 function timePrestigeComparable(a,b) {
