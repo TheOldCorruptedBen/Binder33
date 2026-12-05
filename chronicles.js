@@ -27,11 +27,13 @@ function chronicleIcon(key){
 function chronicleJourneys(cards,explorations){
  const groups=new Map();
  for(const card of cards){
-  if(!groups.has(card.explorationId))groups.set(card.explorationId,[]);
-  groups.get(card.explorationId).push(card);
+  if(card.explorationId==null)continue;
+  const id=String(card.explorationId);
+  if(!groups.has(id))groups.set(id,[]);
+  groups.get(id).push(card);
  }
  return explorations.map(e=>{
-  const cards=groups.get(e.id)||[];
+  const cards=groups.get(String(e.id))||[];
   return {e,cards,minutes:exMinutes(e),
    tcgs:tcgCounts(cards),sets:statFieldRows(cards,'set'),shops:exUnique([...(e.shops||[]),...cards.map(card=>card.shop)]),
    people:exUnique(e.people||[])};

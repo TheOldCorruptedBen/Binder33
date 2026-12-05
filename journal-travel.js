@@ -96,17 +96,19 @@ function travelHistory(entries) {
  return completed.map(exploration=>{
   const id=String(exploration.id);
   const entry=reports.get(id);
-  const cards=byExploration.get(id)||[];
+  const live=byExploration.get(id)||[];
+  const {all:cards,removed}=explorationAcquisitionRows(exploration,acquisitions,live);
+  const archivedPrestige=new Map(removed.map(record=>[String(record.id),record.discovery?.prestige??record.prestige]));
   const knownCards=cards.length>0||exploration.prestigeTracked===true;
   const date=Date.parse(exploration.end);
   const reportDay=entry?.day;
   const day=/^\d{4}-\d{2}-\d{2}$/.test(reportDay||'')&&Number.isFinite(Date.parse(reportDay))?reportDay:
    Number.isFinite(date)?journalDay(new Date(date)):'';
-  const prestigeSummary=prestigeExplorationSummary(cards,exploration,acquisitions);
+  const prestigeSummary=prestigeExplorationSummary(live,exploration,acquisitions);
   return {exploration,entry,id,day,endedAt:Number.isFinite(date)?date:null,cards,cardCount:knownCards?cards.length:null,
    diversity:knownCards&&cards.every(card=>tcgCanonical(card.tcg))?tcgCounts(cards).length:null,
    duration:travelElapsed(exploration),seal:travelSeal(exploration),
-   prestigeSummary,prestige:prestigeSummary?.total??null};
+   archivedPrestige,prestigeSummary,prestige:prestigeSummary?.total??null};
  });
 }
 
@@ -129,7 +131,7 @@ function travelOverview(rows) {
   ${active?`<details class="exploration-journal travel-active" data-journal-fold="trip-active">
    <summary><span><small>Exploration en cours</small><strong>${esc(exTitle(active))}</strong></span>
    <span class="journal-clock" role="timer" aria-label="Temps écoulé">${journalElapsed(active)}</span>${travelChevron}</summary>
-   <div class="travel-report">${exReport(active)}
+   <div class="travel-report">${explorationShopControls(active)}${exReport(active)}
    <div class="travel-actions"><button type="button" onclick="exDialog(true)">Modifier l’exploration</button>
    <button type="button" onclick="exFinish()">Clôturer l’exploration</button></div></div></details>`:''}
  </section>`;
@@ -296,7 +298,8 @@ function travelReportTreasures(row,liveIds) {
     <small>${travelCardCount(row)}</small></span>${travelChevron}</summary>
   ${cards.length?`<ul class="travel-treasure-list">${cards.map(card=>{
    const jewel=best&&String(best.card.id)===String(card.id);
-   const value=jewel?best.value:prestigeValue(card);
+   const value=jewel?best.value:row.archivedPrestige.has(String(card.id))?
+    row.archivedPrestige.get(String(card.id)):prestigeValue(card);
    const newSet=Array.isArray(exploration.knownSets)&&!exploration.knownSets.includes(norm(card.tcg)+'|'+norm(card.set));
    return `<li${jewel?' class="travel-treasure-jewel"':''}>
     <div class="travel-treasure-heading">
@@ -326,8 +329,8 @@ function travelTrip(row) {
  const {id,exploration,entry,cards}=row;
  const linked=chronicleReturn?.destination==='journal'&&String(chronicleReturn.id)===id;
  const shops=exUnique([...(exploration.shops||[]),...cards.map(card=>card.shop)]);
- const liveIds=new Set(cards.map(card=>String(card.id)));
- const narrative=row.cardCount!==null&&Array.isArray(exploration.people)?exNarrative(exploration,cards.length):'';
+ const liveIds=new Set(cards.filter(card=>!row.archivedPrestige.has(String(card.id))).map(card=>String(card.id)));
+ const narrative=entry?.mission?.narrative||entry?.narrative||exploration.narrative||'';
  return `<details class="travel-trip" data-journal-fold="trip-${esc(id)}" data-journal-trip="${esc(id)}">
   <summary>${row.seal}<span class="travel-trip-copy">
    <span class="travel-trip-number">Exploration n°${esc(id.padStart(3,'0'))}</span>
@@ -338,7 +341,7 @@ function travelTrip(row) {
    ${linked?'<button type="button" data-journal-stats-return>‹ Les Chroniques de l’Expédition</button>':''}
    ${travelReportMetrics(row,shops)}
    ${travelReportPrestige(row.prestigeSummary,liveIds)}
-   ${narrative?`<div class="travel-narrative" data-travel-motion>${travelDivider}${travelGlyph('peak')}<p>${narrative}</p></div>`:''}
+   ${narrative?`<div class="travel-narrative" data-travel-motion>${travelDivider}${travelGlyph('peak')}<p>${esc(narrative)}</p></div>`:''}
    ${travelReportCompanions(exploration.people)}
    ${travelReportWorlds(row)}
    ${travelReportShops(row,shops)}

@@ -123,6 +123,7 @@ function journalHomeHtml(entries,today) {
     <strong>${exploration?'Clôturer l’exploration':'Lancer une exploration'}</strong></span>
    ${exploration?`<span class="journal-clock" role="timer" aria-label="Temps écoulé">${journalElapsed(exploration)}</span>`:''}
   </button>
+  ${exploration?explorationShopControls(exploration):''}
   <details class="journal-panel journal-today" data-journal-fold="today-${today}" open>
    <summary><span>Une page en cours d’écriture</span><time datetime="${today}">${esc(date)}</time></summary>
    <div class="journal-day-content">${items.length?items.map(journalChronicleEntry).join(''):journalEmptyDay}</div>
@@ -238,6 +239,13 @@ function renderJournal() {
  });
  const explore=root.querySelector('[data-journal-explore]');
  if(explore)explore.onclick=()=>exActive()?exFinish():exDialog(false);
+ root.querySelectorAll('[data-exploration-shop]').forEach(button=>button.onclick=explorationChangeShop);
+ root.querySelectorAll('[data-journal-trip-link]').forEach(button=>button.onclick=()=>{
+  journalNavigate('travel');
+  const trip=travelOpenReport(root,button.dataset.journalTripLink);
+  trip?.scrollIntoView({block:'start'});
+  trip?.querySelector('summary')?.focus({preventScroll:true});
+ });
  const statsReturn=root.querySelector('[data-journal-stats-return]');
  if(statsReturn)statsReturn.onclick=returnToChronicles;
  if(destination==='travel')bindJournalTravel(root);

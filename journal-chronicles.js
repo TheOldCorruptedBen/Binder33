@@ -92,16 +92,16 @@ function journalChronicleEventHtml(entry,title,body) {
  const achievement=entry.kind==='achievement'?journalAchievementMatch(entry):null;
  const system=journalSystemKinds.has(entry.kind)||achievementSystemIds.has(achievement?.id);
  const date=entry.kind==='companion-arrival'&&entry.founder?'Date inconnue':journalFmt(entry.day);
- const exploration=entry.kind==='exploration-report'?exList().find(trip=>trip.id===entry.explorationId):null;
+ const exploration=entry.kind==='exploration-report'?exList().find(trip=>String(trip.id)===String(entry.explorationId)):null;
  const illustration=exploration?travelSeal(exploration):art==='medal'?achievementJournalMedal(entry):weight==='monument'?journalChronicleEngraving(art):
   `<svg class="jc-symbol" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"
    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${journalEventSymbols[art]}"/></svg>`;
  // The entry already supplies the original narrative and its controls.
  const heading=title.replace(/^(?:<svg\b[\s\S]*?<\/svg>|<span class="vestige-mark"[\s\S]*?<\/span>|[✦⚔])\s*/,'');
- return `<section class="journal-entry jc-event${system?' journal-system-entry':''}" data-jc-weight="${weight}" data-jc-art="${art}"
+ return `<section class="journal-entry jc-event${system?' journal-system-entry':''}${exploration?' jc-exploration':''}" data-jc-weight="${weight}" data-jc-art="${art}"
   data-journal-event="${esc(String(entry.id))}"${entry.kind==='exploration-report'? ` data-chronicle-report="${esc(String(entry.explorationId))}"`:''}>
   <div class="jc-event-header"><span class="jc-event-art" aria-hidden="true">${illustration}</span>
-   <div><div class="journal-date">${esc(date)}</div>${heading?`<h3>${heading}</h3>`:''}</div></div>
+   <div><div class="journal-date">${esc(date)}</div>${exploration?'<small class="jc-expedition-status">Exploration achevée</small>':''}${heading?`<h3>${heading}</h3>`:''}</div></div>
   <div class="jc-event-body">${body}</div>
   ${entry.note?`<div class="journal-note jc-note">${esc(entry.note)}</div>`:''}
   <button type="button" class="jc-note-action" data-journal-note="${esc(String(entry.id))}">${entry.note?'Modifier la note':'+ Ajouter une note'}</button>

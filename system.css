@@ -879,3 +879,44 @@
 .b33-knowledge-line span { color: var(--sys-highlight); font: .75rem var(--sys-mono); white-space: nowrap; }
 .b33-knowledge-track { height: 5px; background: #25434c; margin: 5px 0 4px; overflow: hidden; }
 .b33-knowledge-track > div { height: 100%; background: var(--sys-cyan); }
+
+.system-fragment-host { position: relative; }
+#view .b33-fragment {
+  inset: auto;
+  left: var(--fragment-left, 0px);
+  top: var(--fragment-top, 0px);
+  width: var(--fragment-width, 100%);
+  height: var(--fragment-height, min(100%, 84px));
+  min-height: 0;
+  max-height: 84px;
+  min-width: 0;
+  padding: 0;
+  z-index: 20;
+  color: #09373c !important;
+  background:
+    linear-gradient(90deg, #0d4b5233 1px, transparent 1px) 0 0 / 11px 11px,
+    linear-gradient(#0d4b5233 1px, transparent 1px) 0 0 / 11px 11px,
+    linear-gradient(145deg, #8debf1ba, #32b9c9b8) !important;
+  box-shadow: inset 0 0 0 1px #8df9f9b3, inset 0 0 20px #0f708948;
+}
+#view .b33-fragment::after {
+  position: absolute;
+  inset: 3px;
+  content: "";
+  pointer-events: none;
+  background:
+    linear-gradient(#d5fffe 0 0) top left / 11px 2px,
+    linear-gradient(#d5fffe 0 0) top left / 2px 11px,
+    linear-gradient(#d5fffe 0 0) top right / 11px 2px,
+    linear-gradient(#d5fffe 0 0) top right / 2px 11px,
+    linear-gradient(#d5fffe 0 0) bottom left / 11px 2px,
+    linear-gradient(#d5fffe 0 0) bottom left / 2px 11px,
+    linear-gradient(#d5fffe 0 0) bottom right / 11px 2px,
+    linear-gradient(#d5fffe 0 0) bottom right / 2px 11px;
+  background-repeat: no-repeat;
+}
+#view .b33-fragment svg {
+  max-width: 100%;
+  max-height: 100%;
+}
+#view .b33-fragment:not([data-fragment-positioned]) { visibility: hidden; }

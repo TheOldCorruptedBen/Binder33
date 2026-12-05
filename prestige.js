@@ -584,6 +584,8 @@ function prestigeBindCsv(pane, columns, getRows) {
           for(const field of keys) {
             if(card[field] && !state.lists[field].includes(card[field])) state.lists[field].push(card[field]);
           }
+          const exploration = exActive();
+          if(exploration) card.explorationId = exploration.id;
           state.cards.push(card);
           journalAcquisition(card,now);
           prestigeAcquired(card,now);
