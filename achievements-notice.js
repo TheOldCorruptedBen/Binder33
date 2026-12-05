@@ -1,4 +1,36 @@
-const achievementNoticeDurations = [3600, 4200, 4800, 5500, 6800, 8800];
+const achievementNoticeStorage = 'binder33-pending-achievement-notices';
+
+function pendingAchievementIds() {
+  try {
+    const ids=JSON.parse(localStorage.getItem(achievementNoticeStorage));
+    return new Set(Array.isArray(ids)?ids:[]);
+  } catch {
+    return new Set();
+  }
+}
+
+function storeAchievementIds(ids) {
+  try { localStorage.setItem(achievementNoticeStorage,JSON.stringify([...ids])); } catch {}
+}
+
+function queueAchievementNotices(notices) {
+  achievementQueue.push(...notices);
+  const pending=pendingAchievementIds();
+  for(const notice of notices) pending.add(notice.id);
+  storeAchievementIds(pending);
+}
+
+function restoreAchievementNotices() {
+  const pending=pendingAchievementIds();
+  for(const id of pending) if(!state.achievements.includes(id)) pending.delete(id);
+  const queued=new Set(achievementQueue.map(notice=>notice.id));
+  const visible=document.querySelector('.achievement-toast')?.dataset.achievementId;
+  for(const id of pending){
+    const notice=achievements.find(achievement=>achievement.id===id);
+    if(notice&&id!==visible&&!queued.has(id))achievementQueue.push(notice);
+  }
+  storeAchievementIds(pending);
+}
 
 function achievementNoticeBlocked() {
   return document.hidden || archivePending ||
@@ -8,6 +40,8 @@ function achievementNoticeBlocked() {
 
 function showAchievementToast() {
   if (!achievementQueue.length || document.querySelector('.achievement-toast') || achievementNoticeBlocked()) return;
+  while(achievementQueue.length&&!state.achievements.includes(achievementQueue[0].id))achievementQueue.shift();
+  if(!achievementQueue.length)return;
   const a = achievementQueue.shift();
   const ceremony = a.t === 5;
   const el = document.createElement(ceremony ? 'dialog' : 'aside');
@@ -16,7 +50,7 @@ function showAchievementToast() {
     (a.secret ? ' is-secret-reveal' : '') +
     (achievementSystemIds.has(a.id) ? ' is-system-reveal' : '');
   el.style.setProperty('--tier', achievementColors[a.t]);
-  el.style.setProperty('--duration', achievementNoticeDurations[a.t] + 'ms');
+  el.dataset.achievementId=a.id;
   if (ceremony) el.setAttribute('aria-labelledby', 'b33-achievement-reveal-title');
   const sparks = a.t >= 3 ? `<svg class="b33-notice-rays" viewBox="0 0 120 120" aria-hidden="true">
     <path d="M60 2v14m0 88v14M2 60h14m88 0h14M19 19l10 10m62 62 10 10m0-82-10 10M29 91l-10 10"/>
@@ -32,14 +66,17 @@ function showAchievementToast() {
       <span>${esc(achievementHallTiers[a.t])}</span>
       ${collectorTitles[a.id] ? `<span class="b33-notice-reward">✦ Titre obtenu · ${esc(collectorTitles[a.id])}</span>` : ''}
     </div><button type="button" class="b33-notice-dismiss">${ceremony ? 'Poursuivre' : '<span aria-hidden="true">×</span>'}</button>
-    <span class="b33-notice-timer" aria-hidden="true"></span>`;
+    `;
   const button = el.querySelector('button');
   if (!ceremony) button.setAttribute('aria-label', 'Fermer la notification d’exploit');
-  const timer = el.lastElementChild;
   function finish() {
     if (!el.isConnected) return;
     if (ceremony && el.open) el.close();
     el.remove();
+    const pending=pendingAchievementIds();
+    pending.delete(a.id);
+    storeAchievementIds(pending);
+    dailyEcho();
     rpgNoticeDrain();
     prestigePresentation();
     showAchievementToast();
@@ -49,7 +86,6 @@ function showAchievementToast() {
     el.addEventListener('cancel', event => { event.preventDefault(); finish(); });
     el.addEventListener('close', finish);
   }
-  timer.addEventListener('animationend', finish);
   document.body.append(el);
   if (ceremony) el.showModal();
   achievementNoticeVisibility();
@@ -68,7 +104,10 @@ function observeAchievementNotices() {
   const observer = new MutationObserver(records => {
     if (records.some(record => record.type === 'attributes' && record.target.matches('dialog') ||
       [...record.addedNodes, ...record.removedNodes].some(node => node.nodeType === 1 && node.matches(watched))
-    )) achievementNoticeVisibility();
+    )) {
+      dailyEcho();
+      achievementNoticeVisibility();
+    }
   });
   observer.observe(document.body, { childList: true, subtree: true, attributeFilter: ['open'] });
   document.addEventListener('visibilitychange', achievementNoticeVisibility);

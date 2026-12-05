@@ -189,6 +189,7 @@
   animation: b33-notice-in 300ms ease-out both;
 }
 .b33-achievement-notice.is-covered { visibility: hidden; }
+.b33-achievement-notice.is-paused * { animation-play-state: paused; }
 .b33-achievement-ceremony {
   inset: 0;
   transform: none;
@@ -238,8 +239,6 @@
 .b33-notice-copy > .b33-notice-reward { color: #ffcf82; }
 .b33-notice-dismiss { margin: 0; min-width: 44px; min-height: 44px; padding: 5px; border-color: #9c7461; background: #302022; color: #fff0df; font-size: 20px; }
 .b33-achievement-ceremony .b33-notice-dismiss { font-size: 16px; padding: 7px 20px; }
-.b33-notice-timer { position: absolute; inset: auto 0 0; height: 2px; background: var(--tier); transform-origin: left; animation: b33-notice-count var(--duration) linear both; }
-.b33-achievement-notice.is-paused *, .b33-achievement-notice:focus-within:not(dialog) .b33-notice-timer { animation-play-state: paused; }
 
 @keyframes b33-crest-fill { from { stroke-dashoffset: 100; } }
 @keyframes b33-count-in { from { opacity: 0; transform: translateY(3px); } }
@@ -273,12 +272,8 @@
   20%, 45% { transform: translateX(-2px) skewX(-4deg); }
   32%, 53% { transform: translateX(2px) skewX(3deg); }
 }
-@keyframes b33-notice-count { to { transform: scaleX(0); } }
 
 @media (prefers-reduced-motion: reduce) {
   .b33-hall *, .b33-medal *, .b33-medal::after, .b33-achievement-notice, .b33-achievement-notice * { animation: none !important; }
   .b33-notice-veil { display: none; }
-  .b33-achievement-notice .b33-notice-timer { animation: b33-notice-wait var(--duration) linear both !important; opacity: 0; }
-  .b33-achievement-notice.is-paused .b33-notice-timer, .b33-achievement-notice:focus-within:not(dialog) .b33-notice-timer { animation-play-state: paused !important; }
 }
-@keyframes b33-notice-wait { from { opacity: 0; } to { opacity: .01; } }
