@@ -220,3 +220,9 @@
  @keyframes heritage-observation {to {transform:rotate(360deg)}}
  @keyframes heritage-provisional {50% {opacity:.5;transform:scale(2.05)}}
 }
+
+.heritage-page .heritage-reading {display:grid;gap:4px;margin:0 0 9px;color:var(--heritage-muted);font-size:.77rem}
+.heritage-page .heritage-reading select {margin:0;width:100%}
+.heritage-page path.heritage-discovery-bar {stroke:var(--heritage-gold);stroke-width:11;stroke-opacity:.55}
+.heritage-page path.heritage-discovery-bar.viz-history-provisional {stroke:var(--heritage-live);stroke-opacity:.58;stroke-dasharray:3 2}
+.heritage-comparison>p {font-size:.78rem;color:var(--heritage-muted)}

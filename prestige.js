@@ -375,7 +375,10 @@ function prestigeAcquired(card, now) {
   const jewel = prestigeCardSnapshot(card);
   const acquisition = state.journal.entries.find(entry=>entry.kind==='acquisitions'&&entry.day===journalDay(now))
     ?.cards.find(row=>row.id===card.id);
-  if(acquisition) acquisition.prestige = jewel.value;
+  if(acquisition){
+    acquisition.prestige = jewel.value;
+    journalCaptureDiscovery(acquisition,card,jewel.value);
+  }
   if(others.length && jewel.value > previous) journalAdd('prestige-record',{jewel,previous,scale:prestigeScaleVersion});
 }
 function prestigeRestore(source, target) {

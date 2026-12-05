@@ -127,6 +127,13 @@ function timeMarker(id,day,label,symbol) {
  return {id,day,label,symbol};
 }
 
+function timeArchiveMarker(){
+ if(!state.capsules?.[journalUndatedPeriod]?.discoveries)return '';
+ return `<li class="jt-month jt-year-boundary"><small class="jt-timeline-year">Sans date</small>
+  <ul><li><button type="button" class="jt-marker" data-time-jump="capsule-archives">
+   ${timeGlyph(timeBookGlyph)}<span>${journalLostArchivesTitle}</span></button></li></ul></li>`;
+}
+
 function timeTimeline(entries,today,markers) {
  const current=today.slice(0,7);
  const group=new Map();
@@ -152,8 +159,22 @@ function timeTimeline(entries,today,markers) {
  return `<section class="jt-timeline" aria-labelledby="jt-timeline-title">
   <h3 id="jt-timeline-title">Le Fil du temps</h3>
   <div class="jt-track" tabindex="0" role="region" aria-label="Frise chronologique" data-time-track="${current}">
-   <ol>${sections.join('')}</ol>
+   <ol>${timeArchiveMarker()}${sections.join('')}</ol>
   </div></section>`;
+}
+
+function timeArchiveReliquary(){
+ const archive=state.capsules?.[journalUndatedPeriod];
+ if(!archive?.discoveries)return '';
+ const data=journalDiscoveryPeriod(archive);
+ return `<details class="jt-fold jt-reliquary jt-archive-reliquary" data-journal-fold="capsule-archives" data-time-memory="capsule-archives">
+  <summary><span class="jt-archive-seal">${journalArchiveSeal()}</span><span><strong>${journalLostArchivesTitle}</strong>
+  <small>Reliquaire sans date</small></span>${timeChevron}</summary>
+  <div class="jt-detail jt-reliquary-detail">${journalArchiveIdentity()}${journalDiscoveryKpis(data,true)}
+  ${journalDiscoveryNotice(data,true)}
+  <button type="button" class="jt-contemplate" data-capsule-report="archives" aria-haspopup="dialog">
+   ${timeGlyph(timeBookGlyph)}<span>Contempler cette époque</span>${timeChevron}</button></div>
+ </details>`;
 }
 
 function timeReliquaries(capsules,current) {
@@ -162,7 +183,7 @@ function timeReliquaries(capsules,current) {
   <div class="jt-folds" data-binder-fold-group>
   ${capsules.map((capsule,index)=>{
    const live=capsule.month===current;
-   const previous=capsules[index+1];
+   const discoveries=journalDiscoveryPeriod(capsule);
    const id='capsule-'+capsule.month;
    const number=timeCapsuleNumber(capsules.length,index);
    return `<details class="jt-fold jt-reliquary" data-journal-fold="${id}" data-time-memory="${id}" ${live?'data-provisional':''}>
@@ -170,15 +191,16 @@ function timeReliquaries(capsules,current) {
     <small>Capsule n° ${number} · ${timeStateLabel(live)}</small></span>${timeChevron}</summary>
     <div class="jt-detail jt-reliquary-detail">
      ${timeCapsuleIdentity(capsule,live,number)}
-     <p class="jt-collector-title">${esc(capsule.title||'Aucun titre')}</p>
-     ${timeCapsuleMetrics(capsule)}
-     ${timePrestigeBlock(capsule,previous,live)}
+     <p class="jt-collector-title">Les découvertes de l’époque</p>
+     ${journalDiscoveryKpis(discoveries)}
+     ${journalDiscoveryNotice(discoveries)}
      <button type="button" class="jt-contemplate" data-capsule-report="${capsule.month}" aria-haspopup="dialog">
       ${timeGlyph('<path d="M12 6C8 3 4 3 2 4v15c3-1 7-1 10 2 3-3 7-3 10-2V4c-2-1-6-1-10 2Zm0 0v15M5 8l4 1m-4 3 4 1m6-4 4-1m-4 5 4-1"/>')}
       <span>Contempler cette époque</span>${timeChevron}
      </button>
     </div></details>`;
   }).join('')}
+  ${timeArchiveReliquary()}
   </div></section>`;
 }
 

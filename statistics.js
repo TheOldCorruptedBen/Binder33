@@ -105,7 +105,7 @@ function statHistoryPanel(id) {
   const metric = statHistoryModes.get(id) || 'cards';
   return `<div class="viz-history" data-viz-history="${id}">
     <label for="viz-history-${id}">Indicateur</label>
-    <select id="viz-history-${id}" data-viz-metric>${Object.entries(statHistoryMetrics).map(([key,[label]])=>
+    <select id="viz-history-${id}" data-viz-metric>${Object.entries(id==='heritage-discoveries'?journalDiscoveryHistoryMetrics:statHistoryMetrics).map(([key,[label]])=>
       `<option value="${key}" ${key===metric?'selected':''}>${label}</option>`).join('')}</select>
     <div data-viz-chart>${statHistoryChart(metric,id)}</div>
   </div>`;
@@ -119,6 +119,7 @@ function statScrollToHistoryPoint(track) {
 }
 
 function statHistoryChart(metric, id) {
+  if(id==='heritage-discoveries')return journalDiscoveryHistoryChart(metric,id);
   const [,read] = statHistoryMetrics[metric];
   const heritage=id==='heritage';
   const current = journalDay().slice(0,7);
@@ -212,15 +213,30 @@ function openCapsuleReport(trigger) {
   const journal = !!trigger.closest('.jt-page');
   const current = journalDay().slice(0,7);
   const capsules = journal?timeCapsules(current):journalCapsules();
-  const capsule = capsules.find(c=>c.month===trigger.dataset.capsuleReport);
+  const archive = journal&&trigger.dataset.capsuleReport===journalUndatedPeriod;
+  const capsule = archive?state.capsules?.[journalUndatedPeriod]:capsules.find(c=>c.month===trigger.dataset.capsuleReport);
   if(!capsule) return;
   const previous = capsules[capsules.indexOf(capsule)+1];
   const dialog = document.createElement('dialog');
   dialog.className = 'viz-capsule-dialog'+(journal?' jt-report-dialog':'');
   dialog.setAttribute('aria-labelledby','viz-report-title');
   if(journal){
-    const report=journalCapsuleReport(capsule,previous,capsule.month===current,timeCapsuleNumber(capsules.length,capsules.indexOf(capsule)));
-    dialog.innerHTML=report.heading+`<div class="viz-report-scroll">${report.body}</div>`;
+    const report=archive?null:journalCapsuleReport(capsule,previous,capsule.month===current,
+      timeCapsuleNumber(capsules.length,capsules.indexOf(capsule)));
+    const heading=archive?`<div class="viz-report-heading jt-report-heading">${journalArchiveIdentity()}
+      <div><h2 id="viz-report-title">Instantané de l’Expédition</h2><button type="button" autofocus aria-label="Fermer l’instantané">Fermer</button></div></div>`:report.heading;
+    const switcher=archive?'':`<label class="jt-report-reading">Lecture<select data-journal-capsule-reading>
+      <option value="discoveries">Les découvertes de l’époque</option>
+      <option value="collection">Le Binder à cette époque</option>
+     </select></label>`;
+    dialog.innerHTML=heading+switcher+`<div class="viz-report-scroll">${journalDiscoveryReport(capsule,archive)}</div>`;
+    const selector=dialog.querySelector('[data-journal-capsule-reading]');
+    if(selector)selector.onchange=()=>{
+      const scroll=dialog.querySelector('.viz-report-scroll');
+      scroll.innerHTML=selector.value==='collection'?report.body:journalDiscoveryReport(capsule);
+      scroll.scrollTop=0;
+      watchStatVisuals(dialog,new Set());
+    };
   }else dialog.innerHTML = `<div class="viz-report-heading"><div><h2 id="viz-report-title">Bilan détaillé</h2>
     <small>${esc(statMonth(capsule.month))} · ${capsule.month===journalDay().slice(0,7)?'En cours d’écriture':'Scellée'}</small></div>
     <button type="button" autofocus>Fermer</button></div><div class="viz-report-scroll">${capsuleReport(capsule,previous)}</div>`;

@@ -13,6 +13,7 @@ const heritageMetrics=[
  ['worlds','TCG',c=>statsDistributionSize(c.tcg)],['exploits','Exploits',c=>statsCount(c.earned)]
 ];
 let heritagePeriods=[];
+let heritageMirrorReading='discoveries',heritageCurveReading='discoveries';
 
 function heritageDelta(a,b,kind) {
  if(!Number.isFinite(a)||!Number.isFinite(b))return '<span class="heritage-unavailable">Donnée absente</span>';
@@ -23,6 +24,7 @@ function heritageDelta(a,b,kind) {
 }
 
 function heritageEpoch(capsule,current) {
+ if(!capsule.month)return `<span class="heritage-epoch"><strong>${journalLostArchivesTitle}</strong><small>Durée inconnue</small></span>`;
  return `<span class="heritage-epoch" ${capsule.month===current?'data-provisional':''}>
   <time datetime="${capsule.month}">${esc(statMonth(capsule.month))}</time>
   <small>${timeStateLabel(capsule.month===current)}</small></span>`;
@@ -275,15 +277,23 @@ function heritageMirrorRows(capsule,entries=state.journal?.entries||[],historySo
  return fields;
 }
 
-function heritageComparison(a,b,current) {
+function heritageComparison(a,b,current,reading='collection') {
  if(!a||!b)return '';
  const heading=`<div class="heritage-comparison-head">${heritageEpoch(a,current)}<span>Évolution</span>${heritageEpoch(b,current)}</div>`;
  if(a.month===b.month)return heading+'<p>Choisis deux périodes différentes pour mesurer une évolution.</p>';
  const entries=state.journal?.entries||[];
  let history;
  const readHistory=()=>history??=renownHistory();
- const left=heritageMirrorRows(a,entries,readHistory),right=heritageMirrorRows(b,entries,readHistory);
- const compatible=timePrestigeComparable(a,b);
+ const discoveries=reading==='discoveries';
+ const leftData=journalDiscoveryPeriod(a),rightData=journalDiscoveryPeriod(b);
+ const left=discoveries?journalDiscoveryRows(leftData):heritageMirrorRows(a,entries,readHistory);
+ const right=discoveries?journalDiscoveryRows(rightData):heritageMirrorRows(b,entries,readHistory);
+ const compatible=discoveries?a.month&&b.month&&journalDiscoveryComparable(leftData,rightData):timePrestigeComparable(a,b);
+ if(discoveries&&(!a.month||!b.month)){
+  // The undated reliquary has no month-level events to compare.
+  if(!a.month)left['Les Chroniques de l’Expédition']=left['Les Chroniques de l’Expédition'].slice(0,1);
+  if(!b.month)right['Les Chroniques de l’Expédition']=right['Les Chroniques de l’Expédition'].slice(0,1);
+ }
  const monthSpan=fields=>Object.fromEntries(fields['Les Échos du temps'])['Amplitude en mois'];
  if(!Number.isFinite(monthSpan(left))||!Number.isFinite(monthSpan(right))){
   const span=fields=>{
@@ -301,7 +311,8 @@ function heritageComparison(a,b,current) {
    a.rarity.every(([name])=>b.rarity.some(([other])=>other===name)));
  const groups=Object.entries(left).map(([family,rows])=>{
   const rightByName=new Map(right[family].map(row=>[row[0],row]));
-  const common=rows.map(([label,value,kind,name])=>[label,value,rightByName.get(label)?.[1],kind,name,rightByName.get(label)?.[3]]);
+  const paired=discoveries&&family==='Les Chroniques de l’Expédition'&&(!a.month||!b.month)?rows.slice(0,1):rows;
+  const common=paired.map(([label,value,kind,name])=>[label,value,rightByName.get(label)?.[1],kind,name,rightByName.get(label)?.[3]]);
   if(family==='Les Artisans'){
    const editors=common.find(([label])=>label==='Éditeurs');
    const guilds=common.find(([label])=>label==='Guildes');
@@ -313,11 +324,14 @@ function heritageComparison(a,b,current) {
   return {family,rows:common};
  });
  return `<div class="heritage-comparison">${heading}
+  ${discoveries&&(a.month===current||b.month===current)?'<p>Le mois en cours est partiel.</p>':''}
+  ${discoveries&&(!a.month||!b.month)?'<p>Les Archives perdues ne couvrent aucune durée connue.</p>':''}
+  ${discoveries?journalDiscoveryComparisonNotice(leftData,rightData):''}
   <div class="heritage-comparison-groups" data-binder-fold-group>
   ${groups.map(({family,rows},i)=>`<details class="heritage-compare-fold" ${i===0?'open':''}>
     <summary>${esc(family)}${timeChevron}</summary><dl>${rows.map(([label,x,y,kind,leftName,rightName])=>{
      const caveat=kind==='prestige'&&!compatible?'Barèmes non comparables':
-      label==='Raretés'&&!compatibleRarity?'Regroupements non comparables':'';
+      label==='Raretés'&&!discoveries&&!compatibleRarity?'Regroupements non comparables':'';
      return `<div class="heritage-pair">
       <dt>${esc(label)}</dt><dd aria-label="Première époque">${timeFieldValue(x,kind)}${leftName?`<small> · ${esc(leftName)}</small>`:''}</dd>
       <dd aria-label="Évolution">${caveat&&Number.isFinite(x)&&Number.isFinite(y)?
@@ -327,18 +341,51 @@ function heritageComparison(a,b,current) {
   </div></div>`;
 }
 
+function heritageReadingSelect(kind,reading){
+ return `<label class="heritage-reading">Lecture<select data-heritage-reading="${kind}">
+  <option value="discoveries" ${reading==='discoveries'?'selected':''}>${kind==='mirror'?'Comparer les découvertes':'Découvertes'}</option>
+  <option value="collection" ${reading==='collection'?'selected':''}>${kind==='mirror'?'Comparer la collection':'Collection'}</option>
+ </select></label>`;
+}
+
+function heritageMirrorChoices(capsules){
+ const archive=state.capsules?.[journalUndatedPeriod];
+ return heritageMirrorReading==='discoveries'&&archive?.discoveries?[...capsules,archive]:capsules;
+}
+
+function heritagePeriodId(capsule){return capsule.month||journalUndatedPeriod}
+
 function heritageMirror(capsules,current) {
- if(capsules.length<2)return '<p>La comparaison nécessite deux instantanés.</p>';
- const defaults=[capsules.find(capsule=>capsule.month!==current)?.month,capsules[0].month];
- if(defaults[0]===defaults[1])defaults[0]=capsules[1].month;
- const choices=heritagePeriods.map(month=>capsules.find(capsule=>capsule.month===month)?.month);
- const [first,second]=defaults.map((month,i)=>choices[i]??month);
- const options=month=>capsules.map(capsule=>`<option value="${capsule.month}" ${capsule.month===month?'selected':''}>
-  ${esc(statMonth(capsule.month))}</option>`).join('');
- return `<div class="heritage-selects">
+ const choices=heritageMirrorChoices(capsules);
+ const selector=heritageReadingSelect('mirror',heritageMirrorReading);
+ if(choices.length<2)return selector+'<p>La comparaison nécessite deux instantanés.</p>';
+ const defaults=[capsules.find(capsule=>capsule.month!==current)??choices[1],choices[0]];
+ if(defaults[0]===defaults[1])defaults[0]=choices[1];
+ const byId=new Map(choices.map(capsule=>[heritagePeriodId(capsule),capsule]));
+ const [first,second]=defaults.map((capsule,i)=>byId.get(heritagePeriods[i])??capsule);
+ const options=period=>choices.map(capsule=>`<option value="${heritagePeriodId(capsule)}" ${capsule===period?'selected':''}>
+  ${esc(journalDiscoveryPeriodLabel(capsule))}</option>`).join('');
+ return `${selector}<div class="heritage-selects">
    <label>Première époque<select data-heritage-period="0">${options(first)}</select></label>
    <label>Seconde époque<select data-heritage-period="1">${options(second)}</select></label></div>
-  <div data-heritage-comparison aria-live="polite">${heritageComparison(capsules.find(c=>c.month===first),capsules.find(c=>c.month===second),current)}</div>`;
+  <div data-heritage-comparison aria-live="polite">${heritageComparison(first,second,current,heritageMirrorReading)}</div>`;
+}
+
+function heritageDiscoveryOverview(capsule){
+ const period=journalDiscoveryPeriod(capsule);
+ if(!period)return '';
+ return `<section class="heritage-overview" aria-label="Découvertes de la dernière période">
+  <h3>Découvertes de la dernière période</h3>${heritageEpoch(capsule,journalDay().slice(0,7))}
+  ${journalDiscoveryKpis(period)}</section>`;
+}
+
+function heritageCurves(){
+ const archive=state.capsules?.[journalUndatedPeriod];
+ const summary=journalDiscoveryPeriod(archive);
+ return `${heritageReadingSelect('curves',heritageCurveReading)}
+  <button type="button" class="heritage-recent" data-heritage-recent>Voir la période la plus récente</button>
+  ${statHistoryPanel(heritageCurveReading==='collection'?'heritage':'heritage-discoveries')}
+  ${summary&&heritageCurveReading==='discoveries'?`<p><strong>${journalLostArchivesTitle}</strong> · ${statCardCount(summary.cards)} sans date</p>`:''}`;
 }
 
 function heritageMilestones(entries,today) {
@@ -367,13 +414,14 @@ function heritageAges(capsules,current) {
  return `<div class="heritage-ages">${periods.map(([year,capsule],i)=>{
   const prior=periods[i+1]?.[1];
   return `<section><h4>${year}</h4>${heritageEpoch(capsule,current)}
-   <dl class="jt-facts">${heritageMetrics.map(([,label,read,kind])=>{
+   <h5>Collection à la dernière capsule scellée</h5><dl class="jt-facts">${heritageMetrics.map(([,label,read,kind])=>{
     const value=read(capsule),before=prior?read(prior):null;
     if(!Number.isFinite(value))return '';
     const delta=Number.isFinite(before)&&(kind!=='prestige'||timePrestigeComparable(capsule,prior))?
      `<small> (${statChangeFormat.format(value-before)})</small>`:'';
     return `<div><dt>${label}</dt><dd>${timeFieldValue(value,kind)}${delta}</dd></div>`;
-   }).join('')}</dl>${prior?`<small>Écarts depuis ${esc(statMonth(prior.month))}</small>`:''}</section>`;
+   }).join('')}</dl>${prior?`<small>Écarts depuis ${esc(statMonth(prior.month))}</small>`:''}
+   ${heritageAnnualDiscoveries(sealed,year)}</section>`;
  }).join('')}</div>`;
 }
 
@@ -386,9 +434,10 @@ function journalHeritageHtml(entries,today) {
    <p>Ce que nous bâtissons aujourd’hui devient l’histoire de demain.</p>
   </div>
   ${heritageOverview(capsules,current)}
+  ${heritageDiscoveryOverview(capsules[0])}
   <div class="heritage-sections" data-binder-fold-group>
    ${heritageFold('curves','compass','Les Courbes du temps',
-    '<button type="button" class="heritage-recent" data-heritage-recent>Voir la période la plus récente</button>'+statHistoryPanel('heritage'),true)}
+    heritageCurves(),true)}
    ${heritageFold('mirror','pages','Le Miroir des époques',heritageMirror(capsules,current))}
    ${heritageFold('milestones','exploits','Les Grandes Étapes',heritageMilestones(entries,today))}
    ${heritageFold('ages','worlds','Les Âges de l’Expédition',heritageAges(capsules,current))}
@@ -398,12 +447,21 @@ function journalHeritageHtml(entries,today) {
 
 function bindJournalHeritage(root,today) {
  const current=today.slice(0,7),capsules=timeCapsules(current);
- const byMonth=new Map(capsules.map(capsule=>[capsule.month,capsule]));
  const fields=[...root.querySelectorAll('[data-heritage-period]')];
  const target=root.querySelector('[data-heritage-comparison]');
+ const byMonth=new Map(heritageMirrorChoices(capsules).map(capsule=>[heritagePeriodId(capsule),capsule]));
  for(const field of fields)field.onchange=()=>{
   heritagePeriods=fields.map(select=>select.value);
-  target.innerHTML=heritageComparison(...heritagePeriods.map(month=>byMonth.get(month)),current);
+  target.innerHTML=heritageComparison(...heritagePeriods.map(month=>byMonth.get(month)),current,heritageMirrorReading);
+ };
+ for(const selector of root.querySelectorAll('[data-heritage-reading]'))selector.onchange=()=>{
+  const kind=selector.dataset.heritageReading;
+  if(kind==='mirror')heritageMirrorReading=selector.value;
+  else heritageCurveReading=selector.value;
+  const panel=selector.closest('.heritage-body');
+  panel.innerHTML=kind==='mirror'?heritageMirror(capsules,current):heritageCurves();
+  bindJournalHeritage(root,today);
+  panel.querySelector('[data-heritage-reading]')?.focus({preventScroll:true});
  };
  root.querySelector('[data-heritage-recent]').onclick=()=>{
   const latest=[...root.querySelectorAll('[data-viz-point]')].at(-1);
