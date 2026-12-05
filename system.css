@@ -15,11 +15,10 @@
 }
 
 /* Shared frames leave controls and focus rings outside the decorative layers. */
-:is(.rpg-hero, .rpg-panel, .daily-echo, [data-stat-fold="artifacts"],
+:is(.rpg-hero, .rpg-panel, [data-stat-fold="artifacts"],
     .artifact-card, .advent-content, .system-report, .advent-grid > button, .system-knowledge-module) {
   position: relative;
 }
-.daily-echo { position: fixed; }
 
 :is(.rpg-hero, .rpg-panel, .rpg-modal, .daily-echo, .system-era,
     :where(#editor[open]:has(#quest-choose-card)), [data-stat-fold="artifacts"], .artifact-card,
