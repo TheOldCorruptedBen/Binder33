@@ -126,7 +126,7 @@ function statHistoryChart(metric, id) {
   const points = capsules.map((capsule,i)=>{
     const value = read(capsule), previous = capsules[i-1];
     return {month:capsule.month,value,previous:previous && read(previous),before:previous?.month,live:capsule.month===current,
-      scale:capsule.prestige?.scale,comparable:!heritage||metric!=='prestige'||timePrestigeComparable(capsule,previous)};
+      rule:heritage&&metric==='prestige'?timePrestigeRule(capsule):null,comparable:!heritage||metric!=='prestige'||timePrestigeComparable(capsule,previous)};
   }).filter(p=>Number.isFinite(p.value));
   if(!points.length) return '<p class="muted">Aucun instantané disponible pour cet indicateur.</p>';
   const format = metric==='prestige' ? prestigeNumber : n=>statCountFormat.format(n);
@@ -147,7 +147,7 @@ function statHistoryChart(metric, id) {
   const segments=points.slice(1).flatMap((point,i)=>{
     const previous=points[i];
     if(statMonthIndex(point.month)-statMonthIndex(previous.month)!==1||
-       (heritage&&metric==='prestige'&&(!Number.isFinite(point.scale)||point.scale!==previous.scale)))return [];
+       (heritage&&metric==='prestige'&&(!point.rule||point.rule!==previous.rule)))return [];
     return [{from:coord(previous),to:coord(point),live:point.live}];
   });
   return `<div class="viz-history-track" ${heritage?'tabindex="0" role="region" aria-label="Courbe historique"':''} style="--plot-width:${Math.max(1,span)*(heritage?90:80)+70}px">

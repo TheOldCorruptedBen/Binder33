@@ -14,9 +14,24 @@ const timeReportIcons={
 const timeStateLabel=live=>live?'En cours d’écriture':'Scellée';
 const timeCapsules=current=>journalCapsules().filter(capsule=>capsule.month<=current);
 const timeCapsuleNumber=(length,index)=>String(length-index).padStart(2,'0');
-// Preserve the historical twelve-slot rule used by the original capsule display.
-const timeCapsulePages=capsule=>statsCount(capsule.cards)===null?null:Math.floor(capsule.cards/12);
-const timePrestigeComparable=(a,b)=>Number.isFinite(a?.prestige?.scale)&&a.prestige.scale===b?.prestige?.scale;
+function timeCapsulePages(capsule) {
+ const saved=statsCount(capsule.fullPages),cards=statsCount(capsule.cards);
+ const {slots,pages}=standardBinderLayout;
+ if(saved!==null)return saved;
+ // Only the first binder's layout is fixed and verifiable for a legacy seal.
+ return cards!==null&&cards<=slots*pages.length?Math.floor(cards/slots):null;
+}
+function timePrestigeRule(capsule) {
+ const scale=capsule?.prestige?.scale;
+ if(!Number.isSafeInteger(scale)||scale<1)return null;
+ // The verified November seal was corrected under a historical policy for first editions.
+ return statsVerifiedNovember(capsule)?`archive:${scale}`:`standard:${scale}`;
+}
+
+function timePrestigeComparable(a,b) {
+ const rule=timePrestigeRule(a);
+ return rule!==null&&rule===timePrestigeRule(b);
+}
 const timeValue=(value,format=statCountFormat.format)=>Number.isFinite(value)?format(value):'—';
 
 function timeCapsuleIdentity(capsule,live,number) {
@@ -58,12 +73,13 @@ function timeCapsuleFieldRows(capsule) {
  const saved=(field,index,version=1)=>capsule[field]?.version===version?statsCount(capsule[field].totals?.[index]):null;
  const chronicle=(key,i)=>capsule.chronicles?.version===1?statsCount(capsule.chronicles[key]?.[i]):null;
  const echoes=capsule.timeEchoes?.version===1?capsule.timeEchoes:{};
+ const year=value=>validYear(value)?Number(value):null;
  return {
   'Collection':[
    ['Cartes',statsCount(capsule.cards)],['TCG',distribution('tcg')],['Sets',statsCount(capsule.sets)],
    ['Raretés',distribution('rarity')],['Types',distribution('types')],['Langues',distribution('languages')],
    ['Couleurs',statsDistributionSize(Array.isArray(capsule.colors)?capsule.colors.filter(row=>row?.[0]!=='Sans'):null)],
-   ['Origines',distribution('origins')],['Pages remplies',timeCapsulePages(capsule)],['Exploits',statsCount(capsule.earned)]
+   ['Catégories d’origine renseignées',statsDistributionSize(Array.isArray(capsule.origins)?capsule.origins.filter(row=>row?.[0]!=='Non renseignée'):null)],['Pages remplies',timeCapsulePages(capsule)],['Exploits',statsCount(capsule.earned)]
   ],
   'Prestige':[
    ['Prestige total',capsule.prestige?.total,'prestige'],['Prestige moyen',capsule.prestige?.average,'prestige']
@@ -82,21 +98,24 @@ function timeCapsuleFieldRows(capsule) {
    ['Guildes',saved('artisans',3)],['Éditeurs',statsCount(capsule.publisherCount)]
   ],
   'Les Échos du temps':[
-   ['Année de sortie la plus ancienne',statsCount(echoes.first),'year'],
-   ['Année de sortie la plus récente',statsCount(echoes.last),'year'],
+   ['Année de sortie la plus ancienne',year(echoes.first),'year'],
+   ['Année de sortie la plus récente',year(echoes.last),'year'],
    ['Années représentées',statsCount(echoes.years)],['Décennies représentées',statsCount(echoes.decades)],
    ['Amplitude en mois',statsCount(echoes.months)]
   ],
   'Les Chroniques de l’Expédition':[
    ['Échoppes recensées',chronicle('summary',1)],['Jours d’acquisition',chronicle('summary',3)],
-   ['Explorations terminées',chronicle('exploration',0)],['Cartes acquises en exploration',chronicle('exploration',1)],
-   ['Minutes d’exploration',chronicle('exploration',2)],['Plus longue exploration en minutes',chronicle('exploration',3)]
+   ['Explorations terminées',chronicle('exploration',0)??chronicle('summary',2)],
+   ['Cartes acquises en exploration',chronicle('exploration',2)],
+   ['Durée cumulée d’exploration',chronicle('exploration',1)??chronicle('summary',5),'minutes'],
+   ['Record de cartes en exploration',chronicle('exploration',3)],
+   ['Plus longue exploration',capsule.chronicles?.version===1?statsCount(capsule.chronicles.longestMinutes):null,'minutes']
   ]
  };
 }
 
 function timeFieldValue(value,kind) {
- return timeValue(value,kind==='prestige'?prestigeNumber:kind==='year'?String:statCountFormat.format);
+ return timeValue(value,kind==='prestige'?prestigeNumber:kind==='year'?String:kind==='minutes'?chronicleDuration:statCountFormat.format);
 }
 
 function timeReportFacts(rows) {

@@ -67,9 +67,11 @@ function chronicleCurrent(){
 
 function chronicleCapsule(){
  chronicleModel=chronicleCurrent();
- const {shops,values,summary,exploration}=chronicleModel;
+ const {shops,values,summary,exploration,rows}=chronicleModel;
  renownSyncTitles(shops,values);
- return {version:renownVersion,summary,exploration,renown:Object.fromEntries(shops.map(row=>['shop:'+row.key,row.score]))};
+ const elapsed=rows.map(({e})=>travelElapsed(e));
+ const longestMinutes=elapsed.every(Number.isFinite)?Math.floor(elapsed.reduce((max,duration)=>Math.max(max,duration),0)/60000):null;
+ return {version:renownVersion,summary,exploration,longestMinutes,renown:Object.fromEntries(shops.map(row=>['shop:'+row.key,row.score]))};
 }
 
 function chronicleRegisteredBefore(capsule,shops){

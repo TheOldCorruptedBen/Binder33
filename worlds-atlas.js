@@ -15,8 +15,7 @@ function atlasRarityRows(cards) {
  return [...counts].sort((a,b)=>b[1]-a[1]||rarityLabel(a[0]).localeCompare(rarityLabel(b[0]),'fr'));
 }
 
-function atlasBaseline() {
- const capsule=statsPreviousCapsule();
+function atlasBaseline(capsule=statsPreviousCapsule()) {
  if(!capsule)return Array(6).fill(null);
  if(capsule.cards===0)return Array(6).fill(0);
  const [,tcg,sets,languages]=statsCapsuleBaseline(capsule);
