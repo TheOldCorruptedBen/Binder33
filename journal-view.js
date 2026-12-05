@@ -195,6 +195,9 @@ function journalBindNotes(root,entries) {
 
 function renderJournal() {
  const root=$('#view');
+ const timeTrack=root.querySelector('[data-time-track]');
+ const timeScroll=timeTrack&&timeTrack.scrollWidth-timeTrack.clientWidth-timeTrack.scrollLeft>2?
+  timeTrack.scrollLeft:undefined;
  journalCaptureFolds(root);
  memorySync();
  const entries=journalVisibleEntries();
@@ -214,10 +217,10 @@ function renderJournal() {
   home:()=>journalHomeHtml(entries,today),
   chronicles:()=>journalArchiveHtml(entries,today),
   travel:()=>journalTravelHtml(entries),
-  time:()=>capsulePanel()+annualArchives(),
+  time:()=>journalTimeHtml(entries,today),
   memories:()=>memoryPanel()+latestPanel()
  }[destination]();
- const header=['home','chronicles','travel'].includes(destination)?'':`<div class="journal-page-header">
+ const header=['home','chronicles','travel','time'].includes(destination)?'':`<div class="journal-page-header">
   <button type="button" data-journal-target="home">‹ Journal de l’Expédition</button>
   <h2 tabindex="-1" data-journal-heading>${journalDestinations[destination][0]}</h2></div>`;
  root.innerHTML=`<section class="journal-view" data-journal-view="${destination}">${header}${contents}</section>`;
@@ -246,6 +249,7 @@ function renderJournal() {
   if(latest)latest.onclick=()=>exOpenCard(Number(latest.dataset.id));
  }
  if(destination==='time'){
+  bindJournalTime(root,timeScroll);
   annualBindArchives(root);
   watchStatVisuals(root);
  }

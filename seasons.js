@@ -121,13 +121,14 @@ function seasonCommit(event, step, choice, now=new Date()) {
   if(!state.rpg?.awake||today<event.from||checkBinderStorage()||
     !Number.isInteger(step)||step<1||step>event.length||
     step>1+(Date.parse(today)-Date.parse(event.from))/seasonDayMs) return false;
+  if(today>=event.until) seasonSync(now);
   const record=seasonRecord(event);
   if(record.opened[step]||event.id==='epiphany'&&Object.values(record.opened).some(entry=>entry.choice===choice)) return false;
   const annual=event.id==='newyear'?seasonAnnual(event,record,now):null;
   const xp=binder33Xp(seasonReward(event,step,choice),now);
   const previousAnnual=record.annual, previousBonus=state.rpg.bonus;
   if(annual) record.annual=annual;
-  record.opened[step]={choice,xp,text:seasonStory(event,step,choice,record)};
+  record.opened[step]={choice,xp,day:today,text:seasonStory(event,step,choice,record)};
   state.rpg.bonus=(state.rpg.bonus||0)+xp;
   if(annual) {
     try { save(); }
@@ -280,10 +281,72 @@ function seasonBind(container) {
   });
 }
 
+const seasonMemoryLabels = {
+  epiphany:['part choisie','parts choisies'],
+  chandeleur:['crêpe retournée','crêpes retournées'],
+  easter:['trace explorée','traces explorées'],
+  birthday:['page tournée','pages tournées'],
+  halloween:['souvenir consigné','souvenirs consignés'],
+  origins:['trace lue','traces lues'],
+  advent:['case ouverte','cases ouvertes']
+};
+
+function seasonMemory(event, record, calendar) {
+  const within = day=>typeof day==='string'&&event.from<=day&&day<event.until;
+  const legacyAtClosure = !record.archived;
+  const during = action=>action.day ? within(action.day) : legacyAtClosure;
+  const actions = Object.entries(record.opened||{}).filter(([,action])=>during(action));
+  const introduced = calendar ? within(record.seenDay) : record.introduced === true;
+  const legacyArchive = record.archived && Object.values(record.opened||{}).some(action=>!action.day);
+  if (!introduced&&!actions.length&&!legacyArchive) return null;
+  const milestones = actions.map(([,action])=>calendar ?
+    (action.message||'') : (action.text||''));
+  const rewards = [];
+  for (const [id,artifact] of Object.entries(state.rpg.artifacts||{})) {
+    const at = Date.parse(artifact.obtainedAt);
+    if (!Number.isFinite(at)||!within(artifactDay(new Date(at)))) continue;
+    if (calendar ? !['calendar','relic'].includes(artifact.source) : id!=='season-'+event.key) continue;
+    const name=artifact.history?.name||artifactDefinition(id)?.name;
+    if(name) rewards.push(name);
+  }
+  if (calendar&&actions.some(([step])=>adventDoors[Number(step)-1]?.title)) rewards.push(adventTitle);
+  const riddles = calendar ? Object.keys(record.solved||{}).filter(id=>record.solved[id]&&
+    (record.solvedHistory?.[id] ? within(record.solvedHistory[id].day) : legacyAtClosure)) : [];
+  const labels = seasonMemoryLabels[event.id];
+  const activities = [];
+  if (actions.length&&labels) activities.push(actions.length+' '+labels[Number(actions.length!==1)]);
+  if (riddles.length) activities.push(riddles.length+(riddles.length===1?' énigme résolue':' énigmes résolues'));
+  // Old calendar saves did not record the XP awarded for each solved riddle.
+  const haveXp = !riddles.some(id=>!Number.isFinite(record.solvedHistory?.[id]?.xp));
+  const xp = haveXp ? actions.reduce((sum,[,action])=>sum+(Number(action.xp)||0),0)+
+    riddles.reduce((sum,id)=>sum+record.solvedHistory[id].xp,0) : null;
+  return {version:1,key:event.key,theme:event.id,name:event.title,year:event.year,
+    from:event.from,end:seasonAdd(event.until,-1),closed:event.until,activities,
+    xp:xp>0?xp:null,rewards:[...new Set(rewards)],milestones:milestones.filter(Boolean)};
+}
+
 function seasonSync(now=new Date()) {
   if(!state.rpg?.awake||checkBinderStorage()) return false;
   const today=artifactDay(now);
   let changed=syncArtifactBreaks(now);
+  const memories=state.rpg.seasonMemories??={};
+  const pending=[], archived=[];
+  function archive(event,record,calendar=false) {
+    if (event.until>today) return;
+    if (!memories[event.key]) {
+      const memory=seasonMemory(event,record,calendar);
+      if (memory) {
+        memories[event.key]=memory;
+        pending.push(event.key);
+        changed=true;
+      }
+    }
+    if (record.archived||!Object.keys(record.opened||{}).length) return;
+    record.archived=true;
+    archived.push(record);
+    seasonJournalOnce('season-archive',event.key,{seasonTitle:event.title,seasonYear:event.year,day:event.until});
+    changed=true;
+  }
   for(const [key,record] of Object.entries(state.rpg.seasons||{})) {
     const event=seasonLookup(key);
     if(!event||event.from>today) continue;
@@ -291,20 +354,18 @@ function seasonSync(now=new Date()) {
       record.annual=annualLegacyEdition(event.year,record.recap,record.opened);
       changed=true;
     }
-    if(event.until>today||record.archived||!Object.keys(record.opened||{}).length) continue;
-    record.archived=true;
-    seasonJournalOnce('season-archive',key,{seasonTitle:event.title,seasonYear:event.year,day:event.until});
-    changed=true;
+    archive(event,record);
   }
-  if(today>='2026-12-25'&&Object.keys(state.rpg.advent?.opened||{}).length) {
-    const progress=adventProgress();
-    if(!progress.archived) {
-      progress.archived=true;
-      seasonJournalOnce('season-archive','advent-2026',{seasonTitle:'Avent',seasonYear:2026,day:'2026-12-25'});
-      changed=true;
+  const calendar=state.rpg.advent;
+  if (calendar) archive(seasonLookup('advent-'+artifactCalendarStart.slice(0,4)),calendar,true);
+  if(changed) {
+    try { save(); }
+    catch(error) {
+      for(const key of pending) delete memories[key];
+      for(const record of archived) delete record.archived;
+      throw error;
     }
   }
-  if(changed) save();
   return changed;
 }
 
@@ -347,6 +408,7 @@ function seasonRestore(current, incoming) {
   if(!local?.awake||!imported?.awake) return;
   const localSeasons=local.seasons||{}, importedSeasons=imported.seasons||{};
   imported.seasons={...localSeasons,...importedSeasons};
+  imported.seasonMemories={...imported.seasonMemories,...local.seasonMemories};
   imported.annualProgress={...local.annualProgress,...imported.annualProgress};
   for(const [year,progress] of Object.entries(local.annualProgress||{})) {
     if(progress.day>=imported.annualProgress[year]?.day) imported.annualProgress[year]=progress;
@@ -354,7 +416,7 @@ function seasonRestore(current, incoming) {
   incoming.annualQuiz={...current.annualQuiz,...incoming.annualQuiz};
   for(const [year,activity] of Object.entries(current.annualQuiz||{})) {
     const other=incoming.annualQuiz[year];
-    if(activity.correct+activity.wrong>=other.correct+other.wrong&&activity.runs>=other.runs)
+    if(!other||activity.correct+activity.wrong>=other.correct+other.wrong&&activity.runs>=other.runs)
       incoming.annualQuiz[year]=activity;
   }
   let localMissing=0, importedMissing=0;
@@ -375,7 +437,9 @@ function seasonRestore(current, incoming) {
     const previousSteps=previous.opened||{}, nextSteps=next.opened||{};
     for(const [step,record] of Object.entries(previousSteps)) if(!nextSteps[step]) importedMissing+=Number(record.xp)||0;
     for(const [step,record] of Object.entries(nextSteps)) if(!previousSteps[step]) localMissing+=Number(record.xp)||0;
-    imported.advent={...previous,...next,opened:{...previousSteps,...nextSteps},solved:{...previous.solved,...next.solved}};
+    imported.advent={...previous,...next,opened:{...previousSteps,...nextSteps},solved:{...previous.solved,...next.solved},
+      seenDay:[previous.seenDay,next.seenDay].filter(Boolean).sort()[0],
+      solvedHistory:{...previous.solvedHistory,...next.solvedHistory}};
   }
   imported.bonus=Math.max((Number(local.bonus)||0)+localMissing,(Number(imported.bonus)||0)+importedMissing);
   imported.artifacts??={};

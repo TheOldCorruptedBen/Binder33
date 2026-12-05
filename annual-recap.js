@@ -326,17 +326,6 @@ function annualSnapshot(year,now=new Date()) {
   return structuredClone({version:1,year,capturedAt:now.toISOString(),data,slides,summary,theme:annualPalettes[year%annualPalettes.length]});
 }
 
-function annualArchives() {
-  const editions=Object.values(state.rpg?.seasons||{}).map(record=>record?.annual)
-    .filter(annualEditionIsUsable).sort((a,b)=>b.year-a.year);
-  if(!editions.length) return '';
-  const open=document.querySelector('.annual-archives')?.open;
-  return '<details class="stat-panel stat-fold annual-archives" '+(open?'open':'')+
-    '><summary><span>Rétrospectives annuelles</span></summary><div>'+
-    editions.map(edition=>'<button type="button" data-annual-edition="'+Number(edition.year)+'">Revoir '+Number(edition.year)+'</button>').join('')+
-    '</div></details>';
-}
-
 function annualBindArchives(root) {
   for(const button of root.querySelectorAll('[data-annual-edition]')) button.onclick=()=>{
     const edition=state.rpg?.seasons?.['newyear-'+button.dataset.annualEdition]?.annual;

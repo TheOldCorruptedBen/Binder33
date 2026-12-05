@@ -199,62 +199,6 @@ function prestigeSnapshot(cards, scale = prestigeScaleVersion, editionScale = sc
 }
 
 // Verify the exact reference collection without distributing the user's export.
-function prestigeNovemberPayload() {
-  const {dates,times} = prestigeAcquisitionDates();
-  const fields = ['id','name','ref','tcg','set','rarity','type','lang','year','month','origin','donor','boosterChooser'];
-  return JSON.stringify(state.cards.slice().sort((a,b)=>a.id-b.id).map(card=>[
-    ...fields.map(field=>String(card[field]??'')),
-    dates.get(String(card.id))||'',times.get(String(card.id))||'',card.prestigeReference,
-    prestigeDetail(card,1),tcgCanonical(card.tcg),tcgLabel(tcgCanonical(card.tcg),card.tcg)
-  ]));
-}
-const prestigeNovemberDigest = '7160282c62ea997a73bffc627b59170c9a08788d6dc0ff90070f31930c6faeb1';
-const prestigeNovemberSnapshotDigests = {
-  1:['247e25aba4404d0c107978ac848e0e4a4cd09fc24ae9f151167b83aa57b75edf'],
-  3:['d19daa654047c7babec59760772aff73102f229b73d091191e4bea3430a8b929',
-     'aa9f2741fd057462b455067fb023a167d5faec814869587b0be77856d2f153ee']
-};
-
-// The archived snapshot stores totals only. Apply the verified differences
-// from the original seal without publishing the collection or companion names.
-function prestigeCorrectNovember(snapshot) {
-  const adjust = (rows, differences) => rows
-    .map(([name,value,...rest],i)=>[name,value-(differences[i]||0),...rest])
-    .sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'fr'));
-  const legacy = snapshot.scale===1;
-  const total = snapshot.total-(legacy ? 0.2575 : 0.07);
-  const {roman,title} = prestigeHonor(total);
-  return {...snapshot,total,average:total/snapshot.count,level:roman,title,
-    tcgs:adjust(snapshot.tcgs,legacy ? {1:0.1725,3:0.02,4:0.065} : {1:0.05,4:0.02}),
-    companions:adjust(snapshot.companions,legacy ? {7:0.025,9:0.02} : {9:0.02}),
-    scale:prestigeScaleVersion};
-}
-
-let prestigeNovemberPending;
-function prestigeNovember() {
-  const binder = state, capsule = binder.capsules?.[prestigeFallback];
-  if(!capsule || capsule.cards!==150 || capsule.at!=='2026-11-30T22:59:40.377Z' ||
-    !globalThis.crypto?.subtle || prestigeNovemberPending===capsule) return;
-  const original = capsule.prestige;
-  const expected = original ? prestigeNovemberSnapshotDigests[original.scale] : [prestigeNovemberDigest];
-  if(!Array.isArray(expected) || (!original && binder.cards.length!==150)) return;
-  const payload = original ? JSON.stringify(original) : prestigeNovemberPayload();
-  const snapshot = original || prestigeSnapshot(binder.cards,1);
-  prestigeNovemberPending = capsule;
-  crypto.subtle.digest('SHA-256',new TextEncoder().encode(payload)).then(bytes=>{
-    const hex = [...new Uint8Array(bytes)].map(b=>b.toString(16).padStart(2,'0')).join('');
-    if(!expected.includes(hex) || state!==binder || binder.capsules?.[prestigeFallback]!==capsule ||
-      capsule.prestige!==original || (!original && payload!==prestigeNovemberPayload()) ||
-      checkBinderStorage()) return;
-    capsule.prestige = prestigeCorrectNovember(snapshot);
-    try{save()}catch(error){if(original) capsule.prestige = original; else delete capsule.prestige; throw error;}
-    if(page==='journal') refreshCapsule();
-  }).catch(error=>{
-    if(prestigeNovemberPending===capsule) prestigeNovemberPending = null;
-    console.warn(error);
-  });
-}
-
 let prestigeTcgMode = 'volume';
 function prestigeTcgPanel() {
   const rows = prestigeTcgMode==='volume'
@@ -350,12 +294,71 @@ function showPrestigeDetail(title, rows, total, note='') {
   document.body.append(dialog);
   dialog.showModal();
 }
-function prestigeExploration(cards, exploration) {
-  if(!cards.length && exploration.end && !exploration.prestigeTracked) {
-    return '<p class="muted">Prestige historique indisponible.</p>';
+function prestigeExplorationAssociations(explorations, acquisitions) {
+  const groups = new Map(explorations.map(exploration=>[String(exploration.id),[]]));
+  const intervals = exList().map(exploration=>({
+    id:String(exploration.id),start:Date.parse(exploration.start),end:exploration.end?Date.parse(exploration.end):Infinity
+  }));
+  const seen = new Set();
+  for (const card of state.cards) {
+    if (card.id==null||seen.has(String(card.id))) continue;
+    seen.add(String(card.id));
+    const recorded = acquisitions.get(String(card.id));
+    let id = card.explorationId;
+    if (!Object.hasOwn(card,'explorationId')) {
+      if (recorded && Object.hasOwn(recorded,'explorationId')) id=recorded.explorationId;
+      else {
+        const at=Date.parse(recorded?.at);
+        const matches=intervals.filter(interval=>interval.start<=at&&at<interval.end);
+        if(matches.length===1) id=matches[0].id;
+      }
+    }
+    groups.get(String(id))?.push(card);
   }
-  const total = prestigeTotal(cards), best = prestigeRanked(cards)[0];
-  return `<div class="prestige-exploration"><p>Prestige des découvertes ${prestigeMark(total)} · Moyenne ${prestigeNumber(cards.length?total/cards.length:0)}</p>
+  return groups;
+}
+
+function prestigeExplorationSummary(cards, exploration, journalCards) {
+  const values = cards.map(card=>({card,value:prestigeValue(card)}));
+  const cardIds = new Set(cards.map(card=>String(card.id)));
+  const currentIds = new Set(state.cards.map(card=>String(card.id)));
+  const expected = new Set((exploration.acquiredCardIds||[]).map(String));
+  for (const [id,card] of journalCards) {
+    if (!currentIds.has(id) && card.explorationId!=null &&
+        String(card.explorationId)===String(exploration.id)) expected.add(id);
+  }
+  for (const id of expected) {
+    // A surviving card can be explicitly reassigned. A removed card needs its recorded value.
+    if (cardIds.has(id)||currentIds.has(id)) continue;
+    const card = journalCards.get(id);
+    if (card&&Object.hasOwn(card,'explorationId')&&String(card.explorationId)!==String(exploration.id)) continue;
+    if (!Number.isFinite(card?.prestige)||card.prestige<0) return null;
+    values.push({card,value:card.prestige});
+  }
+  if (!values.length&&exploration.end&&!exploration.prestigeTracked&&!Array.isArray(exploration.acquiredCardIds)) return null;
+  if (values.some(row=>!Number.isFinite(row.value))) return null;
+  const total = Number(values.reduce((sum,row)=>sum+row.value,0).toFixed(8));
+  return {total,count:values.length,best:values.reduce((best,row)=>!best||row.value>best.value?row:best,null)};
+}
+
+function prestigeExplorationAcquisitions(entries=state.journal.entries) {
+  const cards = new Map();
+  for (const entry of entries) {
+    if (entry.kind!=='acquisitions') continue;
+    for (const card of entry.cards||[]) if (card.id!=null) cards.set(String(card.id),card);
+  }
+  return cards;
+}
+
+function prestigeExploration(exploration, summary) {
+  if (summary===undefined) {
+    const acquisitions=prestigeExplorationAcquisitions();
+    const cards=prestigeExplorationAssociations([exploration],acquisitions).get(String(exploration.id));
+    summary=prestigeExplorationSummary(cards,exploration,acquisitions);
+  }
+  if (!summary) return '<p class="muted">Données indisponibles pour le Prestige de cette exploration.</p>';
+  const {total,count,best} = summary;
+  return `<div class="prestige-exploration"><p>Prestige des découvertes ${prestigeMark(total)} · Moyenne ${prestigeNumber(count?total/count:0)}</p>
     ${best?`<p>Joyau de l’exploration · ${esc(best.card.name)} · ${esc(best.card.ref)} ${prestigeMark(best.value)}</p>`:''}</div>`;
 }
 function prestigeCapsule(snapshot, previous, month) {
@@ -402,7 +405,6 @@ function prestigeBeforeRender() {
     prestigePendingHonor = level;
   }
   state.prestigeHonorIndex = level.index;
-  prestigeNovember();
 }
 let prestigePendingHonor;
 function prestigePresentation() {

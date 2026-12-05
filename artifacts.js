@@ -511,6 +511,7 @@ function artifactSvg(id, illustrated=false) {
 }
 
 function artifactAvailable(id, date=new Date()) {
+  if(document.querySelector('dialog[data-companion-quiz][open]')) return false;
   const entry=state.rpg?.artifacts?.[id];
   if(!entry||artifactIsBroken(id,entry,date)) return false;
   const definition=artifactDefinition(id), day=artifactDay(date);
@@ -601,6 +602,7 @@ function animateArtifactUse(id,button,done=()=>{}) {
 }
 
 function artifactUse(id,button) {
+  if(document.querySelector('dialog[data-companion-quiz][open]')) return;
   const entry=state.rpg?.artifacts?.[id];
   if(!entry||artifactIsBroken(id,entry)) return;
   if(id==='hourglass') return extendDailyQuest(button);
@@ -725,13 +727,15 @@ function claimAdventDoor(day) {
   const progress=adventProgress();
   if(!adventDoorAvailable(day)||checkBinderStorage()||progress.opened[day]) return false;
   const door=adventDoors[day-1];
-  const entry={};
+  const now=new Date();
+  seasonSync(now);
+  const entry={day:artifactDay(now)};
   if(door.item) awardArtifact(door.item,'calendar');
   const earlySolve=door.hint && progress.solved.relic && Object.keys(door).length===1;
   const reward=earlySolve?15:door.xp;
   if(earlySolve) entry.message='J’avais préparé un indice. Vous auriez au moins pu faire semblant d’hésiter.';
   if(reward) {
-    entry.xp=binder33Xp(reward);
+    entry.xp=binder33Xp(reward,now);
     state.rpg.bonus=(state.rpg.bonus||0)+entry.xp;
   }
   if(door.message) entry.message=door.message();
@@ -755,6 +759,15 @@ function adventRiddleContent(id) {
       <button class="artifact-button" type="submit">Désigner cette carte</button>
       <p role="status"></p>
     </form>`;
+}
+
+function completeAdventRiddle(id,progress,now=new Date()) {
+  seasonSync(now);
+  progress.solved[id]=true;
+  const xp=id==='relic'?0:binder33Xp(30,now);
+  (progress.solvedHistory??={})[id]={day:artifactDay(now),xp};
+  if(id==='relic') awardArtifact('ornament','relic');
+  else state.rpg.bonus=(state.rpg.bonus||0)+xp;
 }
 
 function bindAdventRiddle(dialog,id,draw) {
@@ -788,9 +801,7 @@ function bindAdventRiddle(dialog,id,draw) {
       form.querySelector('[role="status"]').textContent='Le Système reste silencieux. Vous pouvez réessayer.';
       return;
     }
-    progress.solved[id]=true;
-    if(id==='relic') awardArtifact('ornament','relic');
-    else state.rpg.bonus=(state.rpg.bonus||0)+binder33Xp(30);
+    completeAdventRiddle(id,progress);
     save();
     draw();
   };
@@ -878,9 +889,7 @@ function openAdventCalendar() {
       submit.textContent='Vérifier';
       submit.onclick=()=>{
         if(answer.valueAsNumber!==24||checkBinderStorage()||progress.solved[riddle]) return;
-        progress.solved[riddle]=true;
-        if(riddle==='relic') awardArtifact('ornament','relic');
-        else state.rpg.bonus=(state.rpg.bonus||0)+binder33Xp(30);
+        completeAdventRiddle(riddle,progress);
         save();
         draw();
       };
@@ -899,6 +908,7 @@ function openAdventCalendar() {
   draw();
   document.body.append(dialog);
   dialog.showModal();
+  if(!adventProgress().seenDay&&!checkBinderStorage()){adventProgress().seenDay=artifactDay();save()}
   const timer=setInterval(()=>{if(renderedDay!==artifactDay()) draw()},1000);
   dialog.addEventListener('close',()=>{clearInterval(timer);dialog.remove();render()},{once:true});
 }

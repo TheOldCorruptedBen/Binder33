@@ -89,24 +89,10 @@ function travelElapsed(exploration) {
 function travelHistory(entries) {
  const reports=new Map(entries.filter(entry=>entry.kind==='exploration-report')
   .map(entry=>[String(entry.explorationId),entry]));
- const acquisitions=new Map();
- for(const entry of entries){
-  if(entry.kind!=='acquisitions')continue;
-  for(const card of entry.cards||[]){
-   if(card.id!=null&&Number.isFinite(card.prestige)&&card.prestige>=0)acquisitions.set(String(card.id),card.prestige);
-  }
- }
+ const acquisitions=prestigeExplorationAcquisitions(entries);
  const completed=[...new Map(exCompleted().map(exploration=>[String(exploration.id),exploration])).values()]
   .sort((a,b)=>String(b.end).localeCompare(String(a.end)));
- const byExploration=new Map(completed.map(exploration=>[String(exploration.id),[]]));
- const counted=new Set();
- for(const card of state.cards){
-  if(card.explorationId==null||card.id==null||counted.has(String(card.id)))continue;
-  const id=String(card.explorationId);
-  if(!byExploration.has(id))continue;
-  byExploration.get(id).push(card);
-  counted.add(String(card.id));
- }
+ const byExploration=prestigeExplorationAssociations(completed,acquisitions);
  return completed.map(exploration=>{
   const id=String(exploration.id);
   const entry=reports.get(id);
@@ -116,12 +102,11 @@ function travelHistory(entries) {
   const reportDay=entry?.day;
   const day=/^\d{4}-\d{2}-\d{2}$/.test(reportDay||'')&&Number.isFinite(Date.parse(reportDay))?reportDay:
    Number.isFinite(date)?journalDay(new Date(date)):'';
-  const prestigeCards=cards.map(card=>({card,value:acquisitions.get(String(card.id))}));
-  const tracked=knownCards&&prestigeCards.every(row=>Number.isFinite(row.value));
+  const prestigeSummary=prestigeExplorationSummary(cards,exploration,acquisitions);
   return {exploration,entry,id,day,endedAt:Number.isFinite(date)?date:null,cards,cardCount:knownCards?cards.length:null,
    diversity:knownCards&&cards.every(card=>tcgCanonical(card.tcg))?tcgCounts(cards).length:null,
-   duration:travelElapsed(exploration),seal:travelSeal(exploration),prestigeCards,
-   prestige:tracked?Number(prestigeCards.reduce((sum,row)=>sum+row.value,0).toFixed(8)):null};
+   duration:travelElapsed(exploration),seal:travelSeal(exploration),
+   prestigeSummary,prestige:prestigeSummary?.total??null};
  });
 }
 
@@ -180,18 +165,10 @@ function travelMemorable(rows) {
  </section>`;
 }
 
-function travelPrestigeReport(row) {
- if(row.prestige===null)return '<p class="muted">Prestige historique indisponible.</p>';
- const best=row.prestigeCards.reduce((winner,item)=>!winner||item.value>winner.value?item:winner,null);
- return `<div class="prestige-exploration"><p>Prestige des découvertes ${prestigeMark(row.prestige)} · Moyenne
-  ${prestigeNumber(row.cards.length?row.prestige/row.cards.length:0)}</p>
-  ${best?`<p>Joyau de l’exploration · ${esc(best.card.name)} · ${esc(best.card.ref)} ${prestigeMark(best.value)}</p>`:''}</div>`;
-}
-
 function travelTrip(row) {
  const {id,exploration,entry}=row;
  const linked=chronicleReturn?.destination==='journal'&&String(chronicleReturn.id)===id;
- const details=travelPrestigeReport(row)+exReport(exploration,row);
+ const details=prestigeExploration(exploration,row.prestigeSummary)+exReport(exploration,row);
  return `<details class="travel-trip" data-journal-fold="trip-${esc(id)}" data-journal-trip="${esc(id)}">
   <summary tabindex="0">${row.seal}<span class="travel-trip-copy"><strong>${esc(exTitle(exploration))}</strong>
    <small>${esc(journalFmt(row.day))}</small><span>${travelDuration(row.duration)} · ${travelCardCount(row)}</span></span>${travelChevron}</summary>
