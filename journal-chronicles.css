@@ -431,3 +431,32 @@
 @media (prefers-reduced-motion: reduce) {
  .journal-view .jc-day-chevron { transition: none; }
 }
+
+.jc-chronicles .jc-latest {
+ display:grid;
+ grid-template-columns:clamp(62px,25%,118px) minmax(0,1fr);
+ align-items:center;
+ gap:10px;
+ min-width:0;
+ padding:12px 10px;
+ border:1px solid #a479587e;
+ border-radius:5px;
+ background:repeating-linear-gradient(156deg,transparent 0 19px,#c29f6d12 20px,transparent 21px),
+  linear-gradient(127deg,#502622,#201518 75%);
+ color:#f5e1cf;
+ overflow-wrap:anywhere;
+}
+.jc-latest .jc-latest-art {width:100%;height:auto;color:#e9bb80}
+.jc-latest h3 {margin:0 0 5px;color:#f3c38e;font:600 clamp(1.02rem,4.7vw,1.4rem)/1.14 var(--journal-serif)}
+.jc-latest :is(strong,small,time) {display:block}
+.jc-latest strong {color:#fff1dc}
+.jc-latest small,.jc-latest time {margin-top:3px;color:#dec5b1;font-size:.8rem}
+.jc-latest p {margin:0}
+.jc-latest button {
+ min-height:36px;
+ margin:6px 0 0;
+ padding:4px 8px;
+ border-color:#b4785e;
+ background:#492622;
+ color:#ffe2b6;
+}

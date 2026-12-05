@@ -231,7 +231,7 @@
 
 .journal-view [data-journal-target="travel"] { --journal-accent: #9ebc9e; }
 .journal-view [data-journal-target="time"] { --journal-accent: #c6aadf; }
-.journal-view [data-journal-target="memories"] { --journal-accent: #e6a99b; }
+.journal-view [data-journal-target="heritage"] { --journal-accent: #d7ad75; }
 
 .journal-view .journal-destination strong {
  display: block;

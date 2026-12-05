@@ -157,7 +157,6 @@ function timeTimeline(entries,today,markers) {
 }
 
 function timeReliquaries(capsules,current) {
- const metric=(value,label)=>Number.isFinite(value)?`<div class="capmetric"><strong>${value}</strong><small>${label}</small></div>`:'';
  return `<section class="jt-section" aria-labelledby="jt-reliquaries-title">
   <h3 id="jt-reliquaries-title">Les Reliquaires du temps</h3>
   <div class="jt-folds" data-binder-fold-group>
@@ -165,18 +164,45 @@ function timeReliquaries(capsules,current) {
    const live=capsule.month===current;
    const previous=capsules[index+1];
    const id='capsule-'+capsule.month;
+   const number=timeCapsuleNumber(capsules.length,index);
    return `<details class="jt-fold jt-reliquary" data-journal-fold="${id}" data-time-memory="${id}" ${live?'data-provisional':''}>
     <summary>${timeReliquary(capsule,live)}<span><strong>${esc(statMonth(capsule.month))}</strong>
-    <small>Capsule n° ${String(capsules.length-index).padStart(2,'0')} · ${live?'En cours d’écriture':'Scellée'}</small></span>${timeChevron}</summary>
-    <div class="jt-detail">
-     <div class="capgrid">${metric(capsule.cards,'Cartes dans le Binder')}${metric(capsule.tcg?.length,'TCG')}${metric(capsule.earned,'Exploits')}${metric(Math.floor(capsule.cards/12),'Pages remplies')}</div>
-     <p class="captitle">${esc(capsule.title||'Aucun titre')}</p>
-     ${prestigeCapsule(capsule.prestige,previous?.prestige,capsule.month)}
-     <button type="button" class="capdetail" data-capsule-report="${capsule.month}" aria-haspopup="dialog">Ouvrir le bilan détaillé</button>
+    <small>Capsule n° ${number} · ${timeStateLabel(live)}</small></span>${timeChevron}</summary>
+    <div class="jt-detail jt-reliquary-detail">
+     ${timeCapsuleIdentity(capsule,live,number)}
+     <p class="jt-collector-title">${esc(capsule.title||'Aucun titre')}</p>
+     ${timeCapsuleMetrics(capsule)}
+     ${timePrestigeBlock(capsule,previous,live)}
+     <button type="button" class="jt-contemplate" data-capsule-report="${capsule.month}" aria-haspopup="dialog">
+      ${timeGlyph('<path d="M12 6C8 3 4 3 2 4v15c3-1 7-1 10 2 3-3 7-3 10-2V4c-2-1-6-1-10 2Zm0 0v15M5 8l4 1m-4 3 4 1m6-4 4-1m-4 5 4-1"/>')}
+      <span>Contempler cette époque</span>${timeChevron}
+     </button>
     </div></details>`;
   }).join('')}
-  ${capsules.length?`<details class="jt-fold jt-heritage" data-journal-fold="heritage"><summary><span><strong>L’Héritage du Binder</strong></span>${timeChevron}</summary>
-   <div class="jt-detail">${statHistoryPanel('journal')}</div></details>`:''}</div></section>`;
+  </div></section>`;
+}
+
+const timeMemoryArt=`<svg class="jt-memory-art" viewBox="0 0 300 180" fill="none" stroke="currentColor" aria-hidden="true">
+ <circle cx="150" cy="89" r="73" opacity=".58"/><circle cx="150" cy="89" r="61" stroke-dasharray="1 5"/>
+ <ellipse cx="150" cy="89" rx="112" ry="33" transform="rotate(-17 150 89)" opacity=".6"/>
+ <path d="M150 6v18m0 132v18M67 89h18m131 0h18m-140-56 12 12m88 88 12 12M94 145l12-12m88-88 12-12" opacity=".72"/>
+ <g class="jt-memory-card-art" transform="rotate(-12 150 90)"><rect x="115" y="31" width="70" height="117" rx="4" fill="#311a40"/>
+  <rect x="121" y="37" width="58" height="105" rx="2" opacity=".65"/>
+  <path d="m150 61 5 18 17 10-17 8-5 20-5-20-17-8 17-10Zm-23-15h10m26 87h10"/>
+  <circle cx="150" cy="89" r="24" opacity=".52"/></g>
+ <g class="jt-memory-particles" fill="currentColor" stroke="none"><circle cx="67" cy="47" r="1.7"/><circle cx="229" cy="56" r="2"/>
+  <circle cx="258" cy="118" r="1.3"/><circle cx="72" cy="130" r="2"/><circle cx="99" cy="21" r="1.2"/><circle cx="202" cy="156" r="1.4"/></g>
+ </svg>`;
+
+function memoryPanel() {
+ const open=!!state.forgottenMemory?.unlocked;
+ return `<section class="jt-forgotten memory-panel" data-time-motion ${open?'data-memory-open':''}>
+  ${timeMemoryArt}
+  <div><h3>Le Souvenir oublié</h3><small>${open?'Les archives se souviennent…':'Une page que le temps a effacée…'}</small>
+   <p>${open?'« Ce que l’on a découvert un jour ne disparaît jamais vraiment. »':'« Il faut laisser le temps écrire plusieurs pages avant que les premières ne retrouvent leur voix. »'}</p>
+   <button id="memory-open" class="jt-contemplate" type="button" ${open&&state.cards.length?'aria-haspopup="dialog"':'disabled'}>
+    ${timeGlyph(timeReportIcons.cards)}<span>${open?'Raviver un souvenir':'Souvenir inaccessible'}</span></button>
+  </div></section>`;
 }
 
 function timeFestivities(memories) {
@@ -217,7 +243,7 @@ function timeAnnals(volumes) {
 
 function journalTimeHtml(entries,today) {
  const current=today.slice(0,7);
- const capsules=journalCapsules().filter(capsule=>capsule.month<=current);
+ const capsules=timeCapsules(current);
  const memories=Object.values(state.rpg?.seasonMemories||{}).filter(memory=>memory?.version===1&&
   prestigeValidDate(memory.closed)&&memory.closed<=today).sort((a,b)=>b.closed.localeCompare(a.closed)||a.name.localeCompare(b.name,'fr'));
  const volumes=timeAnnualEditions(today);
@@ -234,12 +260,14 @@ function journalTimeHtml(entries,today) {
   </div>
   ${timeTimeline(entries,today,markers)}
   ${timeReliquaries(capsules,current)}
+  ${memoryPanel()}
   ${timeFestivities(memories)}
   ${timeAnnals(volumes)}
  </div>`;
 }
 
 function bindJournalTime(root,previousScroll) {
+ root.querySelector('#memory-open').onclick=showMemory;
  const track=root.querySelector('[data-time-track]');
  track.scrollLeft=previousScroll??track.scrollWidth;
  if(previousScroll===undefined) requestAnimationFrame(()=>{

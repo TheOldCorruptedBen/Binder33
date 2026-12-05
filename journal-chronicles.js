@@ -142,7 +142,7 @@ function journalWatchChronicleMotion(root) {
  journalChronicleObserver ||= new IntersectionObserver(items=>{
   for(const item of items)item.target.classList.toggle('jc-on-screen',item.isIntersecting);
  });
- root.querySelectorAll('.jc-event:is([data-jc-weight="monument"],.journal-system-entry), [data-travel-motion]').forEach(entry=>{
+ root.querySelectorAll('.jc-event:is([data-jc-weight="monument"],.journal-system-entry), [data-travel-motion], [data-time-motion]').forEach(entry=>{
   journalChronicleObserver.observe(entry);
  });
 }
@@ -174,4 +174,35 @@ function journalBindChronicleFolds(root) {
    };
   });
  }
+}
+
+const journalLatestArt=`<svg class="jc-latest-art" viewBox="0 0 128 115" fill="none" stroke="currentColor" aria-hidden="true">
+ <circle cx="62" cy="56" r="44" stroke-dasharray="1 4"/><circle cx="62" cy="56" r="36" opacity=".5"/>
+ <path d="M62 5v10m0 83v10M11 56h14m76 0h14M21 21l8 8m66 55 8 8M21 92l8-8m66-55 8-8" opacity=".65"/>
+ <g transform="rotate(-12 62 56)"><rect x="36" y="18" width="52" height="76" rx="4" fill="#311b1a"/>
+  <rect x="40" y="22" width="44" height="68" rx="2" opacity=".65"/><path d="M46 26h8m16 60h8M48 40h29M48 70h29"/>
+  <text x="62" y="62" text-anchor="middle" fill="currentColor" stroke="none" font-family="Georgia,serif" font-size="21">33/</text></g></svg>`;
+
+function latestPanel(entries) {
+ const dated=entries.filter(entry=>entry.kind==='acquisitions').flatMap(entry=>(entry.cards||[]).flatMap(card=>{
+  const at=typeof card.at==='string'&&/T\d{2}:\d{2}/.test(card.at)?Date.parse(card.at):NaN;
+  const day=/^\d{4}-\d{2}-\d{2}$/.test(entry.day)&&prestigeValidDate(entry.day)?entry.day:
+   Number.isFinite(at)?journalDay(new Date(at)):'';
+  return day?[{...card,day,at}]:[];
+ }));
+ const last=dated.map((card,order)=>({...card,order})).sort((a,b)=>
+  b.day.localeCompare(a.day)||(Number.isFinite(a.at)&&Number.isFinite(b.at)?b.at-a.at:0)||b.order-a.order)[0];
+ const live=last?.id==null?null:state.cards.find(card=>String(card.id)===String(last.id));
+ const card=live||last;
+ const when=last&&Number.isFinite(last.at)?new Date(last.at).toLocaleString('fr-FR',{
+  weekday:'long',day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'
+ }):last?journalFmt(last.day):'';
+ return `<section class="jc-latest" aria-labelledby="jc-latest-title">
+  ${journalLatestArt}<div><h3 id="jc-latest-title">La Dernière Découverte</h3>
+   ${card?`<strong>${esc(card.name)}</strong>
+   <small>${[card.tcg,card.ref].filter(Boolean).map(esc).join(' · ')}</small>
+   <time datetime="${Number.isFinite(last.at)?new Date(last.at).toISOString():last.day}">${esc(when)}</time>
+   ${live?`<button id="latest-card" type="button" data-id="${esc(String(live.id))}">Consulter la carte</button>`:
+    '<small>Carte absente de la collection.</small>'}`:'<p>Aucun ajout daté dans le journal.</p>'}
+  </div></section>`;
 }

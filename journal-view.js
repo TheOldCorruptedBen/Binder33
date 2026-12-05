@@ -2,7 +2,7 @@ const journalDestinations = {
  chronicles: ['Les Chroniques', 'Le récit de l’Expédition.'],
  travel: ['Les Carnets de voyage', 'Les chemins parcourus et les mondes à découvrir.'],
  time: ['Les Empreintes du temps', 'Les instants préservés de l’Expédition.'],
- memories: ['Les Éclats de mémoire', 'Les découvertes qui façonnent les souvenirs.']
+ heritage: ['L’Héritage du Binder', 'Ce que nous avons bâti.']
 };
 
 const journalEngravings = {
@@ -23,10 +23,11 @@ const journalEngravings = {
   <path d="M30 21h36m-36 54h36M33 21c0 15 4 19 15 27-11 8-15 13-15 27m30 0c0-14-4-19-15-27 11-8 15-12 15-27M29 15h38v6H29zm0 60h38v6H29zm9-6 10-8 10 8Zm1-37h18l-9 9Z"/>
   <path d="M21 21a38 38 0 0 0 0 54m54 0a38 38 0 0 0 0-54" stroke-dasharray="1 4"/>
   <path d="m14 44 4 4-4 4-4-4Zm68 0 4 4-4 4-4-4ZM48 5v5m0 76v5"/>`,
- memories: `<path class="journal-engraving-shade" d="m42 14 27 13 9 32-27 27-29-24-5-25Z"/>
-  <path d="m42 14 27 13 9 32-27 27-29-24-5-25Zm0 0 3 24 24-11M17 37l28 1 33 21-31 1 4 26M22 62l25-2-2-22m2 22 14-11"/>
-  <path d="m80 19 9 5-5 9-7-6Zm3 53 7 1-3 10-7-3ZM9 59l7 7-4 9-7-6ZM22 17v8m-4-4h8m63 19v8m-4-4h8M32 83l-4 6"/>
-  <circle cx="51" cy="48" r="37" stroke-dasharray="1 6"/>`
+ heritage: `<circle cx="48" cy="45" r="35"/><circle cx="48" cy="45" r="29" stroke-dasharray="1 4"/>
+  <ellipse cx="48" cy="45" rx="43" ry="14" transform="rotate(-17 48 45)"/>
+  <path d="M48 76V22m0 38-15-13H22m26 4 13-13h12M48 43 33 30m15 38 14-13h11M48 72 35 81m13-9 13 9M24 86h48"/>
+  <path class="journal-engraving-shade" d="m48 16 4 6-4 6-4-6Zm-27 26 4 5-4 5-4-5Zm53-9 4 5-4 5-4-5ZM33 24l4 6-4 5-4-5Zm40 26 4 5-4 5-4-5Z"/>
+  <path d="M48 5v6m0 69v8M4 45h7m74 0h7"/>`
 };
 
 const journalSystemKinds = new Set([
@@ -93,7 +94,7 @@ function journalArchiveHtml(entries, today) {
  }
  const days=[...groups];
  if(journalMonthSelection===currentMonth&&!groups.has(today))days.unshift([today,[]]);
- return `<div class="jc-chronicles">${header}${nav}<div class="jc-timeline" data-binder-fold-group>
+ return `<div class="jc-chronicles">${header}${latestPanel(entries)}${nav}<div class="jc-timeline" data-binder-fold-group>
   ${days.map(([day,items])=>journalChronicleDay(day,items,today)).join('')}</div></div>`;
 }
 
@@ -218,12 +219,9 @@ function renderJournal() {
   chronicles:()=>journalArchiveHtml(entries,today),
   travel:()=>journalTravelHtml(entries),
   time:()=>journalTimeHtml(entries,today),
-  memories:()=>memoryPanel()+latestPanel()
+  heritage:()=>journalHeritageHtml(entries,today)
  }[destination]();
- const header=['home','chronicles','travel','time'].includes(destination)?'':`<div class="journal-page-header">
-  <button type="button" data-journal-target="home">‹ Journal de l’Expédition</button>
-  <h2 tabindex="-1" data-journal-heading>${journalDestinations[destination][0]}</h2></div>`;
- root.innerHTML=`<section class="journal-view" data-journal-view="${destination}">${header}${contents}</section>`;
+ root.innerHTML=`<section class="journal-view" data-journal-view="${destination}">${contents}</section>`;
  journalRenderedDay=today;
  const section=root.firstElementChild;
  journalVisitFolds(section,(detail,key)=>{
@@ -243,11 +241,11 @@ function renderJournal() {
  const statsReturn=root.querySelector('[data-journal-stats-return]');
  if(statsReturn)statsReturn.onclick=returnToChronicles;
  if(destination==='travel')bindJournalTravel(root);
- if(destination==='memories'){
-  $('#memory-open').onclick=showMemory;
-  const latest=$('#latest-card');
+ if(destination==='chronicles'){
+  const latest=root.querySelector('#latest-card');
   if(latest)latest.onclick=()=>exOpenCard(Number(latest.dataset.id));
  }
+ if(destination==='heritage')bindJournalHeritage(root,today);
  if(destination==='time'){
   bindJournalTime(root,timeScroll);
   annualBindArchives(root);

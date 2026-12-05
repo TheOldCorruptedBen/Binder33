@@ -111,13 +111,22 @@ function statHistoryPanel(id) {
   </div>`;
 }
 
+function statScrollToHistoryPoint(track) {
+  const selected=track.querySelector('[data-viz-point][aria-pressed="true"]');
+  if(!selected||!track.clientWidth)return;
+  track.scrollLeft=selected.offsetLeft-track.clientWidth/2+35;
+  track.dataset.initialized='true';
+}
+
 function statHistoryChart(metric, id) {
   const [,read] = statHistoryMetrics[metric];
+  const heritage=id==='heritage';
   const current = journalDay().slice(0,7);
   const capsules = journalCapsules().filter(c=>c.month<=current).reverse();
   const points = capsules.map((capsule,i)=>{
     const value = read(capsule), previous = capsules[i-1];
-    return {month:capsule.month,value,previous:previous && read(previous),before:previous?.month,live:capsule.month===current};
+    return {month:capsule.month,value,previous:previous && read(previous),before:previous?.month,live:capsule.month===current,
+      scale:capsule.prestige?.scale,comparable:!heritage||metric!=='prestige'||timePrestigeComparable(capsule,previous)};
   }).filter(p=>Number.isFinite(p.value));
   if(!points.length) return '<p class="muted">Aucun instantané disponible pour cet indicateur.</p>';
   const format = metric==='prestige' ? prestigeNumber : n=>statCountFormat.format(n);
@@ -131,20 +140,25 @@ function statHistoryChart(metric, id) {
   });
   const pointDetails = p=>{
     const change = p.value-p.previous;
-    const delta = Number.isFinite(p.previous) ? `<small>Depuis ${esc(statMonth(p.before))} · ${statChangeFormat.format(change)}${p.previous>0?' ('+(change>0?'+':change<0?'−':'')+esc(statPercent(Math.abs(change/p.previous)))+')':''}</small>` : '';
+    const delta = Number.isFinite(p.previous) ? !p.comparable?'<small>Barèmes non comparables avec l’instantané précédent</small>':`<small>Depuis ${esc(statMonth(p.before))} · ${statChangeFormat.format(change)}${p.previous>0?' ('+(change>0?'+':change<0?'−':'')+esc(statPercent(Math.abs(change/p.previous)))+')':''}</small>` : '';
     return `<strong>${esc(statMonth(p.month))} · ${format(p.value)}</strong>
       <small>${p.live?'En cours d’écriture':'Scellée'}</small>${delta}`;
   };
-  return `<div class="viz-history-track" style="--plot-width:${Math.max(1,span)*80+70}px">
+  const segments=points.slice(1).flatMap((point,i)=>{
+    const previous=points[i];
+    if(statMonthIndex(point.month)-statMonthIndex(previous.month)!==1||
+       (heritage&&metric==='prestige'&&(!Number.isFinite(point.scale)||point.scale!==previous.scale)))return [];
+    return [{from:coord(previous),to:coord(point),live:point.live}];
+  });
+  return `<div class="viz-history-track" ${heritage?'tabindex="0" role="region" aria-label="Courbe historique"':''} style="--plot-width:${Math.max(1,span)*(heritage?90:80)+70}px">
     <div class="viz-history-canvas"><div class="viz-history-plot" data-viz-animate="history-${id}-${metric}">
       <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
         <path class="viz-history-grid" d="M0 16H100M0 50H100M0 84H100"/>
-        <g class="viz-history-lines">${points.slice(1).map((p,i)=>{
-          const prev = points[i];
-          if(statMonthIndex(p.month)-statMonthIndex(prev.month)!==1) return '';
-          const from=coord(prev), to=coord(p);
-          return `<path class="${p.live?'viz-history-provisional':''}" d="M${from.x} ${from.y}L${to.x} ${to.y}"/>`;
-        }).join('')}</g>
+        ${heritage?`<path class="viz-history-grid heritage-chart-guides" d="${points.map(p=>{const {x}=coord(p);return `M${x} 12V89`;}).join(' ')}"/>`:''}
+        ${heritage?`<g class="heritage-chart-area">${segments.filter(s=>!s.live).map(({from,to})=>
+          `<path d="M${from.x} ${from.y}L${to.x} ${to.y}V89H${from.x}Z"/>`).join('')}</g>`:''}
+        <g class="viz-history-lines">${segments.map(({from,to,live})=>
+          `<path class="${live?'viz-history-provisional':''}" d="M${from.x} ${from.y}L${to.x} ${to.y}"/>`).join('')}</g>
       </svg>
       ${points.map((p,i)=>{
         const {x,y}=coord(p);
@@ -195,14 +209,19 @@ function capsuleReport(capsule, previous) {
 }
 
 function openCapsuleReport(trigger) {
-  const capsules = journalCapsules();
+  const journal = !!trigger.closest('.jt-page');
+  const current = journalDay().slice(0,7);
+  const capsules = journal?timeCapsules(current):journalCapsules();
   const capsule = capsules.find(c=>c.month===trigger.dataset.capsuleReport);
   if(!capsule) return;
   const previous = capsules[capsules.indexOf(capsule)+1];
   const dialog = document.createElement('dialog');
-  dialog.className = 'viz-capsule-dialog';
+  dialog.className = 'viz-capsule-dialog'+(journal?' jt-report-dialog':'');
   dialog.setAttribute('aria-labelledby','viz-report-title');
-  dialog.innerHTML = `<div class="viz-report-heading"><div><h2 id="viz-report-title">Bilan détaillé</h2>
+  if(journal){
+    const report=journalCapsuleReport(capsule,previous,capsule.month===current,timeCapsuleNumber(capsules.length,capsules.indexOf(capsule)));
+    dialog.innerHTML=report.heading+`<div class="viz-report-scroll">${report.body}</div>`;
+  }else dialog.innerHTML = `<div class="viz-report-heading"><div><h2 id="viz-report-title">Bilan détaillé</h2>
     <small>${esc(statMonth(capsule.month))} · ${capsule.month===journalDay().slice(0,7)?'En cours d’écriture':'Scellée'}</small></div>
     <button type="button" autofocus>Fermer</button></div><div class="viz-report-scroll">${capsuleReport(capsule,previous)}</div>`;
   const main = document.querySelector('main');
@@ -214,8 +233,8 @@ function openCapsuleReport(trigger) {
   // Capture toggle because it does not bubble. The named group handles current browsers.
   dialog.addEventListener('toggle',event=>{
     const fold = event.target;
-    if(!fold.matches('.viz-report-fold[open]')) return;
-    body.querySelectorAll('.viz-report-fold[open]').forEach(other=>{if(other!==fold) other.open=false});
+    if(!fold.matches('.viz-report-fold[open]')||fold.parentElement!==body) return;
+    body.querySelectorAll(':scope > .viz-report-fold[open]').forEach(other=>{if(other!==fold) other.open=false});
     if(fold.getBoundingClientRect().top<body.getBoundingClientRect().top) fold.scrollIntoView({block:'start'});
   },true);
   dialog.addEventListener('close',()=>{
@@ -241,11 +260,7 @@ const statAnimationObserver = typeof IntersectionObserver==='function'?new Inter
     statAnimationObserver.unobserve(target);
     statAnimationKeys.delete(target);
     const track = target.closest('.viz-history-track');
-    if(track && !track.dataset.initialized) {
-      const selected = track.querySelector('[data-viz-point][aria-pressed="true"]');
-      track.scrollLeft = selected.offsetLeft-track.clientWidth/2+35;
-      track.dataset.initialized='true';
-    }
+    if(track && !track.dataset.initialized) statScrollToHistoryPoint(track);
     if(!seen || seen.has(target.dataset.vizAnimate)) continue;
     seen.add(target.dataset.vizAnimate);
     target.classList.add('viz-enter');
@@ -319,5 +334,7 @@ function refreshStatHistory(panel, metric) {
   if(panel.vizMarkup===markup) return;
   panel.vizMarkup=markup;
   chart.innerHTML=markup;
+  const track=chart.querySelector('.viz-history-track');
+  if(panel.dataset.vizHistory==='heritage'&&track)statScrollToHistoryPoint(track);
   watchStatVisuals(chart);
 }
