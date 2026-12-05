@@ -165,18 +165,185 @@ function travelMemorable(rows) {
  </section>`;
 }
 
+const travelReportIcons={
+ sets:'M3 7h18v14H3Zm0 4h18M6 4h12m-12 11h5m-5 3h8m2-3h2',
+ shop:'M4 10v10h16V10M2 9l3-5h14l3 5M2 9q0 5 5 2 2 3 5 0 3 3 5 0 5 3 5-2M7 9l1-5m9 5-1-5m-8 16v-6h5v6m3-6h2v3h-2Z',
+ companions:'M12 12a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm-6 7v-2a6 6 0 0 1 12 0v2M5 8a2.5 2.5 0 0 0 0 5m14-5a2.5 2.5 0 0 1 0 5M2 17a4 4 0 0 1 3-3m17 3a4 4 0 0 0-3-3M5 21h14',
+ feather:'M3 21 15 9M6 18l1-7C10 3 16 2 22 2c0 6-4 12-10 15l-6 1Zm4-4 7-1M4 22h12',
+ discovery:'M4 20a8 8 0 0 1 8-8m-8 5a5 5 0 0 1 5-5m6-10 1.7 5.3L22 9l-5.3 1.7L15 16l-1.7-5.3L8 9l5.3-1.7ZM4 20h.01',
+ treasures:'M5 6l12-2 2 16-12 2Zm1 15-3-2-2-13 3-1m6 0 8-3 5 14-4 2m-8-7 1 2 3 1-2 2v3l-2-2-2-1 1-2Z'
+};
+const travelDivider='<svg class="travel-divider" viewBox="0 0 64 12" fill="none" stroke="currentColor" aria-hidden="true"><path d="M1 6h21l4-3m-4 3 4 3m12-6 4 3h21M38 9l4-3m-10-4 4 4-4 4-4-4Z"/></svg>';
+const travelJewelArt=`<svg class="travel-jewel-art" viewBox="0 0 88 88" fill="none" stroke="currentColor" aria-hidden="true">
+ <circle cx="44" cy="44" r="34" stroke-dasharray="1 3" opacity=".65"/>
+ <path d="M44 3v8m0 66v8M3 44h8m66 0h8M15 15l6 6m46 46 6 6m0-58-6 6M21 67l-6 6"/>
+ <path d="m18 59-4-34 34-7m22 11 4 34-34 7" opacity=".55"/>
+ <g transform="rotate(-12 44 44)"><rect x="25" y="16" width="38" height="56" rx="4" fill="#362a20"/>
+ <rect x="29" y="20" width="30" height="48" rx="2" opacity=".6"/>
+ <path d="m44 28 11 14-11 16-11-16Zm-11 14h22m-11-14-4 14 4 16 4-16-4-14M33 25h5m12 38h5"/>
+ </g></svg>`;
+
+function travelReportGlyph(name) {
+ if(!Object.hasOwn(travelReportIcons,name))return travelGlyph(name);
+ return `<svg class="travel-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25"
+  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${travelReportIcons[name]}"/></svg>`;
+}
+
+function travelReportMetrics(row,shops) {
+ const people=row.exploration.people;
+ const metrics=[
+  ['time','Durée',row.duration===null?'—':travelDuration(row.duration)],
+  ['cards','Cartes acquises',row.cardCount??'—'],
+  ['worlds','TCG représentés',row.diversity??'—'],
+  ['sets','Sets représentés',row.cardCount===null?'—':statFieldRows(row.cards,'set').length],
+  ['shop','Échoppes',shops.length||Array.isArray(row.exploration.shops)?shops.length:'—'],
+  ['companions','Compagnons',Array.isArray(people)?people.length||'En solitaire':'—']
+ ];
+ return `<dl class="travel-metrics" aria-label="Vue d’ensemble de l’exploration">${metrics.map(([icon,label,value])=>`<div>
+  ${travelReportGlyph(icon)}<dt>${label}</dt><dd>${value==='—'?'<span title="Non documenté" aria-label="Non documenté">—</span>':esc(String(value))}</dd>
+ </div>`).join('')}</dl>`;
+}
+
+function travelReportCardName(card,live) {
+ return live?`<button class="travel-card-open" type="button" data-travel-card="${esc(String(card.id))}"${card.ref?` aria-label="${esc(card.name+' · '+card.ref)}"`:''}>${esc(card.name)}${travelChevron}</button>`:
+  `<strong>${esc(card.name)}</strong>`;
+}
+
+function travelReportCardTags(card) {
+ const lang=card.lang&&flags(card.lang);
+ return [card.tcg,card.set,card.rarity&&rarityFull(card.rarity),card.type,
+  card.lang&&(lang===card.lang?lang:lang+' '+card.lang)].filter(Boolean)
+  .map(label=>`<span>${esc(label)}</span>`).join('');
+}
+
+function travelReportPrestige(summary,liveIds) {
+ const best=summary?.best;
+ return `<section class="travel-prestige" data-travel-motion>
+  <div class="travel-prestige-total">
+   <h4>Prestige des découvertes</h4>
+   ${summary?`<div class="travel-prestige-score">${prestigeMark(summary.total)}</div>
+   <div class="travel-prestige-average">Prestige moyen par carte <strong>${prestigeNumber(summary.count?summary.total/summary.count:0)}</strong></div>`:
+    `<div class="travel-prestige-score">${prestigeDiamond}</div><p>Données indisponibles pour le Prestige de cette exploration.</p>`}
+  </div>
+  ${best?`<div class="travel-jewel" data-travel-motion>
+   ${travelDivider}${travelJewelArt}
+   <div class="travel-jewel-copy">
+    <h5>Joyau de l’exploration</h5>
+    ${travelReportCardName(best.card,liveIds.has(String(best.card.id)))}
+    <div class="travel-jewel-meta">${best.card.ref?`<span>${esc(best.card.ref)}</span>`:''}${prestigeMark(best.value)}</div>
+    <div class="travel-card-tags">${travelReportCardTags(best.card)}</div>
+   </div>
+  </div>`:''}
+ </section>`;
+}
+
+function travelReportCompanions(people) {
+ if(!Array.isArray(people)||!people.length)return '';
+ return `<section class="travel-report-section">
+  <h4>${chronicleIcon('people')}Compagnons de voyage</h4>
+  <ul class="travel-signatures">${people.map(name=>`<li>${esc(name)}</li>`).join('')}</ul>
+ </section>`;
+}
+
+function travelReportShare(count,total) {
+ if(!total)return '';
+ const share=count/total;
+ return `<div class="travel-share"><span class="travel-share-track" aria-hidden="true"><i style="--travel-share:${share*100}%"></i></span>
+  <small>${esc(statPercent(share))}</small></div>`;
+}
+
+function travelReportWorlds(row) {
+ const known=row.exploration.knownTCG;
+ // Recent snapshots store canonical identities. Older snapshots store normalized names.
+ const knownIds=Array.isArray(known)?new Set(known.map(key=>
+  /^(?:tcg|local-tcg|legacy-tcg):/.test(key)?key:tcgCanonical(key))):null;
+ const worlds=tcgCounts(row.cards);
+ return `<section class="travel-report-section">
+  <h4>${travelGlyph('worlds')}Univers explorés</h4>
+  ${worlds.length?`<ul class="travel-world-list">${worlds.map(([name,total])=>`
+   <li><div class="travel-world-heading">${travelGlyph('worlds')}<strong>${esc(name)}</strong><small>${exCount(total,'carte')}</small></div>
+    ${travelReportShare(total,row.cards.length)}
+    ${knownIds&&!knownIds.has(tcgCanonical(name))?`<span class="travel-discovery" data-travel-motion>${travelReportGlyph('discovery')}Nouveau monde découvert</span>`:''}
+   </li>`).join('')}</ul>`:`<p>${row.diversity===null?'Non documentés':'Aucun univers exploré.'}</p>`}
+ </section>`;
+}
+
+function travelReportShops(row,shops) {
+ const {exploration,cards}=row;
+ const counts=new Map();
+ for(const card of cards){
+  const name=norm(card.shop);
+  if(name)counts.set(name,(counts.get(name)||0)+1);
+ }
+ return `<section class="travel-report-section">
+  <h4>${travelReportGlyph('shop')}Les haltes de l’Explorateur</h4>
+  ${shops.length?`<ul class="travel-stops">${shops.map(name=>{
+   const count=counts.get(norm(name))||0;
+   return `<li>${chronicleIcon('shop')}<div><strong>${esc(name)}</strong>
+    <small>${exCount(count,'carte')}</small>
+    ${Array.isArray(exploration.knownShops)&&!exploration.knownShops.includes(norm(name))?
+     '<small class="travel-history-mark">Nouvelle échoppe</small>':''}
+    ${shops.length>1?travelReportShare(count,cards.length):''}</div></li>`;
+  }).join('')}</ul>`:`<p>${Array.isArray(exploration.shops)?'Aucune échoppe visitée.':'Non documentées'}</p>`}
+ </section>`;
+}
+
+function travelReportTreasures(row,liveIds) {
+ const {cards,exploration,prestigeSummary,entry,id}=row;
+ const best=prestigeSummary?.best;
+ return `<details class="travel-treasures"${entry?'':` data-journal-fold="trip-treasures-${esc(id)}"`}>
+  <summary>${travelReportGlyph('treasures')}<span><strong>Les trésors rapportés</strong>
+    <small>${travelCardCount(row)}</small></span>${travelChevron}</summary>
+  ${cards.length?`<ul class="travel-treasure-list">${cards.map(card=>{
+   const jewel=best&&String(best.card.id)===String(card.id);
+   const value=jewel?best.value:prestigeValue(card);
+   const newSet=Array.isArray(exploration.knownSets)&&!exploration.knownSets.includes(norm(card.tcg)+'|'+norm(card.set));
+   return `<li${jewel?' class="travel-treasure-jewel"':''}>
+    <div class="travel-treasure-heading">
+     ${travelReportCardName(card,liveIds.has(String(card.id)))}
+     ${Number.isFinite(value)?prestigeMark(value):''}
+    </div>
+    <div class="travel-card-tags">${card.ref?`<span class="travel-card-ref">${esc(card.ref)}</span>`:''}${travelReportCardTags(card)}</div>
+    ${jewel||card.relic||newSet?`<div class="travel-treasure-honors">${jewel?'<span>Joyau de l’exploration</span>':''}
+     ${card.relic?'<span>Relique légendaire</span>':''}${newSet?'<span>Nouveau set</span>':''}</div>`:''}
+   </li>`;
+  }).join('')}</ul>`:`<p>${row.cardCount===null?'Cartes non documentées.':'Aucune carte rapportée.'}</p>`}
+ </details>`;
+}
+
+function travelReportNotes(exploration,entry) {
+ if(!entry&&!exploration.note)return '';
+ return `<section class="travel-notes">
+  <h4>${travelReportGlyph('feather')}Notes de voyage</h4>
+  ${exploration.note?`<div class="travel-note"><h5>Note de départ</h5><p>${esc(exploration.note)}</p></div>`:''}
+  ${entry?.note?`<div class="travel-note"><h5>Note du journal</h5><p class="journal-note">${esc(entry.note)}</p></div>`:''}
+  ${entry?`<button type="button" data-journal-note="${esc(String(entry.id))}">${travelReportGlyph('feather')}
+    ${entry.note?'Modifier la note':'Ajouter une note'}</button>`:''}
+ </section>`;
+}
+
 function travelTrip(row) {
- const {id,exploration,entry}=row;
+ const {id,exploration,entry,cards}=row;
  const linked=chronicleReturn?.destination==='journal'&&String(chronicleReturn.id)===id;
- const details=prestigeExploration(exploration,row.prestigeSummary)+exReport(exploration,row);
+ const shops=exUnique([...(exploration.shops||[]),...cards.map(card=>card.shop)]);
+ const liveIds=new Set(cards.map(card=>String(card.id)));
+ const narrative=row.cardCount!==null&&Array.isArray(exploration.people)?exNarrative(exploration,cards.length):'';
  return `<details class="travel-trip" data-journal-fold="trip-${esc(id)}" data-journal-trip="${esc(id)}">
-  <summary tabindex="0">${row.seal}<span class="travel-trip-copy"><strong>${esc(exTitle(exploration))}</strong>
-   <small>${esc(journalFmt(row.day))}</small><span>${travelDuration(row.duration)} · ${travelCardCount(row)}</span></span>${travelChevron}</summary>
-  <div class="travel-report journal-entry" ${entry?`data-journal-event="${esc(String(entry.id))}"`:''}>
+  <summary>${row.seal}<span class="travel-trip-copy">
+   <span class="travel-trip-number">Exploration n°${esc(id.padStart(3,'0'))}</span>
+   ${exploration.name?`<strong>${esc(exploration.name)}</strong>`:''}
+   <span class="travel-trip-meta"><small>${esc(journalFmt(row.day))}</small><small>${travelDuration(row.duration)} · ${travelCardCount(row)}</small></span>
+  </span>${travelChevron}</summary>
+  <div class="travel-report travel-individual journal-entry" ${entry?`data-journal-event="${esc(String(entry.id))}"`:''}>
    ${linked?'<button type="button" data-journal-stats-return>‹ Les Chroniques de l’Expédition</button>':''}
-   ${details}
-   ${entry?.note?`<div class="journal-note">${esc(entry.note)}</div>`:''}
-   ${entry?`<button type="button" data-journal-note="${esc(String(entry.id))}">${entry.note?'Modifier la note':'+ Ajouter une note'}</button>`:''}
+   ${travelReportMetrics(row,shops)}
+   ${travelReportPrestige(row.prestigeSummary,liveIds)}
+   ${narrative?`<div class="travel-narrative" data-travel-motion>${travelDivider}${travelGlyph('peak')}<p>${narrative}</p></div>`:''}
+   ${travelReportCompanions(exploration.people)}
+   ${travelReportWorlds(row)}
+   ${travelReportShops(row,shops)}
+   ${travelReportTreasures(row,liveIds)}
+   ${travelReportNotes(exploration,entry)}
   </div>
  </details>`;
 }
@@ -225,6 +392,9 @@ function travelOpenReport(root,id) {
 function bindJournalTravel(root) {
  travelUnexploredUpdate();
  $('#unexplored-next').onclick=()=>travelUnexploredUpdate(true);
+ for(const button of root.querySelectorAll('[data-travel-card]')){
+  button.onclick=()=>exOpenCard(Number(button.dataset.travelCard));
+ }
  for(const button of root.querySelectorAll('[data-travel-report]')){
   button.onclick=()=>{
    const report=travelOpenReport(root,button.dataset.travelReport);

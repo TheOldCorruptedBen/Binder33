@@ -142,7 +142,7 @@ function journalWatchChronicleMotion(root) {
  journalChronicleObserver ||= new IntersectionObserver(items=>{
   for(const item of items)item.target.classList.toggle('jc-on-screen',item.isIntersecting);
  });
- root.querySelectorAll('.jc-event:is([data-jc-weight="monument"],.journal-system-entry)').forEach(entry=>{
+ root.querySelectorAll('.jc-event:is([data-jc-weight="monument"],.journal-system-entry), [data-travel-motion]').forEach(entry=>{
   journalChronicleObserver.observe(entry);
  });
 }
