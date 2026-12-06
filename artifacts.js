@@ -131,7 +131,10 @@ function awardArtifact(id, source) {
   const entry=inventory[id]??={quantity:0,obtainedAt:new Date().toISOString(),source};
   if(id==='ornament') syncArtifactBreaks();
   journalArtifactDiscovery(id,entry);
-  if(artifactDefinitions[id].type==='stock') entry.quantity++;
+  if(artifactDefinitions[id].type==='stock') {
+    entry.quantity++;
+    refreshArtifactStock(id);
+  }
 }
 
 function syncArtifacts() {
@@ -528,7 +531,10 @@ function spendArtifact(id, date=new Date()) {
   if(checkBinderStorage()||!artifactAvailable(id,date)) return false;
   const entry=artifactInventory()[id], type=artifactDefinition(id).type;
   entry.uses=(Number(entry.uses)||0)+1;
-  if(type==='stock') entry.quantity--;
+  if(type==='stock') {
+    entry.quantity--;
+    refreshArtifactStock(id);
+  }
   if(type==='date') entry.lastUsed=artifactDay(date);
   if(type==='month') entry.lastUsed=artifactDay(date).slice(0,7);
   if(type==='recharge') entry.usedAt=+date;
@@ -562,8 +568,25 @@ function canExtendDaily(quest) {
     &&state.rpg.dailyExtension?.period!==quest.period&&artifactAvailable('hourglass');
 }
 
+function artifactStockLabel(id) {
+  return '×'+Number(state.rpg?.artifacts?.[id]?.quantity??0);
+}
+
+function artifactStockMarkup(id) {
+  return artifactDefinition(id)?.type==='stock'
+    ?`<span class="artifact-stock" data-artifact-stock="${esc(id)}">${artifactStockLabel(id)}</span>`
+    :'';
+}
+
+function refreshArtifactStock(id) {
+  for(const badge of document.querySelectorAll('[data-artifact-stock]')) {
+    if(badge.dataset.artifactStock===id) badge.textContent=artifactStockLabel(id);
+  }
+}
+
 function artifactButton(id,label=artifactDefinition(id).name) {
-  return `<button type="button" class="artifact-button" data-artifact-use="${id}">${artifactSvg(id)}${esc(label)}</button>`;
+  const definition=artifactDefinition(id);
+  return `<button type="button" class="artifact-button" data-artifact-use="${esc(id)}">${artifactSvg(definition.art||id)}${esc(label)}${artifactStockMarkup(id)}</button>`;
 }
 
 function artifactMirrorCard() {
