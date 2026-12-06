@@ -42,16 +42,6 @@ function treasureBaseline(capsule=statsPreviousCapsule(),roster=statsCapsuleMemb
  // A card can be designated or unmarked long after acquisition.
  return baseline.map((value,i)=>value??([trioKnown,reflectionsKnown,reflectionsKnown][i]?totals[i]:null));
 }
-function treasureSum(counts){
- return counts.every(Number.isSafeInteger)?counts.reduce((sum,n)=>sum+n,0):null;
-}
-function treasureSummary(groups){
- const totals=treasureTotals(groups),baseline=treasureBaseline();
- return atlasSummaryMarkup('Bilan des Trésors de l’Expédition',
-  [['Trésors découverts'],['Trios','Reflets','Convergences'],['Reliques','Vestiges']],
-  [treasureSum(totals),...totals],[treasureSum(baseline),...baseline]);
-}
-
 const treasureCardShape='<rect x="36" y="12" width="48" height="66" rx="5"/><path d="m60 33 8 11-8 11-8-11zM44 21h9m14 48h9"/>';
 function treasureArt(kind,count=3){
  const svg=(art,viewBox="0 0 120 90")=>`<svg viewBox="${viewBox}" aria-hidden="true">${art}</svg>`;
@@ -95,20 +85,21 @@ function treasureCardButton({card,value},rank,variant=''){
   <strong>${esc(card.name)}</strong><small>${notes}</small></span><span class="treasure-card-score">${prestigeMark(value)}</span>
  </button>`;
 }
-function treasureJewels(){
- const rows=prestigeRanked(state.cards);
+function treasureJewels(model){
+ const rows=model.ranked;
  const ranks=podiumRanks(rows,row=>row.value),worlds=new Map();
  for(const row of rows){
   const key=tcgCanonical(row.card.tcg);
+  if(!key)continue;
   if(!worlds.has(key))worlds.set(key,[]);
   const leaders=worlds.get(key);
   if(!leaders.length||leaders[0].value===row.value)leaders.push(row);
  }
  const best=rows[0];
  return `<section class="stat-panel atlas-section treasure-jewels">
-  <h3>Les Joyaux du Binder</h3>${best?`<button class="treasure-jewel" type="button" data-treasure-card="${Number(best.card.id)}" data-treasure-animate="jewel">
+  <h3>${model.monthly?'Les Joyaux du mois':'Les Joyaux du Binder'}</h3>${best?`<button class="treasure-jewel" type="button" data-treasure-card="${Number(best.card.id)}" data-treasure-animate="jewel">
    <span class="treasure-diamond" aria-hidden="true">${prestigeDiamond}</span>
-   <span class="treasure-jewel-label">Joyau absolu</span><strong>${esc(best.card.name)}</strong>
+   <span class="treasure-jewel-label">${model.monthly?'Joyau du mois':'Joyau absolu'}</span><strong>${esc(best.card.name)}</strong>
    <small>${[best.card.tcg,best.card.set&&setDisplay(best.card.tcg,best.card.set),best.card.ref,best.card.rarity,best.card.lang].filter(Boolean).map(esc).join(' · ')}</small>
    <b class="treasure-jewel-score">${prestigeNumber(best.value)}</b><span class="treasure-jewel-label">Prestige</span>
   </button>
@@ -116,28 +107,16 @@ function treasureJewels(){
   ${atlasFold('prestige-worlds','Joyaux des univers',atlasPlural(worlds.size,'TCG','TCG'),[...worlds.values()].map(leaders=>
    `<div class="treasure-world"><h5>${esc(tcgLabel(tcgCanonical(leaders[0].card.tcg),leaders[0].card.tcg)||'TCG non renseigné')}</h5>${leaders.map(row=>treasureCardButton(row)).join('')}</div>`).join(''))}
   ${atlasFold('prestige-all','Classement complet',atlasPlural(rows.length,'carte'),rows.map((row,i)=>treasureCardButton(row,ranks[i])).join(''))}`:
-  '<span class="treasure-empty-diamond" aria-hidden="true">'+prestigeDiamond+'</span><p class="treasure-empty">Aucun Joyau dans la collection.</p>'}
+  '<span class="treasure-empty-diamond" aria-hidden="true">'+prestigeDiamond+'</span><p class="treasure-empty">'+(model.prestige.complete?'Aucune carte éligible.':'Prestige du périmètre indisponible.')+'</p>'}
+  ${treasureConcentrationMarkup(model)}
  </section>`;
 }
-function treasuresGallery(){
- const g=treasureCurrentCards===state.cards?treasureCurrentGroups:treasureGroups(state.cards);
- const sublimed=g.trios.filter(row=>row.cards.length>=4);
- return treasureSummary(g)+treasureJewels()+`<section class="stat-panel atlas-section">
-  <h3>Les Trios de l’Expédition</h3>
-  <div class="treasure-exhibits treasure-pair">${treasureExhibit('trio','Trios classiques',g.trios.length-sublimed.length)}
-   ${treasureExhibit('sublime','Trios sublimés',sublimed.length,4)}</div>
-  ${treasureTrioDetails(g.trios)}
- </section>
- <section class="stat-panel atlas-section">
-  <h3>Les Reflets et les Convergences</h3>
-  <div class="treasure-exhibits">${treasureExhibit('reflet','Reflets',g.ordinary.length)}
-   ${treasureExhibit('multiverse','Reflets multiversels',g.multiverse.length)}
-   ${treasureExhibit('convergence','Convergences',g.convergences.length)}</div>
-  ${treasureReflectionDetails(g.ordinary,g.multiverse)}
-  ${treasureConvergenceDetails(g.convergences)}
- </section>
- ${treasureArtifactSection(g.relics,false)}
- ${treasureArtifactSection(g.vestiges,true)}`;
+function treasuresGallery(context=statsTemporalContext()){
+ const model=treasurePeriodModel(context);
+ const content=model.monthly?treasureMonthlySections(model):treasureGlobalSections(model);
+ return `<div data-treasure-period="${esc(statsHomePeriodKey(context))}">
+  ${treasureOverview(model)}${treasureJewels(model)}${content}${treasureFootprintMarkup(model)}
+ </div>`;
 }
 function watchTreasuresGallery(gallery){
  treasureObserver?.disconnect();
@@ -170,7 +149,7 @@ function treasureVariantBadge(kind,count){
 function treasureTrioDetails(groups){
  const rows=groups.slice().sort((a,b)=>
   b.cards.length-a.cards.length||a.cards[0].name.localeCompare(b.cards[0].name,'fr'));
- const content=rows.map(({id,cards})=>{
+ const content=rows.map(({cards})=>{
   const first=cards[0];
   const positions=cards.map(c=>state.cards.indexOf(c)+1).sort((a,b)=>a-b).map(p=>{
    const l=memoryLocation(p);
@@ -178,19 +157,19 @@ function treasureTrioDetails(groups){
   });
   const sublime=cards.length>=4;
   const variants=treasureVariantBadge(sublime?'sublime':'trio',cards.length);
-  return `<button type="button" class="stat-link trio-row trio-layout${sublime?' treasure-trio-row-sublime':''}" data-stat-key="trio" data-stat-value="${esc(id)}"><span class="trio-name">${esc(first.name)}${sublime?' '+trioMark(cards.length):''}</span><span class="trio-count">${variants}</span><small class="trio-meta">${esc(first.tcg)} · ${esc(trioDisplayRefs(cards))}</small><span class="trio-positions">${positions.map(p=>`<span>${p}</span>`).join('')}</span></button>`;
+  return `<button type="button" class="stat-link trio-row trio-layout${sublime?' treasure-trio-row-sublime':''}" data-treasure-ids="${esc(JSON.stringify(cards.map(card=>String(card.id))))}" data-treasure-label="${esc(first.name)}"><span class="trio-name">${esc(first.name)}${sublime?' '+trioMark(cards.length):''}</span><span class="trio-count">${variants}</span><small class="trio-meta">${esc(first.tcg)} · ${esc(trioDisplayRefs(cards))}</small><span class="trio-positions">${positions.map(p=>`<span>${p}</span>`).join('')}</span></button>`;
  }).join('')||'<small>Aucun trio découvert pour le moment.</small>';
  const review='<button class="trio-review-action" id="trio-review-open" type="button">'+trioCheckIcon+'Vérifier les Trios</button>';
  return rows.length?atlasFold('trios','Inventaire des Trios',atlasPlural(rows.length,'Trio'),review+content):review;
 }
 
 function treasureReflectionDetails(ordinary,multiverse){
- const total=ordinary.reduce((n,g)=>n+g.length,0);
+ const total=treasureUniqueCards([...ordinary,...multiverse].flat()).length;
  const list=(groups,kind)=>groups.slice().sort((a,b)=>b.length-a.length||a[0].name.localeCompare(b[0].name,'fr')).map(g=>{
   const positions=g.map(c=>state.cards.indexOf(c)+1).filter(p=>p>0).sort((a,b)=>a-b).map(p=>{const l=memoryLocation(p);return l.binder+'.'+l.page+'.'+l.slot;});
   const tcgs=[...new Set(g.map(c=>c.tcg))].join(' · ');
   const refs=[...new Set(g.map(c=>c.ref))].join(' · ');
-  return '<div class="stat-link trio-row trio-layout"><span class="trio-name">'+esc(g[0].name)+'</span><span class="trio-count">'+treasureVariantBadge(kind,g.length)+'</span><small class="trio-meta">'+esc(tcgs)+' · '+esc(refs)+'</small><span class="trio-positions">'+positions.map(p=>'<span>'+esc(p)+'</span>').join('')+'</span></div>';
+  return '<div class="stat-link trio-row trio-layout"><span class="trio-name">'+esc(g[0].name)+'</span><span class="trio-count">'+treasureVariantBadge(kind,g.length)+'</span><small class="trio-meta">'+esc(tcgs)+' · '+esc(refs)+'</small><span class="trio-positions">'+positions.map(p=>'<span>'+esc(p)+'</span>').join('')+'</span>'+treasureScopeLink(g.map(c=>String(c.id)),'Voir les cartes du Reflet')+'</div>';
  }).join('');
  const details=`${ordinary.length?'<h4>Reflets</h4>'+list(ordinary,'reflet'):''}${multiverse.length?'<h4>Reflets multiversels</h4>'+list(multiverse,'multiverse'):''}`;
  return details?atlasFold('reflets','Inventaire des Reflets',atlasPlural(total,'carte reflétée','cartes reflétées'),details):'';
@@ -210,13 +189,13 @@ function treasureConvergenceDetails(convergences){
   return `<div class="stat-link trio-row trio-layout">
    <span class="trio-name">${nexusIcon(i)}${esc(cards[0].name)}</span>
    <span class="trio-count">${worlds} mondes</span>
-   ${details}
+   ${details}${treasureScopeLink(cards.map(card=>String(card.id)),'Voir les cartes de la Convergence')}
   </div>`;
  }).join('');
  return groups.length?atlasFold('convergence','Convergence des Mondes',atlasPlural(groups.length,'convergence'),rows):'';
 }
 
-function treasureArtifactSection(cards,vestige){
+function treasureArtifactSection(cards,vestige,model){
  const kind=vestige?'vestige':'relic',id=vestige?'vestiges':'relics';
  const title=vestige?'Vestiges du Passé':'Reliques légendaires';
  const icon=vestige?statIconHourglass:statIconStar;
@@ -229,6 +208,8 @@ function treasureArtifactSection(cards,vestige){
  }).join('');
  return `<section class="stat-panel atlas-section treasure-single">
   <h3>${title}</h3>${treasureExhibit(kind,vestige?'Vestiges':'Reliques',cards.length)}
+  ${treasureCardPrestigeMarkup(cards.map(card=>String(card.id)),model.prestige,vestige?'Vestige le plus prestigieux':'Relique la plus prestigieuse')}
+  <p>Part de la collection · ${treasureShare(cards.length,model.cards.length)}</p>
   ${rows?atlasFold(id,vestige?'Inventaire des Vestiges':'Inventaire des Reliques','',rows):''}
   ${vestige?'<p class="vestige-lore">« Certaines reliques appartenaient déjà à ton histoire, bien avant que l’Expédition ne commence. »</p>':''}
  </section>`;

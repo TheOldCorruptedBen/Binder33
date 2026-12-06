@@ -322,6 +322,7 @@ function statsHomePeriodPreviews(model){
   statsHomePreviews(model.metrics.map(entry=>entry.value));
  previews.worlds=atlasPreview(model.context);
  previews.companions=companionPreview(model.context);
+ previews.treasures=treasurePreview(model.context);
  return previews;
 }
 

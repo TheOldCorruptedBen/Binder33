@@ -145,3 +145,16 @@
 @media(prefers-reduced-motion:reduce) {
  .treasures-gallery .atlas-enter * { animation: none !important; }
 }
+
+.treasure-facts { margin:10px 0; }
+.treasure-facts > div,.treasure-concentration > div { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 10px; padding:6px 0; border-top:1px solid #633b40; }
+.treasure-facts dd { margin:0; text-align:end; }
+.treasure-concentration small,.treasure-history-row small { display:block; color:#d5bec0; }
+.treasure-concentration .atlas-meter { grid-column:1/-1; }
+.treasure-period-note { color:#d5bec0; text-align:center; font-size:.8rem; }
+.treasure-history-row { padding:9px 3px; border-bottom:1px solid #653b41; }
+.treasure-scope-link { max-width:100%; min-height:40px; margin:4px 4px 0 0; }
+.treasure-footprint { border-color:#795056; background:radial-gradient(ellipse at top,#64323750,transparent 70%),#1c1517; }
+.treasures-gallery .atlas-summary .b33-month-change { display:block; font-size:.72rem; }
+.treasures-gallery .atlas-summary .b33-month-up { color:#74dd94; }
+.treasures-gallery .atlas-summary .b33-month-down { color:#ff8187; }

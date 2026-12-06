@@ -131,7 +131,7 @@ function statsAcquisitionRows(entries,cards){
 }
 
 const statsDocumentedActivities=new Set(['exploration-report','achievement','tcg','vestige','companion-arrival']);
-const statsRecordedChangeKinds=new Set(['constitution','sublimation','correction','recognition']);
+const statsRecordedChangeKinds=new Set(['constitution','sublimation','enrichment','correction','recognition']);
 
 function statsDocumentedChange(kind,record,time){
  return statsRecordedChangeKinds.has(kind)&&record&&time?{kind,record,time}:null;
