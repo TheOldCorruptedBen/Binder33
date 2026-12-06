@@ -1,7 +1,7 @@
 const chronicleFormat=value=>Number.isFinite(value)?renownFrench.format(value):'Indisponible';
 const chronicleTime=value=>Number.isFinite(value)?travelDuration(value):'Indisponible';
 const chroniclePercent=value=>Number.isFinite(value)?statPercent(value):'Indisponible';
-let chronicleHeatYear='',chronicleHeatDay='';
+let chronicleHeatYear='',chronicleHeatDay='',chronicleWeekday=null;
 
 function chronicleScope(cards,label,source,count){
  return `<button type="button" class="chronicle-link" data-chronicle-ids="${esc(JSON.stringify(cards.map(row=>String(row.id))))}"
@@ -117,6 +117,36 @@ function chronicleHeatReport(model,day){
    ${chronicleScope(rows,'Consulter les acquisitions','heat-'+day)}`:''}`;
 }
 
+function chronicleWeekDetail({label,volume,active,occurrences}){
+ return `<strong>${label}</strong><dl>
+  <div><dt>Cartes acquises</dt><dd>${atlasCount(volume)}</dd></div>
+  <div><dt>Jours actifs</dt><dd>${atlasCount(active)}</dd></div>
+  <div><dt>Jours observables</dt><dd>${atlasCount(occurrences)}</dd></div>
+  <div><dt>Cartes par occurrence</dt><dd>${chronicleFormat(statsMeasures.proportion(volume,occurrences))}</dd></div>
+ </dl>`;
+}
+
+function chronicleWeekGraph(model){
+ const rows=chronicleWeekStats(model);
+ const max=Math.max(...rows.map(row=>row.volume));
+ const selected=chronicleWeekday??rows.findIndex(row=>row.volume===max);
+ return `<div class="chronicle-week-graph">
+  <div class="chronicle-week-columns" role="group" aria-label="Total des cartes acquises par jour de semaine">
+   ${rows.map((row,i)=>{
+    const peak=max>0&&row.volume===max;
+    return `<button type="button" class="chronicle-week-column${peak?' chronicle-week-peak':''}"
+     data-chronicle-weekday="${i}" aria-pressed="${i===selected}"
+     aria-label="${row.label} · ${statCardCount(row.volume)}${peak?' · Maximum':''}">
+     <span aria-hidden="true">${atlasCount(row.volume)}</span>
+     <i aria-hidden="true" style="--weekday-share:${max?row.volume/max:0}"></i>
+     <span aria-hidden="true">${row.label.slice(0,2)}</span>
+    </button>`;
+   }).join('')}
+  </div>
+  <div class="chronicle-week-detail" data-chronicle-week-detail aria-live="polite">${chronicleWeekDetail(rows[selected])}</div>
+ </div>`;
+}
+
 function chronicleHeatMarkup(model){
  const first=model.rhythm.first;
  const current=model.rhythm.today.slice(0,4);
@@ -143,13 +173,16 @@ function chronicleHeatMarkup(model){
     aria-pressed="${day===chronicleHeatDay}" aria-label="${chronicleRecordDate(day)} · ${name}${ongoing?' · En cours':''}">
     ${model.monthly?Number(day.slice(-2)):''}</button>`;
   }).join('')}</div></div>
-  <p class="chronicle-note">Repos · cellule sombre. Suivi incomplet · hachures. Jour futur · contour discret. Aujourd’hui · liseré.</p>
-  <p class="chronicle-note">Intensités du calendrier · ${days.some(row=>row.rows.length)?levels.join(' / ')+' cartes par jour':'aucune acquisition documentée'}.</p>
-  <div class="chronicle-heat-report" data-chronicle-day-report aria-live="polite">${chosen?chronicleHeatReport(model,chosen.day):''}</div>
-  <h4>Activité par jour de semaine</h4>
-  <div class="chronicle-table"><table><thead><tr><th>Jour</th><th>Cartes</th><th>Jours actifs</th><th>Cartes par occurrence</th></tr></thead>
-  <tbody>${chronicleWeekStats(model).map(({label,volume,active,occurrences})=>`<tr><th scope="row">${label}</th>
-   <td>${volume}</td><td>${active}</td><td>${chronicleFormat(statsMeasures.proportion(volume,occurrences))}</td></tr>`).join('')}</tbody></table></div>`;
+  <ul class="chronicle-heat-legend" aria-label="Légende du calendrier">
+   <li><i class="heat-rest" aria-hidden="true"></i>Repos</li>
+   <li><i class="heat-unknown" aria-hidden="true"></i>Suivi incomplet</li>
+   <li><i class="heat-future" aria-hidden="true"></i>Jour futur</li>
+   <li><i class="today" aria-hidden="true"></i>Aujourd’hui</li>
+   <li class="chronicle-heat-intensity"><span aria-hidden="true">${levels.map((_,i)=>`<i class="heat-active level-${i+1}"></i>`).join('')}</span>
+    ${days.some(row=>row.rows.length)?levels.join(' / ')+' cartes par jour':'Aucune acquisition documentée'}</li>
+  </ul>
+  <div class="chronicle-heat-report" data-chronicle-day-report aria-live="polite">${chosen?chronicleHeatReport(model,chosen.day):''}</div>`;
+
 }
 
 function chronicleRecordPanel(model){

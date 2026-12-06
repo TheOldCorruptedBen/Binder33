@@ -373,3 +373,29 @@ function refreshStatHistory(panel, metric) {
   if(panel.dataset.vizHistory==='heritage'&&track)statScrollToHistoryPoint(track);
   watchStatVisuals(chart);
 }
+const statMetricPaths={
+ cards:'<rect x="7" y="5" width="13" height="16" rx="2"/><path d="M4 17V5a3 3 0 0 1 3-3h10m-7 9h7m-7 4h5"/>',
+ worlds:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18m-9-9c-5 5-5 13 0 18 5-5 5-13 0-18Z"/>',
+ links:'<path d="m9 15 6-6m-4-1 2-2a4 4 0 0 1 6 6l-3 3m-3 1-2 2a4 4 0 0 1-6-6l3-3"/>',
+ layers:'<path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5"/>',
+ average:'<path d="M3 19h18M6 17v-6m6 6V7m6 10V4M3 10h18" stroke-linecap="round"/>',
+ median:'<path d="M3 19h18M6 16v-3m6 3V4m6 12V8m-8 1 2-2 2 2" stroke-linecap="round"/>',
+ days:'<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M8 3v5m8-5v5M4 11h16m-12 5h4"/>',
+ discovery:'<path d="m12 2 1.8 7.2L21 11l-7.2 1.8L12 20l-1.8-7.2L3 11l7.2-1.8L12 2ZM19 15v6m-3-3h6"/>',
+ prestige:'<path d="m3 9 4-5h10l4 5-9 11L3 9Zm0 0h18m-14-5 2 5 3 11 3-11 2-5"/>'
+};
+function statMetricGlyph(key){
+ return `<svg class="stat-metric-glyph" viewBox="0 0 24 24" aria-hidden="true">${statMetricPaths[key]}</svg>`;
+}
+
+function statMetricBar(fraction){
+ return Number.isFinite(fraction)?`<span class="stat-metric-track" aria-hidden="true"><i style="--stat-share:${Math.max(0,Math.min(1,fraction))}"></i></span>`:'';
+}
+
+// Labels and secondary information are supplied by each destination. The
+// underlying proportion is used for geometry while its own formatter renders text.
+function statMetricTiles(rows){
+ return `<dl class="stat-metric-tiles">${rows.map(({label,value,icon,detail,share,wide})=>
+  `<div${wide?' class="stat-metric-wide"':''}><dt>${statMetricGlyph(icon)}<span>${esc(label)}</span></dt>
+   <dd><strong>${value}</strong>${detail?`<small>${detail}</small>`:''}</dd>${statMetricBar(share)}</div>`).join('')}</dl>`;
+}

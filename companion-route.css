@@ -108,3 +108,10 @@
 .companions-route .atlas-summary .b33-month-change { color:#cebfd9; }
 .companions-route .atlas-summary .b33-month-up { color:#82e8a4; }
 .companions-route .atlas-summary .b33-month-down { color:#ff9da7; }
+
+.companions-route {
+ --stat-graphic-accent:var(--route-violet);
+ --stat-graphic-line:var(--route-violet-line);
+ --stat-graphic-glow:#7750a238;
+ --stat-graphic-soft:#e3cce4;
+}

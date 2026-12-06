@@ -151,12 +151,14 @@ function companionProfile(person,model){
  return chapter+`<section class="stat-panel atlas-section"><h3>Bilan individuel</h3>
  <div class="route-profile-kpis stat-kpis">${companionMetrics(counts,labels).join('')}</div>
  ${monthly&&!gifts.length&&!guides.length?`<p class="route-muted">${model.partial?'Aucune contribution attribuable dans les traces disponibles.':'Aucune contribution durant ce mois.'}</p>`:''}
- <dl class="route-facts">
- <div><dt>Part des offrandes</dt><dd>${share===null?'Indisponible':statPercent(share)}</dd></div>
- <div><dt>Prestige des offrandes</dt><dd>${prestige.total===null?'Indisponible':(prestige.complete?'':'≥ ')+prestigeMark(prestige.total)}</dd></div>
- <div><dt>Prestige moyen</dt><dd>${prestige.average===null?'Indisponible':prestigeMark(prestige.average)+' · '+atlasPlural(prestige.count,'offrande')}</dd></div>
- <div><dt>${monthly?'Premières découvertes attribuées':'Crédit historique de découverte'}</dt><dd>${discovery===null?'Indéterminé':(monthly&&model.discovery.indeterminate?'≥ ':'')+companionFigure(discovery)}</dd></div>
- </dl>
+ ${statMetricTiles([
+  {label:'Part des offrandes',value:share===null?'Indisponible':statPercent(share),icon:'cards',share},
+  {label:'Prestige des offrandes',value:prestige.total===null?'Indisponible':(prestige.complete?'':'≥ ')+prestigeMark(prestige.total),icon:'prestige'},
+  {label:'Prestige moyen',value:prestige.average===null?'Indisponible':prestigeMark(prestige.average),icon:'average',
+   detail:prestige.average===null?'':atlasPlural(prestige.count,'offrande')},
+  {label:monthly?'Premières découvertes attribuées':'Crédit historique de découverte',
+   value:discovery===null?'Indéterminé':(monthly&&model.discovery.indeterminate?'≥ ':'')+companionFigure(discovery),icon:'discovery'}
+ ])}
  ${monthly&&model.prestige.basis==='live'&&gifts.length?'<p class="route-muted">Prestige évalué avec le barème actuel.</p>':''}
  <div class="route-actions">${companionScopeLink(gifts,'Voir les cartes offertes',scope)}${companionScopeLink(guides,'Voir les cartes guidées',scope)}</div>
  ${companionExplorations(person,model)}</section>

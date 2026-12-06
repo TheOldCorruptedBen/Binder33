@@ -22,9 +22,10 @@ function echoHistoricalTimeline(members) {
 }
 
 function echoAgeLabel(range){
- if(!range)return '—';
+ if(!range)return '<strong aria-label="Âge indisponible">—</strong>';
  const [min,max]=range.map(age=>echoAgeNumber.format(age));
- return min===max?`${range[0]===range[1]?'':'≈ '}${min} ans`:`${min} à ${max} ans`;
+ const value=min===max?`${range[0]===range[1]?'':'≈ '}${min}`:`${min} à ${max}`;
+ return `<strong>${value}</strong><small>ans</small>`;
 }
 
 function echoComparison(value,prior,eligible,unit=''){
@@ -59,9 +60,9 @@ function echoSummary(model){
   <span class="b33-stat-metric-label">${labels[i]}</span>${monthly?echoComparison(i===0&&comparisonInMonths?monthGap:values[i],i===0&&comparisonInMonths?previous.timeline.monthGap:baseline[i],comparable,unit(i)):''}</div>`;
  return `<section class="atlas-summary" aria-label="Bilan des Échos du Temps" data-atlas-animate="summary">
   <div class="atlas-summary-main">${metric(0)}</div><div class="atlas-metric-row">${[1,2,3].map(metric).join('')}</div>
-  <div class="atlas-metric-row echo-age-summary">${[['mean','Âge moyen'],['median','Âge médian']].map(([key,label])=>
-   `<div class="atlas-metric"><strong>${echoAgeLabel(ages[key])}</strong><span>${label}</span>
-    ${monthly?echoAgeChange(ages[key],previous?.ages[key],comparable):''}</div>`).join('')}</div>
+  <div class="echo-age-summary">${[['mean','Âge moyen','average'],['median','Âge médian','median']].map(([key,label,icon])=>
+   `<div><span class="echo-age-title">${label}</span>${statMetricGlyph(icon)}
+    <div class="echo-age-value">${echoAgeLabel(ages[key])}</div>${monthly?echoAgeChange(ages[key],previous?.ages[key],comparable):''}</div>`).join('')}</div>
   <p class="echo-note">Échantillon pour l’âge · ${statCardCount(ages.count)}. Hors calcul · ${statCardCount(ages.unknown.length)}. Les sorties connues à l’année seule donnent un intervalle. Référence au ${new Intl.DateTimeFormat('fr-FR',{timeZone:'UTC'}).format(model.reference)}.</p>
  </section>`;
 }

@@ -384,12 +384,12 @@ function artisanProfileMarkup(row,model){
   if(!setGroups.has(key))setGroups.set(key,[]);
   setGroups.get(key).push(card);
  }
- const editions=section('Les éditions représentées',setGroups.size?`<ul class="artisan-list">${[...setGroups.values()].sort((a,b)=>b.length-a.length)
+ const editions=section('Les éditions représentées',setGroups.size?`<ul class="artisan-profile-editions">${[...setGroups.values()].sort((a,b)=>b.length-a.length)
   .map(group=>{
    const [card]=group;
    const name=setFamilyFor(card.tcg,card.set)?.name||setDisplay(card.tcg,card.set);
    return `<li>${artisanScopeLink(group,`${name} · ${tcgLabel(tcgCanonical(card.tcg),card.tcg)||'TCG non renseigné'}`)}
-    <small>${statCardCount(group.length)}</small></li>`;
+    <small>${statCardCount(group.length)}</small>${statMetricBar(statsMeasures.proportion(group.length,row.members.length))}</li>`;
   }).join('')}</ul>`:statEmpty);
  let detail;
  if(guild){

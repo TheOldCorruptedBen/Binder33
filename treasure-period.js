@@ -343,9 +343,12 @@ function treasureCardPrestigeMarkup(ids,prestige,label,cards=state.cards){
  const peak=total!==null&&values.length?Math.max(...values):null;
  const best=peak===null?[]:ids.filter((id,i)=>values[i]===peak);
  const format=n=>Number.isFinite(n)?prestigeMark(n):'Indisponible';
- return `<dl class="treasure-facts"><div><dt>Prestige total</dt><dd>${format(total)}</dd></div>
-  <div><dt>Prestige moyen</dt><dd>${format(average)}</dd></div>
-  <div><dt>${label}</dt><dd>${best.length?best.map(id=>esc(byId.get(id)?.name||'Carte historique')).join(' · ')+' · '+format(peak):'Indisponible'}</dd></div></dl>`;
+ return statMetricTiles([
+  {label:'Prestige total',value:format(total),icon:'prestige'},
+  {label:'Prestige moyen',value:format(average),icon:'average'},
+  {label,value:best.length?best.map(id=>esc(byId.get(id)?.name||'Carte historique')).join(' · ')+' · '+format(peak):'Indisponible',
+   icon:'discovery',wide:true}
+ ]);
 }
 
 function treasureGlobalSections(model){
@@ -361,18 +364,28 @@ function treasureGlobalSections(model){
  return `<section class="stat-panel atlas-section"><h3>Les Trios de l’Expédition</h3>
   <div class="treasure-exhibits treasure-pair">${treasureExhibit('trio','Trios classiques',g.trios.length-sublimed.length)}
    ${treasureExhibit('sublime','Trios sublimés',sublimed.length,4)}</div>
-  <p>${atlasPlural(physical,'carte distincte')} · ${atlasPlural(variants,'variante comptabilisée')} ·
-   ${g.trios.length?atlasScore.format(variants/g.trios.length)+' variantes par Trio en moyenne':'Moyenne indisponible'} ·
-   Taux de Sublimation ${treasureShare(sublimed.length,g.trios.length)}</p>${treasureTrioDetails(g.trios)}
+  ${statMetricTiles([
+   {label:'Cartes distinctes',value:atlasCount(physical),icon:'cards'},
+   {label:'Variantes comptabilisées',value:atlasCount(variants),icon:'layers'},
+   {label:'Variantes par Trio en moyenne',value:g.trios.length?atlasScore.format(variants/g.trios.length):'Indisponible',icon:'average'},
+   {label:'Taux de Sublimation',value:treasureShare(sublimed.length,g.trios.length),icon:'discovery',
+    share:statsMeasures.proportion(sublimed.length,g.trios.length)}
+  ])}${treasureTrioDetails(g.trios)}
  </section>
  <section class="stat-panel atlas-section"><h3>Les Reflets et les Convergences</h3>
   <div class="treasure-exhibits">${treasureExhibit('reflet','Reflets',g.ordinary.length)}
    ${treasureExhibit('multiverse','Reflets multiversels',g.multiverse.length)}
    ${treasureExhibit('convergence','Convergences',g.convergences.length)}</div>
-  <p>${atlasPlural(linked.length,'carte reflétée')} · ${worlds(g.multiverse.flat())} TCG dans les Reflets multiversels</p>
-  ${reflets.length?`<p>Reflet le plus prestigieux · ${reflets.map(entry=>esc(entry.row.name)).join(' · ')} · ${prestigeMark(reflets[0].value)}</p>`:''}
-  <p>${atlasPlural(convergence.length,'carte en Convergence')} · ${worlds(convergence)} TCG reliés</p>
-  ${best.length?`<p>Convergences les plus étendues · ${best.map(row=>esc(row.cards[0].name)).join(' · ')} · ${atlasPlural(max,'monde')}</p>`:''}
+  ${statMetricTiles([
+   {label:'Cartes reflétées',value:atlasCount(linked.length),icon:'cards'},
+   {label:'TCG dans les Reflets multiversels',value:atlasCount(worlds(g.multiverse.flat())),icon:'worlds'},
+   {label:'Cartes en Convergence',value:atlasCount(convergence.length),icon:'links'},
+   {label:'TCG reliés',value:atlasCount(worlds(convergence)),icon:'worlds'},
+   ...(reflets.length?[{label:'Reflet le plus prestigieux',value:prestigeMark(reflets[0].value),
+    detail:reflets.map(entry=>esc(entry.row.name)).join(' · '),icon:'prestige',wide:true}]:[]),
+   ...(best.length?[{label:'Convergences les plus étendues',value:atlasPlural(max,'monde'),
+    detail:best.map(row=>esc(row.cards[0].name)).join(' · '),icon:'links',wide:true}]:[])
+  ])}
   ${treasureReflectionDetails(g.ordinary,g.multiverse)}${treasureConvergenceDetails(g.convergences)}
  </section>${treasureArtifactSection(g.relics,false,model)}${treasureArtifactSection(g.vestiges,true,model)}`;
 }
@@ -380,19 +393,41 @@ function treasureGlobalSections(model){
 function treasureFootprintMarkup(model){
  const f=model.footprint,eligible=!model.monthly||model.history.complete&&!model.context.period.acquisitions.uncertain.length;
  const text=eligible?atlasCount(f.membership.size):'Indisponible';
+ const ratio=eligible?statsMeasures.proportion(f.membership.size,model.cards.length):null;
  const share=eligible?treasureShare(f.membership.size,model.cards.length):'Indisponible';
  const t=f.total===null||!eligible?null:f.total;
  const tcgs=new Set(model.cards.map(card=>tcgCanonical(card.tcg)).filter(Boolean)).size;
  const month=model.monthly?model.context.month:'';
+ const fact=(label,count,total,icon)=>({label,icon,value:eligible?atlasCount(count):'Indisponible',
+  detail:eligible?treasureShare(count,total):'',share:eligible?statsMeasures.proportion(count,total):null});
  return `<section class="stat-panel atlas-section treasure-footprint"><h3>L’Empreinte des Trésors</h3>
-  <dl class="treasure-facts">
-   <div><dt>Cartes distinctes associées à un Trésor</dt><dd>${text} · ${share}</dd></div>
-   <div><dt>Prestige de ces cartes</dt><dd>${t===null?'Indisponible':prestigeMark(t)+' · '+treasureShare(t,model.prestige.total)}</dd></div>
-   <div><dt>Cartes dans plusieurs catégories</dt><dd>${eligible?atlasCount(f.multiple)+' · '+treasureShare(f.multiple,f.membership.size):'Indisponible'}</dd></div>
-   <div><dt>Cartes en Reflet ou Convergence</dt><dd>${eligible?atlasCount(f.links.size)+' · '+treasureShare(f.links.size,model.cards.length):'Indisponible'}</dd></div>
-   <div><dt>TCG dans les liens multiversels</dt><dd>${eligible?atlasCount(f.worlds.size)+' · '+treasureShare(f.worlds.size,tcgs):'Indisponible'}</dd></div>
-  </dl>
-  ${eligible&&f.kinds.size?`<p>${[...f.kinds].sort((a,b)=>a[0]-b[0]).map(([n,count])=>atlasPlural(count,'carte')+' dans '+atlasPlural(n,'catégorie')).join(' · ')}</p>`:''}
+  <div class="treasure-footprint-summary">
+   <div class="treasure-reach">
+    <div class="treasure-reach-ring">
+     <svg viewBox="0 0 120 120" aria-hidden="true">
+      <circle class="treasure-reach-base" cx="60" cy="60" r="52"/>
+      ${ratio>0?`<circle class="treasure-reach-fill" cx="60" cy="60" r="52" pathLength="100"
+       stroke-dasharray="${ratio*100} 100" transform="rotate(-90 60 60)"/>`:''}
+     </svg>
+     <div><strong>${text}</strong><small>${share}</small></div>
+    </div>
+    <p>Cartes distinctes associées à un Trésor</p>
+   </div>
+   <div class="treasure-prestige-relief">
+    ${statMetricGlyph('prestige')}
+    <span>Prestige de ces cartes</span>
+    <strong>${t===null?'Indisponible':prestigeNumber(t)}</strong>
+    ${t===null?'':`<small>${treasureShare(t,model.prestige.total)} du Prestige du périmètre</small>`}
+    ${statMetricBar(statsMeasures.proportion(t,model.prestige.total))}
+   </div>
+  </div>
+  ${statMetricTiles([
+   fact('Cartes dans plusieurs catégories',f.multiple,f.membership.size,'layers'),
+   fact('Cartes en Reflet ou Convergence',f.links.size,model.cards.length,'links'),
+   fact('TCG dans les liens multiversels',f.worlds.size,tcgs,'worlds')
+  ])}
+  ${eligible&&f.kinds.size?`<ul class="treasure-category-counts">${[...f.kinds].sort((a,b)=>a[0]-b[0]).map(([n,count])=>
+   `<li>${statMetricGlyph('layers')}${atlasPlural(count,'carte')} dans ${atlasPlural(n,'catégorie')}</li>`).join('')}</ul>`:''}
   ${eligible?'':'<p class="treasure-period-note">L’appartenance exacte à la fin de la période ne peut pas être reconstituée.</p>'}
   ${eligible?treasureScopeLink([...f.membership.keys()],'Voir les cartes des Trésors',month):''}
  </section>`;
@@ -442,10 +477,10 @@ function treasureMonthlyArtifacts(model,kind){
  const composition=past.length?treasureCompositionPrestige(model):null;
  return `<section class="stat-panel atlas-section treasure-single"><h3>${label}</h3>
   ${treasureExhibit(kind,plural+' parmi les acquisitions',ids.length)}
-  <dl class="treasure-facts">
-   <div><dt>Acquises et reconnues à la fin de la période</dt><dd>${display}</dd></div>
-   <div><dt>Cartes antérieures reconnues durant le mois</dt><dd>${older}</dd></div>
-  </dl>
+  ${statMetricTiles([
+   {label:'Acquises et reconnues à la fin de la période',value:display,icon:'cards'},
+   {label:'Cartes antérieures reconnues durant le mois',value:older,icon:'days'}
+  ])}
   ${ids.length||designationKnown?treasureCardPrestigeMarkup(ids,model.prestige,kind==='relic'?'Relique la plus prestigieuse':'Vestige le plus prestigieux',model.cards):''}
   ${designationKnown?'':'<p class="treasure-period-note">Les dates ou statuts de certaines désignations restent indéterminés.</p>'}
   ${composition&&past.every(id=>composition.byId.has(id))?`<h4>Prestige des cartes antérieures reconnues</h4>
@@ -470,9 +505,14 @@ function treasureMonthlySections(model){
   <div class="treasure-exhibits">${treasureExhibit('reflet','Reflets constitués',m.counts[1])}
    ${treasureExhibit('multiverse','Multiversels constitués',multi.size)}
    ${treasureExhibit('convergence','Convergences constituées',m.counts[2])}</div>
-  ${reflet.length?`<p>Reflet le plus prestigieux parmi les évolutions documentées · ${reflet.map(entry=>esc(entry.row.name)).join(' · ')} · ${prestigeMark(reflet[0].value)}</p>${treasureCompositionPrestige(model).note?`<p class="treasure-period-note">${esc(treasureCompositionPrestige(model).note)}</p>`:''}`:
-   '<p class="treasure-period-note">Prestige du Reflet complet indisponible.</p>'}
-  ${monthlyAdded.length?`<p>Prestige apporté par les acquisitions des Reflets · ${addedPrestige===null?'Indisponible':prestigeMark(addedPrestige)}</p>`:''}
+  ${statMetricTiles([
+   reflet.length?{label:'Reflet le plus prestigieux parmi les évolutions documentées',
+    value:prestigeMark(reflet[0].value),detail:reflet.map(entry=>esc(entry.row.name)).join(' · '),icon:'prestige'}:
+    {label:'Prestige du Reflet complet',value:'Indisponible',icon:'prestige'},
+   ...(monthlyAdded.length?[{label:'Prestige apporté par les acquisitions des Reflets',
+    value:addedPrestige===null?'Indisponible':prestigeMark(addedPrestige),icon:'links'}]:[])
+  ])}
+  ${reflet.length&&treasureCompositionPrestige(model).note?`<p class="treasure-period-note">${esc(treasureCompositionPrestige(model).note)}</p>`:''}
   <h4>Événements des Reflets</h4>${treasureMonthlyEvents(model,'reflet')}
   <h4>Événements des Convergences</h4>${treasureMonthlyEvents(model,'convergence')}
  </section>${treasureMonthlyArtifacts(model,'relic')}${treasureMonthlyArtifacts(model,'vestige')}`;

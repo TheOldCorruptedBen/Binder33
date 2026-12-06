@@ -14,32 +14,87 @@ function statsTemporalAccessible(){
  return ['stats','sky','shop-map'].includes(page)&&!rpgSanctionActive('stats');
 }
 
+const statsPrismGlyphs={
+ global:'<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c-5.3 4.6-5.3 12.4 0 17 5.3-4.6 5.3-12.4 0-17Z"/>',
+ monthly:'<rect x="4" y="6" width="16" height="14" rx="2"/><path d="M8 3.5v5M16 3.5v5M4 10.5h16M8 14h2m4 0h2m-8 3h2"/>',
+ earlier:'<path d="m14 6-6 6 6 6"/>',
+ later:'<path d="m10 6 6 6-6 6"/>'
+};
+const statsPrismGlyph=key=>`<svg viewBox="0 0 24 24" aria-hidden="true">${statsPrismGlyphs[key]}</svg>`;
+
+function closeStatsPrismPicker(root,restoreFocus=false){
+ const toggle=root.querySelector('[data-prism-choose]');
+ const picker=root.querySelector('[data-prism-picker]');
+ if(picker.hidden)return;
+ picker.hidden=true;
+ toggle.setAttribute('aria-expanded','false');
+ if(restoreFocus)toggle.focus({preventScroll:true});
+}
+
 function bindStatsTemporalSelector(root){
  root.dataset.statsPeriodSelector='';
  root.setAttribute('role','group');
- root.setAttribute('aria-label','Référentiel des statistiques');
- root.innerHTML=`<div class="stats-period-controls">
-  <select data-period-mode aria-label="Référentiel statistique">
-   <option value="global">Global</option><option value="monthly">Mensuel</option>
-  </select>
-  <div class="stats-period-month" hidden>
-   <button type="button" data-period-step="1" aria-label="Mois précédent">‹</button>
-   <select data-period-month aria-label="Mois des statistiques"></select>
-   <button type="button" data-period-step="-1" aria-label="Mois suivant">›</button>
+ root.setAttribute('aria-label','Le Prisme temporel');
+ const mode=(key,label)=>`<button type="button" class="prism-mode" data-period-mode="${key}" aria-label="${label}" aria-pressed="false">${statsPrismGlyph(key)}</button>`;
+ const step=(delta,key,label)=>`<button type="button" class="prism-arrow" data-period-step="${delta}" aria-label="${label}" hidden>${statsPrismGlyph(key)}</button>`;
+ root.innerHTML=`<div class="prism-frame">
+  <p class="prism-kicker">Périmètre d’observation</p>
+  <div class="prism-controls">
+   ${mode('global','Vue globale')}${step(1,'earlier','Mois précédent')}
+   <div class="prism-period">
+    <strong class="prism-global">L’intégralité de l’Expédition</strong>
+    <button type="button" data-prism-choose aria-expanded="false" hidden><strong data-prism-month></strong><span aria-hidden="true">⌄</span></button>
+    <small data-prism-status>Vue globale</small>
+   </div>
+   ${step(-1,'later','Mois suivant')}${mode('monthly','Vue mensuelle')}
   </div>
- </div><p class="stats-period-note" role="status" hidden></p>`;
- root.querySelector('[data-period-mode]').onchange=event=>{
-  setStatsTemporalSelection(event.target.value,statsTemporalSelection.month);
+  <progress class="prism-progress" max="1" value="0" aria-label="Temps écoulé dans le mois" hidden></progress>
+  <p class="stats-period-note" role="status" hidden></p>
+  <div class="prism-picker" data-prism-picker role="group" aria-label="Choisir une période disponible" hidden></div>
+ </div>`;
+ const picker=root.querySelector('[data-prism-picker]');
+ const toggle=root.querySelector('[data-prism-choose]');
+ root.onclick=event=>{
+  const button=event.target.closest('button');
+  if(!button||!root.contains(button))return;
+  const {periodMode:mode,periodStep:delta,periodMonth:month}=button.dataset;
+  if(mode){
+   closeStatsPrismPicker(root);
+   if(mode!==statsTemporalSelection.mode)setStatsTemporalSelection(mode,statsTemporalSelection.month);
+  }else if(delta){
+   closeStatsPrismPicker(root);
+   const options=[...picker.children];
+   const index=options.findIndex(option=>option.hasAttribute('aria-current'));
+   const next=options[index+Number(delta)];
+   if(next)setStatsTemporalSelection('monthly',next.dataset.periodMonth);
+   if(button.disabled)toggle.focus({preventScroll:true});
+  }else if(month){
+   closeStatsPrismPicker(root,true);
+   setStatsTemporalSelection('monthly',month);
+  }else if(button===toggle){
+   if(!picker.hidden){closeStatsPrismPicker(root);return;}
+   picker.hidden=false;
+   toggle.setAttribute('aria-expanded','true');
+   picker.querySelector('[aria-current]')?.focus();
+  }
  };
- root.querySelector('[data-period-month]').onchange=event=>setStatsTemporalSelection('monthly',event.target.value);
- for(const button of root.querySelectorAll('[data-period-step]')){
-  button.onclick=()=>{
-   const select=root.querySelector('[data-period-month]');
-   const option=select.options[select.selectedIndex+Number(button.dataset.periodStep)];
-   if(option)setStatsTemporalSelection('monthly',option.value);
-  };
- }
+ root.onkeydown=event=>{
+  if(event.key!=='Escape'||picker.hidden)return;
+  event.preventDefault();
+  event.stopPropagation();
+  closeStatsPrismPicker(root,true);
+ };
+ root.onfocusout=event=>{
+  if(event.relatedTarget&&!root.contains(event.relatedTarget))closeStatsPrismPicker(root);
+ };
 }
+
+document.addEventListener('pointerdown',event=>{
+ document.querySelectorAll('[data-prism-picker]:not([hidden])').forEach(picker=>{
+  const root=picker.closest('[data-stats-period-selector]');
+  if(!root.contains(event.target))closeStatsPrismPicker(root);
+ });
+});
 
 function setStatsTemporalSelection(mode,month){
  const months=statsAvailableMonths();
@@ -52,7 +107,10 @@ function setStatsTemporalSelection(mode,month){
 function syncStatsTemporalHeader(){
  const header=document.querySelector('#stats-period-header');
  header.hidden=!statsTemporalAccessible();
- if(header.hidden)return;
+ if(header.hidden){
+  if(header.hasAttribute('data-stats-period-selector'))closeStatsPrismPicker(header);
+  return;
+ }
  if(!header.hasAttribute('data-stats-period-selector'))bindStatsTemporalSelector(header);
  refreshStatsTemporalSelectors();
 }
@@ -84,34 +142,56 @@ function refreshStatsTemporalSelectors(){
  refreshKnowledgePeriod(context);
 }
 
+function updateStatsPrismProgress(root,fraction){
+ const progress=root.querySelector('progress');
+ progress.value=fraction;
+ progress.setAttribute('aria-valuetext',`${statPercentFormat.format(fraction)} du mois écoulé`);
+}
+
 function updateStatsTemporalSelector(root,context){
- const monthly=context.mode==='monthly';
- root.querySelector('[data-period-mode]').value=context.mode;
- root.querySelector('.stats-period-month').hidden=!monthly;
- const note=root.querySelector('.stats-period-note');
- note.hidden=!monthly;
- if(!monthly)return;
- const select=root.querySelector('[data-period-month]');
- const signature=context.months.join(',');
- if(select.dataset.months!==signature){
-  select.replaceChildren(...context.months.map(month=>new Option(statMonth(month),month)));
-  select.dataset.months=signature;
+ const monthly=context.mode==='monthly',header=root.id==='stats-period-header';
+ const theme=header?(page==='shop-map'?'chronicles':page==='stats'?statsSection:''):'prestige';
+ root.dataset.prismTheme=theme||'general';
+ root.dataset.prismMode=context.mode;
+ for(const button of root.querySelectorAll('[data-period-mode]')){
+  button.setAttribute('aria-pressed',String(button.dataset.periodMode===context.mode));
  }
- select.value=context.month;
+ root.querySelector('.prism-global').hidden=monthly;
+ const toggle=root.querySelector('[data-prism-choose]');
+ const steps=root.querySelectorAll('[data-period-step]');
+ const note=root.querySelector('.stats-period-note');
+ const status=root.querySelector('[data-prism-status]');
+ root.querySelector('progress').hidden=toggle.hidden=!monthly;
+ for(const step of steps)step.hidden=!monthly;
+ status.textContent=monthly?(context.period.fraction<1?'Période en cours':'Période terminée'):'Vue globale';
+ note.hidden=true;
+ if(!monthly){closeStatsPrismPicker(root);return;}
+ const title=statMonth(context.month);
+ toggle.querySelector('[data-prism-month]').textContent=title[0].toLocaleUpperCase('fr-FR')+title.slice(1);
+ const picker=root.querySelector('[data-prism-picker]');
+ const signature=context.months.join(',');
+ if(picker.dataset.months!==signature){
+  picker.innerHTML=context.months.map(month=>`<button type="button" data-period-month="${esc(month)}">${esc(statMonth(month))}</button>`).join('');
+  picker.dataset.months=signature;
+ }
+ for(const button of picker.children){
+  if(button.dataset.periodMonth===context.month)button.setAttribute('aria-current','date');
+  else button.removeAttribute('aria-current');
+ }
  const position=context.months.indexOf(context.month);
- root.querySelector('[data-period-step="1"]').disabled=position===context.months.length-1;
- root.querySelector('[data-period-step="-1"]').disabled=position===0;
+ for(const step of steps){
+  const next=position+Number(step.dataset.periodStep);
+  step.disabled=next<0||next>=context.months.length;
+ }
+ updateStatsPrismProgress(root,context.period.fraction);
  const knowledge=page==='stats'&&statsSection==='knowledge';
  const period=knowledge?knowledgeWindow(knowledgeSources(),context.period):context.period;
  const previous=knowledge?knowledgeWindow(knowledgeSources(),context.previous):context.previous;
  const coverage=period.coverage==='partial'?'Historique incomplet.':
   period.coverage==='unknown'?'Couverture historique inconnue.':
   previous.coverage!=='covered'&&period.fraction>0?'Comparaison indisponible.':'';
- const home=root.id==='stats-period-header'&&(page==='shop-map'||page==='stats'&&(!statsSection||['worlds','companions','treasures','artisans','time','chronicles','knowledge'].includes(statsSection)));
- const sky=root.id==='stats-period-header'&&page==='sky';
- const globalNote=sky?'Le Ciel représente la collection actuelle.':'Valeurs globales · Vue mensuelle à venir.';
- const label=home?(context.period.fraction<1?`${statPercentFormat.format(context.period.fraction)} du mois écoulé.`:''):globalNote;
- const message=[label,!sky&&coverage].filter(Boolean).join(' ');
+ const sky=header&&page==='sky';
+ const message=sky?'Le Ciel représente la collection actuelle.':coverage;
  note.hidden=!message;
  if(note.textContent!==message)note.textContent=message;
 }
@@ -121,7 +201,12 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshSta
 
 setInterval(()=>{
  const header=document.querySelector('#stats-period-header');
- if(!document.hidden&&!header.hidden&&statsParisDay(Date.now())!==statsTemporalDisplayedDay){
-  refreshStatsTemporalSelectors();
+ if(document.hidden||header.hidden)return;
+ const now=Date.now();
+ if(statsParisDay(now)!==statsTemporalDisplayedDay){refreshStatsTemporalSelectors();return;}
+ if(statsTemporalSelection.mode!=='monthly')return;
+ const {period}=statsPeriodWindows(statsTemporalContext().month,now);
+ for(const root of document.querySelectorAll('[data-prism-mode="monthly"]:not([hidden])')){
+  updateStatsPrismProgress(root,period.fraction);
  }
 },60000);

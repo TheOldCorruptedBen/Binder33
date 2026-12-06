@@ -335,3 +335,18 @@
 .time-echoes .echo-tile-link { margin: .25rem 0; }
 .time-echoes .echo-filter:disabled { opacity: .7; cursor: default; }
 .time-echoes .echo-coverage-counts { flex-wrap: wrap; }
+
+.time-echoes .echo-age-summary {
+ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px;
+}
+.echo-age-summary > div {
+ min-width:0; display:grid; justify-items:center; align-content:start; gap:4px;
+ border:1px solid #906146; border-radius:12px; padding:9px 5px;
+ background:radial-gradient(ellipse at 50% 0%,#965b3938,transparent 85%),#211619;
+ text-align:center; overflow-wrap:anywhere;
+}
+.echo-age-summary .stat-metric-glyph { color:var(--echo-bronze); width:1.45rem; height:1.45rem; }
+.echo-age-summary .echo-age-value { display:flex; justify-content:center; flex-wrap:wrap; align-items:baseline; gap:2px 4px; }
+.echo-age-value > strong { color:#ffe0bb; font-size:clamp(1.04rem,5.2vw,1.65rem); font-variant-numeric:tabular-nums; }
+.echo-age-value > small { color:var(--echo-bronze); }
+.echo-age-title { color:#efcdaa; font-size:.77rem; }

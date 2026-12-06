@@ -169,7 +169,13 @@ function treasureReflectionDetails(ordinary,multiverse){
   const positions=g.map(c=>state.cards.indexOf(c)+1).filter(p=>p>0).sort((a,b)=>a-b).map(p=>{const l=memoryLocation(p);return l.binder+'.'+l.page+'.'+l.slot;});
   const tcgs=[...new Set(g.map(c=>c.tcg))].join(' · ');
   const refs=[...new Set(g.map(c=>c.ref))].join(' · ');
-  return '<div class="stat-link trio-row trio-layout"><span class="trio-name">'+esc(g[0].name)+'</span><span class="trio-count">'+treasureVariantBadge(kind,g.length)+'</span><small class="trio-meta">'+esc(tcgs)+' · '+esc(refs)+'</small><span class="trio-positions">'+positions.map(p=>'<span>'+esc(p)+'</span>').join('')+'</span>'+treasureScopeLink(g.map(c=>String(c.id)),'Voir les cartes du Reflet')+'</div>';
+  return `<article class="treasure-reflection-item">
+   <div class="treasure-reflection-head"><strong>${esc(g[0].name)}</strong>${treasureVariantBadge(kind,g.length)}</div>
+   <dl><div><dt>${statMetricGlyph('worlds')}<span>TCG</span></dt><dd>${esc(tcgs)}</dd></div>
+    <div><dt>${statMetricGlyph('cards')}<span>Références</span></dt><dd>${esc(refs)}</dd></div>
+    ${positions.length?`<div><dt>${statMetricGlyph('layers')}<span>Emplacements</span></dt><dd class="trio-positions">${positions.map(position=>`<span>${esc(position)}</span>`).join('')}</dd></div>`:''}
+   </dl>${treasureScopeLink(g.map(c=>String(c.id)),'Voir les cartes du Reflet')}
+  </article>`;
  }).join('');
  const details=`${ordinary.length?'<h4>Reflets</h4>'+list(ordinary,'reflet'):''}${multiverse.length?'<h4>Reflets multiversels</h4>'+list(multiverse,'multiverse'):''}`;
  return details?atlasFold('reflets','Inventaire des Reflets',atlasPlural(total,'carte reflétée','cartes reflétées'),details):'';
@@ -209,7 +215,8 @@ function treasureArtifactSection(cards,vestige,model){
  return `<section class="stat-panel atlas-section treasure-single">
   <h3>${title}</h3>${treasureExhibit(kind,vestige?'Vestiges':'Reliques',cards.length)}
   ${treasureCardPrestigeMarkup(cards.map(card=>String(card.id)),model.prestige,vestige?'Vestige le plus prestigieux':'Relique la plus prestigieuse')}
-  <p>Part de la collection · ${treasureShare(cards.length,model.cards.length)}</p>
+  ${statMetricTiles([{label:'Part de la collection',value:treasureShare(cards.length,model.cards.length),
+   icon:vestige?'days':'discovery',share:statsMeasures.proportion(cards.length,model.cards.length)}])}
   ${rows?atlasFold(id,vestige?'Inventaire des Vestiges':'Inventaire des Reliques','',rows):''}
   ${vestige?'<p class="vestige-lore">« Certaines reliques appartenaient déjà à ton histoire, bien avant que l’Expédition ne commence. »</p>':''}
  </section>`;
