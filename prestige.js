@@ -269,32 +269,6 @@ function prestigeMonthlyJewel(month, dates=prestigeAcquisitionDates().dates) {
   return prestigeRanked(acquired)[0]?.value??null;
 }
 
-function prestigePreviousMonthlyJewel(capsule, dates, current) {
-  const previous=capsule?.prestige;
-  if(!prestigeSameScale(previous,current))return null;
-  if(Object.hasOwn(previous,'monthlyJewel'))return previous.monthlyJewel;
-  // A sealed all-time winner is also the monthly winner if its acquisition is dated to that month.
-  return dates.get(String(previous.jewel?.id))?.startsWith(capsule.month+'-')?previous.jewel.value:null;
-}
-
-function prestigeGlobal() {
-  const snap = prestigeSnapshot(state.cards), {progress,index} = prestigeHonor(snap.total);
-  const [totalChange,averageChange]=statsPrestigeDeltas(snap);
-  const dates=prestigeAcquisitionDates().dates;
-  const monthlyJewel=prestigeMonthlyJewel(journalDay().slice(0,7),dates);
-  const jewelChange=statsPrestigeDelta(monthlyJewel,prestigePreviousMonthlyJewel(statsPreviousCapsule(),dates,snap));
-  return `<section class="stat-panel prestige-panel"><h3>Prestige du Binder</h3>${prestigeEmblem}
-    <p class="prestige-title"><strong>${snap.level}</strong> · ${esc(snap.title)}</p>
-    <div class="prestige-total viz-prestige" data-viz-animate="prestige-total">${prestigeMark(snap.total)}</div>
-    ${statsDeltaMarkup(totalChange)}
-    <progress aria-label="Progression honorifique" max="1" value="${progress}"></progress>
-    ${index===prestigeHonors.length-1?'<small>Niveau honorifique maximal</small>':''}
-    <div class="stat-kpis"><div><strong>${prestigeNumber(snap.average)}</strong><small>Prestige moyen</small>${statsDeltaMarkup(averageChange)}</div>
-    <div class="prestige-month-jewel">
-      ${monthlyJewel===null?'<strong class="prestige-month-waiting">En attente</strong>':`<strong>${prestigeNumber(monthlyJewel)}</strong>`}
-      <small>Joyau du mois</small>${monthlyJewel===null?'':statsDeltaMarkup(jewelChange)}
-    </div></div></section>`;
-}
 function prestigeOpenCard(id) {
   const card = state.cards.find(c=>c.id===id);
   if(card && !questSearchRequest()) edit(card);

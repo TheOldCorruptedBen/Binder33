@@ -76,7 +76,7 @@ function statPodium(id,rows,renderValue){
     `<strong>${esc(name)}</strong><div class="viz-podium-value">${renderValue(value)}</div>`,{legacyId:id}):'';
 }
 
-function statJewel(card) {
+function statJewel(card,label='Joyau de la collection') {
   if(!card) return '';
   return `<div class="viz-jewel" data-viz-animate="jewel">
     <svg viewBox="0 0 76 72" aria-hidden="true">
@@ -84,7 +84,7 @@ function statJewel(card) {
       <path d="M10 33h56M22 18l6 15 10 29 10-29 6-15M28 33l10-15 10 15"/>
       <path class="viz-jewel-spark" d="M12 9v8m-4-4h8m52 36v8m-4-4h8M59 6v6m-3-3h6"/>
     </svg>
-    <div><small>Joyau de la collection</small><strong>${esc(card.name)}</strong>
+    <div><small>${esc(label)}</small><strong>${esc(card.name)}</strong>
       <small>${[card.tcg,card.ref,card.rarity].filter(Boolean).map(esc).join(' · ')}</small>
       <span class="viz-jewel-value">${prestigeMark(card.value)}</span></div>
   </div>`;

@@ -244,7 +244,8 @@ function statsClassifyAcquisitions(context,feature){
  }
  return unidentified.concat([...groups].flatMap(([key,rows])=>rows.map(row=>{
   if(history.has(key)||rows.some(other=>other!==row&&other.time.end<=row.time.start))return {row,key,kind:'enrichment'};
-  if(!complete||rows.some(other=>other!==row&&other.time.start<row.time.end))return {row,key,kind:'undetermined'};
+  if(!complete)return {row,key,kind:'undetermined',reason:'history'};
+  if(rows.some(other=>other!==row&&other.time.start<row.time.end))return {row,key,kind:'undetermined',reason:'order'};
   return {row,key,kind:'first-discovery'};
  })));
 }
@@ -262,6 +263,8 @@ function statsHistoricalPrestigeEligibility(a,b){
  if(a.kind==='acquisitions'){
   const trusted=rows=>Array.isArray(rows)&&rows.length>0&&rows.every(row=>
    Number.isFinite(row?.prestige)&&row.prestigeSource==='acquisition'&&prestigeSameScale(rows[0],row));
+  if(a.cards?.length===0)return trusted(b.cards)||b.cards?.length===0;
+  if(b.cards?.length===0)return trusted(a.cards);
   return trusted(a.cards)&&trusted(b.cards)&&prestigeSameScale(a.cards[0],b.cards[0]);
  }
  return false;

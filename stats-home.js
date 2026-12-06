@@ -1,7 +1,3 @@
-function statsHomeCollection(cards) {
- return [cards.length,tcgCounts(cards).length,statFieldRows(cards,'set').length,statFieldRows(cards,'lang').length];
-}
-
 const statsCount=value=>Number.isSafeInteger(value)&&value>=0?value:null;
 const statsDistributionSize=rows=>Array.isArray(rows)&&rows.every(row=>
  Array.isArray(row)&&typeof row[0]==='string'&&row[0].trim()&&statsCount(row[1])>0
@@ -145,32 +141,10 @@ function statsPreviousCapsule(now=new Date()) {
  return capsule?.month===month?capsule:null;
 }
 
-function statsHomeDeltas(values) {
- const now=new Date();
- const month=journalDay(now).slice(0,7);
- const capsule=statsPreviousCapsule(now);
- const legacy=state.statsMonthly;
- const baseline=capsule
-  ? statsCapsuleBaseline(capsule)
-  : (legacy?.month===month&&Array.isArray(legacy.start)?legacy.start:[]);
- return values.map((value,i)=>Number.isSafeInteger(baseline[i])&&baseline[i]>=0?value-baseline[i]:null);
-}
-
 function statsPrestigeDelta(current,baseline) {
  return Number.isFinite(current)&&Number.isFinite(baseline)
   ? Math.round((current-baseline)*100)/100
   : null;
-}
-
-function statsPrestigeDeltas(snapshot) {
- const capsule=statsPreviousCapsule();
- if(capsule?.cards===0)return [statsPrestigeDelta(snapshot.total,0),statsPrestigeDelta(snapshot.average,0)];
- const previous=capsule?.prestige;
- if(!prestigeSameScale(previous,snapshot))return [null,null];
- const count=statsCount(previous.count)??statsCount(capsule.cards);
- let average=previous.average;
- if(!Number.isFinite(average)&&count>0&&Number.isFinite(previous.total))average=previous.total/count;
- return [statsPrestigeDelta(snapshot.total,previous.total),statsPrestigeDelta(snapshot.average,average)];
 }
 
 function statsDeltaMarkup(delta,format=value=>value.toLocaleString('fr-FR',{maximumFractionDigits:2})) {
@@ -181,15 +155,6 @@ function statsDeltaMarkup(delta,format=value=>value.toLocaleString('fr-FR',{maxi
  const rising=delta>0;
  const value=(rising?'+':'−')+format(Math.abs(delta));
  return `<small class="b33-month-change ${rising?'b33-month-up':'b33-month-down'}" aria-label="Évolution mensuelle de ${value}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="${rising?'M3 13 13 3M7 3h6v6':'M3 3l10 10M7 13h6V7'}"/></svg>${value}</small>`;
-}
-
-function statsHomeCollectionMarkup(values) {
- const changes=statsHomeDeltas(values);
- const metric=(label,i)=>`<div><strong data-b33-count="${values[i]}">${values[i].toLocaleString('fr-FR')}</strong><small class="b33-stat-metric-label">${label}</small>${statsDeltaMarkup(changes[i])}</div>`;
- return `<section class="b33-collection-overview" aria-label="Statistiques de la collection">
-  <div class="b33-collection-total stat-kpis">${metric('Cartes collectionnées',0)}</div>
-  <div class="b33-collection-diversity stat-kpis">${['TCG','Sets','Langues'].map((label,i)=>metric(label,i+1)).join('')}</div>
- </section>`;
 }
 
 const standardBinderLayout={slots:12,pageCount:40,pages:Array.from({length:39},(_,i)=>i+2)};
@@ -258,24 +223,42 @@ function statsHomePhysical() {
  return {volumes,active,data};
 }
 
-function statsHomePhysicalMarkup() {
- const {volumes,active,data}=statsHomePhysical();
+function statsHomePhysicalMarkup(context) {
+ const {volumes,active,data:current}=statsHomePhysical();
+ const monthly=context.mode==='monthly';
+ const documented=monthly&&context.before.archives.complete?context.before.archives.cards.length+
+  context.before.acquisitions.included.length+context.period.acquisitions.included.length:0;
+ const theoreticalLast=documented>0?binderSlot(documented).binder:1;
+ const labels=Array.from({length:Math.max(active,theoreticalLast)},(_,i)=>i+1);
+ const binder=labels.includes(statsHomeVolume)?statsHomeVolume:current.binder;
+ const data=binder===current.binder?current:binderProgress(volumes,binder);
+ const estimate=monthly?statsHomeMonthlyPhysical(context,data.binder):null;
  const tile=(type,ratio,value,label,progressLabel,number)=>`<div class="b33-binder-tile" data-b33-ratio="${ratio}">
   <svg class="b33-binder-outline" aria-hidden="true" focusable="false"><path/><path/></svg>
   <strong>${number===undefined?value:`<span data-b33-count="${number}" data-b33-digits="${type==='binder'?2:0}">${value}</span>${type==='binder'?' %':` <small>/ ${data.pages.length}</small>`}`}</strong>
   <small>${label}</small><span class="b33-stats-sr">${progressLabel}</span>
  </div>`;
- const labels=[...new Set([1,...volumes.keys()])].sort((a,b)=>a-b);
- const picker=labels.length>1?`<select data-b33-volume aria-label="Binder consulté">${labels.map(id=>`<option value="${id}"${id===data.binder?' selected':''}>Binder ${id}${id===active?' · en cours':''}</option>`).join('')}</select>`:`<span>Binder ${data.binder}</span>`;
+ const picker=labels.length>1?`<select data-b33-volume aria-label="Binder consulté">${labels.map(id=>`<option value="${id}"${id===data.binder?' selected':''}>Binder ${id}${!monthly&&id===active?' · en cours':''}</option>`).join('')}</select>`:`<span>Binder ${data.binder}</span>`;
  const future=binderLayout(active+1);
  const reserved=Array.from({length:future.pageCount},(_,i)=>i+1).filter(page=>!future.pages.includes(page));
- const showFormat=active===data.binder&&data.fullPages>=data.pages.length-1;
+ const showFormat=!monthly&&active===data.binder&&data.fullPages>=data.pages.length-1;
+ const points=estimate?statChangeFormat.format(estimate.contribution)+' pts':'—';
+ const projection=estimate?`<div class="b33-capacity-bar" role="img"
+  aria-label="${estimate.earlier} emplacements antérieurs, ${estimate.added} apportés, ${estimate.remaining} disponibles sur ${estimate.capacity}">
+  <span style="flex:${estimate.earlier}"></span><span style="flex:${estimate.added}"></span><span style="flex:${estimate.remaining}"></span>
+ </div><div class="b33-capacity-legend"><span>Avant le mois</span><span>Apport du mois</span><span>Disponible</span></div>`:'';
  return `<section class="b33-physical" aria-label="Progression physique">
   <div class="b33-volume-picker">${picker}</div>
   <div class="stat-kpis b33-physical-tiles">
-   ${tile('binder',data.ratio,originPct(data.occupied,data.capacity).replace('<','&lt;'),'Complétion',`${data.occupied} emplacements occupés sur ${data.capacity}`,data.ratio*100)}
-   ${tile('page',data.pageRatio,data.fullPages,'Pages remplies',data.current?`Page en cours ${data.current}, ${data.pages.find(row=>row.page===data.current).occupied} emplacements sur ${data.slots}`:'Toutes les pages sont remplies',data.fullPages)}
+   ${monthly?tile('binder',estimate?(estimate.earlier+estimate.added)/estimate.capacity:0,points,
+    'Contribution théorique','Contribution théorique à la complétion en points de pourcentage') :
+    tile('binder',data.ratio,originPct(data.occupied,data.capacity).replace('<','&lt;'),'Complétion',`${data.occupied} emplacements occupés sur ${data.capacity}`,data.ratio*100)}
+   ${monthly?tile('page',0,'—','Pages devenues complètes','Historique de placement insuffisant') :
+    tile('page',data.pageRatio,data.fullPages,'Pages remplies',data.current?`Page en cours ${data.current}, ${data.pages.find(row=>row.page===data.current).occupied} emplacements sur ${data.slots}`:'Toutes les pages sont remplies',data.fullPages)}
   </div>
+  ${monthly?`${projection}<p class="b33-home-note">${estimate?
+   'Projection des acquisitions documentées selon la capacité actuelle, avec remplissage dans l’ordre.' :
+   'Contribution théorique indisponible pour cette période.'} Les positions historiques et les pages complétées restent indéterminées.</p>`:''}
   ${showFormat?`<details class="b33-next-format"><summary>Format du Binder suivant</summary>
    <form data-b33-layout>
     <label>Pages totales<input name="pages" type="number" min="1" max="200" value="${future.pageCount}" required></label>
@@ -329,13 +312,62 @@ const statsHomeArt={
 };
 const statsSkyArt='<svg class="b33-sky-art" viewBox="0 0 200 65" aria-hidden="true"><path d="m10 51 24-21 38 7 22-20 27 26 29-8 30 15m-86-33 40-7 31 8"/><g><circle cx="10" cy="51" r="1"/><circle cx="34" cy="30" r="2"/><circle cx="72" cy="37" r="1.5"/><circle cx="94" cy="17" r="2.5"/><circle cx="121" cy="43" r="1.5"/><circle cx="150" cy="35" r="2"/><circle cx="180" cy="50" r="1.5"/><circle cx="134" cy="10" r="1.5"/><circle cx="165" cy="18" r="1.5"/><circle cx="51" cy="17" r="1"/><circle cx="114" cy="57" r="1"/><circle cx="195" cy="24" r="1"/></g></svg>';
 
-function statsHomeLinks(values) {
- const previews=statsHomePreviews(values);
+function statsHomePreviewMarkup(key,items){
+ return items.map(item=>`<span>${esc(item)}</span>`).join('')+
+  (key==='knowledge'?'<code>SYS://MOD_KNOWLEDGE</code>':'');
+}
+
+function statsHomePeriodPreviews(model){
+ return model.context.mode==='monthly'?statsHomeMonthlyPreviews(model):
+  statsHomePreviews(model.metrics.map(entry=>entry.value));
+}
+
+function statsHomeLinks(model){
+ const previews=statsHomePeriodPreviews(model);
  return statsChapters.map(([key,title])=>`<button type="button" class="b33-stats-door${key==='knowledge'?' b33-stats-door-system':''}" data-stats-open="${key}">
-  <span class="b33-door-copy"><strong>${title}</strong><span class="b33-door-preview">${previews[key].map(item=>`<span>${item}</span>`).join('')}${key==='knowledge'?'<code>SYS://MOD_KNOWLEDGE</code>':''}</span></span>
+  <span class="b33-door-copy"><strong>${title}</strong><span class="b33-door-preview">${statsHomePreviewMarkup(key,previews[key])}</span></span>
   <svg class="b33-door-art" viewBox="0 0 160 100" aria-hidden="true">${statsHomeArt[key]}</svg>
   <svg class="b33-door-chevron" viewBox="0 0 20 24" aria-hidden="true"><path d="m7 6 6 6-6 6"/></svg>
  </button>`).join('');
+}
+
+function statsHomePeriodKey(context){
+ return JSON.stringify([context.mode,context.month,context.period?Math.floor(context.period.end/60000):null]);
+}
+
+function replaceStatsHomeBlock(block,markup){
+ const template=document.createElement('template');
+ template.innerHTML=markup;
+ const copy=template.content.firstElementChild;
+ for(const fragment of block.querySelectorAll('.b33-fragment')){
+  const host=fragment.parentElement;
+  const selector=['.b33-binder-tile','[data-home-metric]','[data-home-prestige]'].find(value=>host.matches(value));
+  const equivalent=selector?[...copy.querySelectorAll(selector)][[...block.querySelectorAll(selector)].indexOf(host)]:copy;
+  const target=equivalent||copy;
+  target.style.position='relative';
+  target.append(fragment);
+ }
+ block.replaceWith(copy);
+ return copy;
+}
+
+function refreshStatsHomePeriod(context){
+ if(page!=='stats'||statsSection)return;
+ const home=document.querySelector('.b33-stats-home');
+ const key=statsHomePeriodKey(context);
+ if(!home||home.dataset.homePeriod===key)return;
+ const model=statsHomePeriodModel(context),previews=statsHomePeriodPreviews(model);
+ replaceStatsHomeBlock(home.querySelector('.b33-collection-overview'),statsHomeCollectionMarkup(model));
+ replaceStatsHomeBlock(home.querySelector('[data-home-prestige-panel]'),statsHomePrestigeMarkup(context));
+ replaceStatsHomeBlock(home.querySelector('.b33-physical'),statsHomePhysicalMarkup(context));
+ for(const button of home.querySelectorAll('[data-stats-open]')){
+  const key=button.dataset.statsOpen;
+  button.querySelector('.b33-door-preview').innerHTML=statsHomePreviewMarkup(key,previews[key]);
+ }
+ home.dataset.homePeriod=key;
+ bindStatsPhysical(home);
+ watchStatsOutlines(home);
+ watchStatVisuals(document.querySelector('#view'));
 }
 
 const statsHomeMotion=()=>!matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -437,20 +469,8 @@ function bindStatsPhysical(home) {
  const picker=physical.querySelector('[data-b33-volume]');
  if(picker)picker.onchange=()=>{
   statsHomeVolume=Number(picker.value);
-  const fragment=physical.querySelector('.b33-fragment');
-  const template=document.createElement('template');
-  template.innerHTML=statsHomePhysicalMarkup();
-  const updated=template.content.firstElementChild;
-  const updatedTiles=updated.querySelectorAll('.b33-binder-tile');
-  const host=fragment?.parentElement;
-  physical.querySelectorAll('.b33-binder-tile').forEach((tile,i)=>{
-   const next=updatedTiles[i];
-   tile.replaceWith(next);
-   if(host===tile){next.style.position='relative';next.append(fragment)}
-  });
-  physical.querySelector('.b33-next-format')?.remove();
-  const next=updated.querySelector('.b33-next-format');
-  if(next)physical.append(next);
+  replaceStatsHomeBlock(physical,statsHomePhysicalMarkup(statsTemporalContext()));
+  home.querySelector('[data-b33-volume]')?.focus({preventScroll:true});
   bindStatsPhysical(home);
   watchStatsOutlines(home);
  };
