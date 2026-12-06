@@ -182,7 +182,7 @@ function statsHomeMonthlyPreviews(model){
  const reports=period.activities.included.filter(row=>row.entry.kind==='exploration-report').length;
  const reportsUnknown=period.activities.uncertain.some(row=>row.entry?.kind==='exploration-report')||period.coverage==='unknown';
  return {
-  time:pending,knowledge:pending,
+  knowledge:pending,
   chronicles:reportsUnknown?pending:[format(reports,reports===1?'exploration clôturée':'explorations clôturées')]
  };
 }

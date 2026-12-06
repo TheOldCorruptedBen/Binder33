@@ -197,7 +197,7 @@ function statsTemporalContext(selection=statsTemporalSelection,now=Date.now()){
  const sources=statsPeriodSources();
  const months=statsAvailableMonths(now,sources);
  const month=months.includes(selection.month)?selection.month:months[0];
- const base={mode:selection.mode,month,months,timezone:statsTimeZone,collection:sources.cards,archives:sources.archives,
+ const base={mode:selection.mode,month,months,asOf:now,timezone:statsTimeZone,collection:sources.cards,archives:sources.archives,
   documentedSince:statsCoverageStart(sources,now)};
  if(selection.mode!=='monthly')return base;
  const windows=statsPeriodWindows(month,now);

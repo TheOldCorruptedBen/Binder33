@@ -364,11 +364,12 @@ function atlasOpenCollection(button){
 }
 
 function atlasRestoreCollectionPreferences(){
- const position=atlasCollectionScope?.companion?companionReturn:atlasCollectionScope?.treasure?treasureReturn:atlasCollectionScope?.artisan?artisanCollectionReturn:atlasReturn;
+ const position=atlasCollectionScope?.companion?companionReturn:atlasCollectionScope?.treasure?treasureReturn:atlasCollectionScope?.artisan?artisanCollectionReturn:atlasCollectionScope?.echo?echoReturn:atlasReturn;
  if(position?.preferences)({filters,query,sort,currentPage}=position.preferences);
  if(atlasCollectionScope?.companion)companionReturn=null;
  if(atlasCollectionScope?.treasure)treasureReturn=null;
  if(atlasCollectionScope?.artisan)artisanCollectionReturn=null;
+ if(atlasCollectionScope?.echo)echoReturn=null;
  atlasReturn=null;
  atlasCollectionScope=null;
 }
@@ -377,7 +378,7 @@ function atlasCollectionBadge(){
  const {ids,label,month}=atlasCollectionScope;
  const removed=ids.size-state.cards.filter(card=>ids.has(String(card.id))).length;
  return `<div class="atlas-collection-context">
-  <button type="button" id="atlas-collection-back">‹ ${atlasCollectionScope.companion?'Compagnons de Route':atlasCollectionScope.treasure?'Trésors de l’Expédition':atlasCollectionScope.artisan?'Artisans des Mondes':'Mondes Explorés'}</button>
+  <button type="button" id="atlas-collection-back">‹ ${atlasCollectionScope.companion?'Compagnons de Route':atlasCollectionScope.treasure?'Trésors de l’Expédition':atlasCollectionScope.artisan?'Artisans des Mondes':atlasCollectionScope.echo?'Échos du Temps':'Mondes Explorés'}</button>
   <small>${esc(label)}${month?' · '+esc(statMonth(month)):''}${removed?' · '+atlasPlural(removed,'carte historique absente de la Collection','cartes historiques absentes de la Collection'):''}</small>
  </div>`;
 }

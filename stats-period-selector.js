@@ -8,7 +8,7 @@ function readStatsTemporalSelection(){
 }
 
 let statsTemporalSelection=readStatsTemporalSelection();
-let statsTemporalDisplayedMonth='';
+let statsTemporalDisplayedDay='';
 
 function statsTemporalAccessible(){
  return ['stats','sky','shop-map'].includes(page)&&!rpgSanctionActive('stats');
@@ -72,13 +72,14 @@ function refreshStatsTemporalSelectors(){
  const roots=[...document.querySelectorAll('[data-stats-period-selector]')].filter(root=>!root.hidden);
  if(!roots.length)return;
  const context=statsTemporalContext();
- statsTemporalDisplayedMonth=context.months[0];
+ statsTemporalDisplayedDay=statsParisDay(context.asOf);
  roots.forEach(root=>updateStatsTemporalSelector(root,context));
  refreshStatsHomePeriod(context);
  refreshWorldsAtlas(context);
  refreshCompanionPeriod(context);
  refreshTreasurePeriod(context);
  refreshArtisanPeriod(context);
+ refreshTimeEchoes(context);
 }
 
 function updateStatsTemporalSelector(root,context){
@@ -101,7 +102,7 @@ function updateStatsTemporalSelector(root,context){
  const coverage=context.period.coverage==='partial'?'Historique incomplet.':
   context.period.coverage==='unknown'?'Couverture historique inconnue.':
   context.previous.coverage!=='covered'&&context.period.fraction>0?'Comparaison indisponible.':'';
- const home=root.id==='stats-period-header'&&page==='stats'&&(!statsSection||['worlds','companions','treasures','artisans'].includes(statsSection));
+ const home=root.id==='stats-period-header'&&page==='stats'&&(!statsSection||['worlds','companions','treasures','artisans','time'].includes(statsSection));
  const sky=root.id==='stats-period-header'&&page==='sky';
  const globalNote=sky?'Le Ciel représente la collection actuelle.':'Valeurs globales · Vue mensuelle à venir.';
  const label=home?(context.period.fraction<1?`${statPercentFormat.format(context.period.fraction)} du mois écoulé.`:''):globalNote;
@@ -115,7 +116,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshSta
 
 setInterval(()=>{
  const header=document.querySelector('#stats-period-header');
- if(!document.hidden&&!header.hidden&&statsParisDay(Date.now()).slice(0,7)!==statsTemporalDisplayedMonth){
+ if(!document.hidden&&!header.hidden&&statsParisDay(Date.now())!==statsTemporalDisplayedDay){
   refreshStatsTemporalSelectors();
  }
 },60000);
