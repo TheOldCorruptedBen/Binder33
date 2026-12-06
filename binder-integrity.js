@@ -44,15 +44,16 @@ function integrityCardIssues(card,{location,archive,acquisitionDate,today}){
  if(card.colors==null)issue('colors','missing');
  else if(!Array.isArray(card.colors)||card.colors.length!==cardColors(card).length)issue('colors','invalid');
  const year=card.year,month=card.month,exact=card.releaseDate;
- const release=echoRelease(card);
- if((!integrityEmpty(year)&&!validYear(year))||(!integrityEmpty(month)&&!validMonth(month))||
-  (!integrityEmpty(exact)&&release?.precision!=='day')){
-  issue('releaseDate','invalid','date invalide ou incohérente');
- }else if(release?.precision==='year')issue('releaseDate','partial','année uniquement');
- else if(release?.precision==='month')issue('releaseDate','partial','mois et année uniquement');
- else if(!release){
-  if(validMonth(month))issue('releaseDate','partial','mois seul, année manquante');
-  else issue('releaseDate','missing');
+ if(!validYear(year)||!validMonth(month)){
+  const release=echoRelease(card);
+  if((!integrityEmpty(year)&&!validYear(year))||(!integrityEmpty(month)&&!validMonth(month))||
+   (!integrityEmpty(exact)&&release?.precision!=='day')){
+   issue('releaseDate','invalid','date invalide ou incohérente');
+  }else if(release?.precision==='year')issue('releaseDate','partial','année uniquement');
+  else if(!release){
+   if(validMonth(month))issue('releaseDate','invalid','mois seul, année manquante');
+   else issue('releaseDate','missing');
+  }
  }
  if(!archive||!integrityEmpty(acquisitionDate)){
   if(integrityEmpty(acquisitionDate))issue('acquisitionDate','missing');
