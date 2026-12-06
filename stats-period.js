@@ -71,11 +71,11 @@ function statsDocumentedTime(at,day){
  return null;
 }
 
-function statsTimePosition(time,{start,end}){
+function statsTimePosition(time,{start,end,observedDay}){
  if(start>=end)return 'outside';
  if(!time)return 'unknown';
  if(time.end<=start||time.start>=end)return 'outside';
- return time.start>=start&&time.end<=end?'inside':'boundary';
+ return time.start>=start&&(time.end<=end||time.precision==='day'&&time.day===observedDay)?'inside':'boundary';
 }
 
 function statsPeriodSelection(rows,window){
@@ -93,7 +93,7 @@ function statsSameRecordedPrint(a,b){
   statsHistoricalPrintMatches(a,b);
 }
 
-function statsAcquisitionRows(entries,cards){
+function statsAcquisitionRows(entries,cards,archiveIds=new Set()){
  const live=new Map(cards.map(card=>[String(card.id),card]));
  const rows=[],byIdentity=new Map();
  for(const entry of entries){
@@ -108,8 +108,9 @@ function statsAcquisitionRows(entries,cards){
    const matches=record.id==null?cards.filter(card=>statsSameRecordedPrint(card,record)):[];
    const identity=record.id??(matches.length===1?matches[0].id:null);
    const id=identity==null?null:String(identity);
+   const current=live.get(id);
    const time=statsDocumentedTime(record.at,entry.day);
-   const row={id,record,time,current:live.get(id),fields:{...record,...record.discovery},uncertain:id===null||!time};
+   const row={id,record,time,current,fields:{...record,...record.discovery},uncertain:id===null||!time};
    // A day-only row describes the whole civil day, including on DST changes.
    if(id===null){rows.push(row);continue}
    const previous=byIdentity.get(id);
@@ -127,7 +128,54 @@ function statsAcquisitionRows(entries,cards){
    }
   }
  }
- return rows.sort((a,b)=>(a.time?.start??Infinity)-(b.time?.start??Infinity));
+ for(const row of rows){
+  const correction=statsCardAcquisitionDate(row.current);
+  if(correction&&correction.day!==row.time?.day){
+   if(!row.time&&byIdentity.get(row.id)===row&&!rows.some(other=>other!==row&&other.id===row.id))row.uncertain=false;
+   row.time=correction;
+  }
+ }
+ for(const card of cards){
+  const id=String(card.id),time=statsCardAcquisitionDate(card);
+  if(time&&!archiveIds.has(id)&&!byIdentity.has(id))rows.push({id,record:{},time,current:card,fields:{},uncertain:false});
+ }
+ const positions=new Map(cards.map((card,index)=>[String(card.id),binderSlot(index+1)]));
+ for(const row of rows)row.location=positions.get(row.id);
+ return statsSortAcquisitions(rows,row=>row.time,row=>row.location);
+}
+
+function statsCardAcquisitionDate(card){
+ return card?.acquisitionDate?.length===10&&!card.integrityUnavailable?.includes('acquisitionDate')?
+  statsDocumentedTime(null,card.acquisitionDate):null;
+}
+
+function statsSortAcquisitions(rows,time,location){
+ // Use one ordering per civil day. Mixing timestamp and position pairwise
+ // would make the comparison non-transitive when some hours are unknown.
+ const daysWithoutHours=new Set(rows.map(time).filter(value=>value?.precision==='day').map(value=>value.day));
+ return [...rows].sort((a,b)=>{
+  const left=time(a),right=time(b);
+  return Number(Boolean(right))-Number(Boolean(left))||
+   (left&&right?(left.day.localeCompare(right.day)||
+    (daysWithoutHours.has(left.day)?0:left.start-right.start)):0)||
+   binderCompareLocations(location(a),location(b));
+ });
+}
+
+function statsScopedCard(row){
+ // Use the journal for membership. The matching live print supplies
+ // descriptive fields missing from the old journal and current credit flags.
+ const current=statsHistoricalPrintMatches(row.current,row.fields)||!Object.keys(row.record).length?row.current:null;
+ const card={...current,...row.fields,id:row.id};
+ for(const field of ['origin','shop','donor','boosterChooser']){
+  if(Object.hasOwn(row.record,field))card[field]=row.record[field];
+  else if(field==='shop'&&!norm(card.shop)&&current&&renownEligible(current)&&personalOrigins.includes(card.origin))card.shop=current.shop;
+ }
+ if(current)for(const field of ['selfPublished','publisher','publisherSecondary','illustrator','illustratorSecondary','illustratorUncredited','year','month','releaseDate','tcc']){
+  if(Object.hasOwn(current,field))card[field]=current[field];
+  else if(['selfPublished','releaseDate','publisher','publisherSecondary','illustrator','illustratorSecondary','illustratorUncredited'].includes(field))delete card[field];
+ }
+ return card;
 }
 
 const statsDocumentedActivities=new Set(['exploration-report','achievement','tcg','vestige','companion-arrival']);
@@ -143,7 +191,9 @@ function invalidateStatsPeriods(){statsPeriodCache=null}
 function statsPeriodSources(){
  if(statsPeriodCache?.binder===state)return statsPeriodCache;
  const entries=state.journal?.entries||[],cards=state.cards;
- const acquisitions=statsAcquisitionRows(entries,cards);
+ const archive=state.capsules?.[journalUndatedPeriod]?.discoveries;
+ const archiveIds=new Set((archive?.cards||[]).map(card=>String(card.id)));
+ const acquisitions=statsAcquisitionRows(entries,cards,archiveIds);
  const explorations=new Map((state.explorations||[]).map(exploration=>[String(exploration.id),exploration]));
  const activities=[],seen=new Set();
  for(const entry of entries){
@@ -158,10 +208,14 @@ function statsPeriodSources(){
    duration:exploration?travelElapsed(exploration):null});
  }
  const foundation=entries.find(entry=>entry.kind==='foundation');
- const archive=state.capsules?.[journalUndatedPeriod]?.discoveries;
+ const dated=new Set(acquisitions.filter(row=>row.id!==null&&row.time).map(row=>row.id));
+ const undated=cards.filter(card=>!dated.has(String(card.id)));
  const knownArchive=Array.isArray(archive?.cards)&&archive.sealed===true?archive.cards:
-  foundation?.count===0?[]:null;
- const archives={cards:knownArchive,complete:knownArchive!==null&&statsCount(foundation?.count)===knownArchive.length&&
+  statsCount(foundation?.count)===undated.length&&!acquisitions.some(row=>row.uncertain)?undated:null;
+ const positions=new Map(cards.map((card,index)=>[String(card.id),binderSlot(index+1)]));
+ const orderedArchive=knownArchive&&[...knownArchive].sort((a,b)=>
+  binderCompareLocations(positions.get(String(a.id)),positions.get(String(b.id))));
+ const archives={cards:orderedArchive,complete:knownArchive!==null&&statsCount(foundation?.count)===knownArchive.length&&
   knownArchive.every(card=>card?.id!=null)&&new Set(knownArchive.map(card=>String(card.id))).size===knownArchive.length};
  const traces=[...acquisitions,...activities].map(row=>row.time).filter(Boolean);
  // A legacy foundation entry describes the undated stock. Only an explicitly
@@ -207,7 +261,7 @@ function statsTemporalContext(selection=statsTemporalSelection,now=Date.now()){
   documentedSince:statsCoverageStart(sources,now)};
  if(selection.mode!=='monthly')return base;
  const windows=statsPeriodWindows(month,now);
- const period=statsWindowData(windows.period,sources,base.documentedSince);
+ const period=statsWindowData({...windows.period,observedDay:statsParisDay(now)},sources,base.documentedSince);
  const previous=statsWindowData(windows.comparison,sources,base.documentedSince);
  const before=statsPeriodSelection(sources.acquisitions,{start:-Infinity,end:period.start});
  return {...base,period,previous,before:{
@@ -263,11 +317,17 @@ function statsClassifyAcquisitions(context,feature){
  });
  return unidentified.map(row=>({row,key:null,kind:'undetermined'}))
   .concat(groups.flatMap(({key,rows,kind})=>rows.map(row=>{
-   if(kind==='known'||rows.some(other=>other!==row&&other.time.end<=row.time.start))return {row,key,kind:'enrichment'};
+   if(kind==='known'||row!==rows[0]&&statsAcquisitionOrderKnown(rows[0],row))return {row,key,kind:'enrichment'};
    if(kind==='undetermined'||!complete)return {row,key,kind,reason:'history'};
-   if(rows.some(other=>other!==row&&other.time.start<row.time.end))return {row,key,kind:'undetermined',reason:'order'};
+   if(row!==rows[0]||rows.slice(1).some(other=>!statsAcquisitionOrderKnown(row,other)))return {row,key,kind:'undetermined',reason:'order'};
    return {row,key,kind:'first-discovery'};
   })));
+}
+
+function statsAcquisitionOrderKnown(first,second){
+ if(first.time.day!==second.time.day)return first.time.day<second.time.day;
+ return first.time.precision==='instant'&&second.time.precision==='instant'&&first.time.start<second.time.start||
+  Boolean(first.location&&second.location);
 }
 
 const statsPeriodIndicators=Object.freeze({

@@ -1,5 +1,5 @@
 const echoShortMonth=new Intl.DateTimeFormat('fr-FR',{month:'short'});
-const echoPercent=new Intl.NumberFormat('fr-FR',{style:'percent',maximumFractionDigits:1});
+const echoPercent=statsDisplayNumber(1,{style:'percent'});
 const echoClock='<svg class="echo-symbol" viewBox="0 0 96 96" aria-hidden="true"><path class="echo-metal" d="M37 9h22l5 8H32zM43 3h10v6H43zM40 89h16"/><circle class="echo-gear" cx="48" cy="51" r="39" pathLength="48"/><circle class="echo-face" cx="48" cy="51" r="36"/><circle class="echo-bezel" cx="48" cy="51" r="31"/><circle class="echo-ticks" cx="48" cy="51" r="27" pathLength="48"/><path class="echo-metal" d="M48 20v7m0 48v7M17 51h7m48 0h7"/><path class="echo-hand echo-hour" d="M48 51 38 40"/><path class="echo-hand echo-minute" d="M48 54V28"/><circle class="echo-pivot" cx="48" cy="51" r="3"/></svg>';
 const echoStar='<svg class="echo-symbol" viewBox="0 0 96 96" aria-hidden="true"><circle class="echo-orbit" cx="48" cy="48" r="32"/><path class="echo-glint" d="M75 19v13m-6-6h12M21 65v12m-6-6h12m53-6h7m-3.5-3.5v7"/><path class="echo-star" d="m48 8 8 30 26 10-26 8-8 32-8-32-26-8 26-10Z"/><path class="echo-rays" d="m48 8 0 80M14 48h68M27 27l14 14m14 14 14 14m0-42L55 41M41 55 27 69"/></svg>';
 const echoVisits=new Set();
@@ -62,7 +62,7 @@ function echoSummary(model){
   <div class="atlas-metric-row echo-age-summary">${[['mean','Âge moyen'],['median','Âge médian']].map(([key,label])=>
    `<div class="atlas-metric"><strong>${echoAgeLabel(ages[key])}</strong><span>${label}</span>
     ${monthly?echoAgeChange(ages[key],previous?.ages[key],comparable):''}</div>`).join('')}</div>
-  <p class="echo-note">Échantillon pour l’âge · ${statCardCount(ages.count)}. Hors calcul · ${statCardCount(ages.unknown.length)}. Les dates partielles donnent un intervalle. Référence au ${new Intl.DateTimeFormat('fr-FR',{timeZone:'UTC'}).format(model.reference)}.</p>
+  <p class="echo-note">Échantillon pour l’âge · ${statCardCount(ages.count)}. Hors calcul · ${statCardCount(ages.unknown.length)}. Les sorties connues à l’année seule donnent un intervalle. Référence au ${new Intl.DateTimeFormat('fr-FR',{timeZone:'UTC'}).format(model.reference)}.</p>
  </section>`;
 }
 
@@ -100,7 +100,7 @@ function echoGuardCard(card,release,positions){
   [card.ref,card.lang&&[flags(card.lang),card.lang].filter((v,i,a)=>i===0||v!==a[0]).join(' ')].filter(Boolean).join(' · ')
  ].filter(Boolean);
  return `<button class="echo-guard-card" type="button" data-vestige-card="${esc(String(card.id))}" ${loc?'':'disabled'}>
-  <span class="echo-release">${release.precision==='day'?new Intl.DateTimeFormat('fr-FR',{dateStyle:'long',timeZone:'UTC'}).format(release.start):esc(setDate(release,true))}</span>
+  <span class="echo-release">${esc(setDate(release,true))}</span>
   <strong>${esc(card.name)}${cardDetailSuffix(card)}</strong>
   <span class="echo-meta">${meta.map(value=>`<span>${esc(value)}</span>`).join('')}</span>
   ${loc?`<small class="echo-position" aria-label="Position dans le Binder ${loc.binder}.${loc.page}.${loc.slot}">${loc.binder}.${loc.page}.${loc.slot}</small>`:'<small class="echo-note">Carte absente de la Collection</small>'}

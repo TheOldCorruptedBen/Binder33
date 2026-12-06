@@ -4,7 +4,7 @@ const artisanAxes={
 };
 
 function artisanPeriodCards(window){
- return window.acquisitions.included.map(row=>({...(row.current??row.fields),id:row.id}));
+ return window.acquisitions.included.map(row=>statsScopedCard(row));
 }
 
 function artisanNames(card,guild){

@@ -1,7 +1,7 @@
 const atlasCount=n=>statCountFormat.format(n);
 const atlasPercent=n=>esc(statPercent(n));
 const atlasPlural=(n,one,many=one+'s')=>atlasCount(n)+' '+(n===1?one:many);
-const atlasScore=new Intl.NumberFormat('fr-FR',{maximumFractionDigits:2});
+const atlasScore=statsDisplayNumber(2);
 
 let atlasQuery='',atlasReturn=null,atlasObserver;
 const atlasOpenTiers=new Set(),atlasSeen=new Set();
@@ -38,7 +38,7 @@ function atlasFold(id,title,label,body,preview='') {
 }
 
 function atlasPodium(rows,display,link=name=>`data-stat-key="tcg" data-stat-value="${esc(name)}"`) {
- return podiumMarkup(rows,row=>row[1],([name,value])=>`<button type="button" class="podium-atlas-card" ${link(name)}>
+ return podiumMarkup(rows,([name,value])=>`<button type="button" class="podium-atlas-card" ${link(name)}>
   <strong>${esc(name)}</strong><small>${display(value)}</small>
  </button>`);
 }

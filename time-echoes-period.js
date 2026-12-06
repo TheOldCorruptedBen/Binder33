@@ -1,10 +1,9 @@
-const echoDayMs=86400000;
 const echoAgeBands=[
  [0,'Moins d’un an'],[1,'De 1 à moins de 5 ans'],[5,'De 5 à moins de 10 ans'],
  [10,'De 10 à moins de 15 ans'],[15,'De 15 à moins de 20 ans'],
  [20,'De 20 à moins de 25 ans'],[25,'25 ans et davantage']
 ];
-const echoAgeNumber=new Intl.NumberFormat('fr-FR',{maximumFractionDigits:1});
+const echoAgeNumber=statsDisplayNumber(1);
 
 function echoRelease(card){
  const year=validYear(card.year)?Number(card.year):null;
@@ -12,13 +11,13 @@ function echoRelease(card){
  const explicit=card.releaseDate;
  if(typeof explicit==='string'&&explicit.length===10&&prestigeValidDate(explicit)&&
   validYear(explicit.slice(0,4))&&(!year||year===Number(explicit.slice(0,4)))&&(!month||month===Number(explicit.slice(5,7)))){
-  const day=Date.parse(explicit+'T00:00:00Z');
+  const day=Date.UTC(Number(explicit.slice(0,4)),Number(explicit.slice(5,7))-1,1);
   return {year:Number(explicit.slice(0,4)),month:Number(explicit.slice(5,7)),start:day,end:day,precision:'day'};
  }
  if(year===null)return null;
  const partial=month?'month':'year';
  const start=Date.UTC(year,month?month-1:0,1);
- const end=Date.UTC(month?year:year+1,month??0,1)-echoDayMs;
+ const end=month?start:Date.UTC(year,11,1);
  return {year,month,start,end,precision:partial};
 }
 
@@ -28,15 +27,7 @@ const echoDecade=year=>Math.floor(year/10)*10;
 
 function echoAgeAt(released,reference){
  const start=new Date(released),end=new Date(reference);
- const anniversary=year=>{
-  const month=start.getUTCMonth();
-  const day=Math.min(start.getUTCDate(),new Date(Date.UTC(year,month+1,0)).getUTCDate());
-  return Date.UTC(year,month,day);
- };
- let year=end.getUTCFullYear();
- if(anniversary(year)>reference)year--;
- const from=anniversary(year);
- return year-start.getUTCFullYear()+(reference-from)/(anniversary(year+1)-from);
+ return ((end.getUTCFullYear()-start.getUTCFullYear())*12+end.getUTCMonth()-start.getUTCMonth())/12;
 }
 
 function echoAgeRange(release,reference){
@@ -74,11 +65,11 @@ function echoGuardCandidates(entries,recent){
  const dated=entries.filter(entry=>entry.release);
  const bound=recent?Math.max(...dated.map(entry=>entry.release.start)):Math.min(...dated.map(entry=>entry.release.end));
  const candidates=dated.filter(({release})=>recent?release.end>=bound:release.start<=bound);
- return {candidates,uncertain:candidates.length>1&&candidates.some(({release})=>release.precision!=='day')};
+ return {candidates,uncertain:candidates.length>1&&candidates.some(({release})=>release.precision==='year')};
 }
 
 function echoPeriodCards(window){
- return window.acquisitions.included.map(row=>({...(row.current??row.fields),id:row.id}));
+ return window.acquisitions.included.map(row=>statsScopedCard(row));
 }
 
 function echoTimelineModel(cards,reference){

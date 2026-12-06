@@ -23,8 +23,13 @@ function companionHistory() {
    entries.push({card,day:event.day,time:Date.parse(card.at),current:live.get(String(card.id))});
   }
  }
- const unorderedDays=new Set(entries.filter(entry=>!Number.isFinite(entry.time)).map(entry=>entry.day));
- for(const entry of entries)if(unorderedDays.has(entry.day))entry.time=0;
+ const locations=new Map(state.cards.map((card,index)=>[String(card.id),binderSlot(index+1)]));
+ const time=entry=>statsDocumentedTime(entry.card.at,entry.day);
+ const location=entry=>locations.get(String(entry.card.id));
+ const ordered=statsSortAcquisitions(entries,time,location);
+ const sameMoment=(first,next)=>first.day===next.day&&
+  (!Number.isFinite(first.time)||!Number.isFinite(next.time)||first.time===next.time)&&
+  (!location(first)||!location(next));
  const {dates}=prestigeAcquisitionDates();
  const undated=state.cards.filter(card=>!dates.has(String(card.id)));
  const seen=companionFeatures.map(()=>new Set());
@@ -33,12 +38,11 @@ function companionHistory() {
  const foundation=journal.find(event=>event.kind==='foundation');
  const hasFoundation=Number.isSafeInteger(foundation?.count)&&foundation.count<=undated.length;
  const unreliable=companionFeatures.map(()=>!hasFoundation);
- entries.sort((a,b)=>a.day.localeCompare(b.day)||a.time-b.time);
  const discovery=new Map(),processed=new Set();
- for(let i=0;i<entries.length;){
-  const first=entries[i],novelties=companionFeatures.map(()=>new Map());
+ for(let i=0;i<ordered.length;){
+  const first=ordered[i],novelties=companionFeatures.map(()=>new Map());
   do{
-   const {card,current}=entries[i++];
+   const {card,current}=ordered[i++];
    const id=card.id==null?null:String(card.id);
    if(id!==null&&processed.has(id))continue;
    if(id!==null)processed.add(id);
@@ -55,7 +59,7 @@ function companionHistory() {
      group.get(value).push({actor,guide:current?.origin==='booster'});
     }
    });
-  }while(i<entries.length&&entries[i].day===first.day&&entries[i].time===first.time);
+  }while(i<ordered.length&&sameMoment(first,ordered[i]));
   novelties.forEach((group,index)=>{
    for(const [value,claims] of group){
     seen[index].add(value);

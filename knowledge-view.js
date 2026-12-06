@@ -1,6 +1,6 @@
 const knowledgeDateFormat=new Intl.DateTimeFormat('fr-FR',{timeZone:'UTC',day:'numeric',month:'short',year:'numeric'});
 const knowledgeClockFormat=new Intl.DateTimeFormat('fr-FR',{timeZone:statsTimeZone,dateStyle:'medium',timeStyle:'short'});
-const knowledgeNumber=new Intl.NumberFormat('fr-FR',{maximumFractionDigits:2});
+const knowledgeNumber=statsDisplayNumber(2);
 let knowledgeReading='volume',knowledgeGraphDomain='';
 
 const knowledgeDisplay=value=>Number.isFinite(value)?knowledgeNumber.format(value):'Indisponible';

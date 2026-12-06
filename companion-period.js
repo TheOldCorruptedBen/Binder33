@@ -1,7 +1,7 @@
 const companionRadiancePillars=[...companionPillars.slice(0,4),'Présence'];
 
 function companionRecordedFields(row){
- const card={...row.fields,id:row.id};
+ const card=statsScopedCard(row);
  // The journal entry carries explicit attribution corrections. Its timestamp
  // still identifies the original acquisition.
  for(const field of ['origin','donor','boosterChooser']){
@@ -67,7 +67,7 @@ function companionDiscoveryAttribution(history){
    if(group.kind==='known')continue;
    if(group.kind==='undetermined'){indeterminate=true;continue}
    proven++;
-   const first=group.rows.filter(row=>!group.rows.some(other=>other!==row&&other.time.end<=row.time.start));
+   const first=group.rows.filter((row,index)=>!index||!statsAcquisitionOrderKnown(group.rows[0],row));
    const roles=first.map(row=>companionRecordedRole(row.fields));
    const actors=new Set(roles.map(role=>role&&norm(role.name)));
    if(actors.size!==1||actors.has(null)){indeterminate=true;continue}
@@ -169,9 +169,12 @@ function companionPeriodModel(context=statsTemporalContext()){
   const eligible=!partial&&!old.unknown.length&&statsMeasureEligibility(context,'acquisitions').eligible;
   const previous=companionPeriodTotals(old);
   changes=totals.map((value,i)=>statsMeasures.variation(value,previous[i],{eligible}));
-  people=[...roles.people.values()].map(person=>companionMonthPerson(person,prestige,discovery,partial,status.get(person.key)))
-   .sort((a,b)=>b.score-a.score||a.name.localeCompare(b.name,'fr'));
- }else giftTotal=context.collection.filter(card=>card.origin==='gift').length;
+  people=[...roles.people.values()].map(person=>companionMonthPerson(person,prestige,discovery,partial,status.get(person.key)));
+  people=statsRanked(people,person=>person.score);
+ }else{
+  people=statsRanked(global,person=>person.score);
+  giftTotal=context.collection.filter(card=>card.origin==='gift').length;
+ }
  const model={context,global,permanent,monthly,people,totals,partial,changes,giftTotal,prestige,discovery};
  companionPeriodMemo={sources,key,model};
  return model;

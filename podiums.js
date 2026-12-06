@@ -1,30 +1,17 @@
-function podiumRanks(rows,score){
- const ranks=new Map();
- return rows.map((row,i)=>{
-  const points=score(row);
-  if(!ranks.has(points))ranks.set(points,i+1);
-  return ranks.get(points);
- });
+function podiumRanks(rows){
+ return rows.map((_,index)=>index+1);
 }
 
-function podiumMarkup(rows,score,slide,{legacyId,treasures=false}={}){
- const ranks=podiumRanks(rows,score), places=[2,1,3], legacy=legacyId!==undefined;
+function podiumMarkup(rows,slide,{legacyId,treasures=false}={}){
+ const places=[2,1,3],legacy=legacyId!==undefined;
  const prefix=legacy?'viz':'atlas';
  const animation=legacy?`data-viz-animate="podium-${legacyId}"`:treasures?'data-treasure-animate="podium"':'data-atlas-animate="podium"';
  return `<div class="${prefix}-podium" ${animation}>${places.map(place=>{
-  const members=rows.filter((_,i)=>ranks[i]===place);
-  if(!members.length)return '';
-  const count=members.length, tied=count>1;
+  const row=rows[place-1];
+  if(!row)return '';
   return `<div class="${prefix}-podium-entry" data-place="${place}">
    ${legacy?'':`<span class="atlas-rank-sr">Rang ${place}</span>`}${place===1?statCrown:''}
-   ${tied?`<div class="podium-carousel" data-podium-carousel data-index="0" role="group" aria-label="Rang ${place} · ${count} ex æquo">
-    <div class="podium-viewport">${members.map((row,i)=>`<div class="podium-slide" aria-hidden="${i!==0}" ${i?'inert':''}>${slide(row)}</div>`).join('')}</div>
-    <div class="podium-navigation">
-     <button type="button" data-podium-step="-1" aria-label="Précédent · rang ${place}">‹</button>
-     <output class="podium-counter" aria-live="polite">1/${count}</output>
-     <button type="button" data-podium-step="1" aria-label="Suivant · rang ${place}">›</button>
-    </div>
-   </div>`:`<div class="podium-slide">${slide(members[0])}</div>`}
+   <div class="podium-slide">${slide(row)}</div>
    <span class="${prefix}-podium-step" ${legacy?`aria-label="Rang ${place}"`:'aria-hidden="true"'}>${legacy?place:''}</span>
   </div>`;
  }).join('')}</div>`;

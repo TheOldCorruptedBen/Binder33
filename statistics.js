@@ -1,9 +1,27 @@
+function statsDisplayNumber(maximumFractionDigits,options={}){
+ const format=new Intl.NumberFormat('fr-FR',{...options,maximumFractionDigits,roundingMode:'trunc'});
+ if(format.resolvedOptions().roundingMode==='trunc')return format;
+ const digits=maximumFractionDigits+(options.style==='percent'?2:0);
+ return {format(value){
+  if(!Number.isFinite(value)||value===0)return format.format(value);
+  // Cut the shortest decimal representation before formatting on older browsers.
+  const [coefficient,exponent='0']=String(value).split('e');
+  const [integer,fraction='']=coefficient.split('.');
+  const kept=digits+Number(exponent);
+  if(kept<0){
+   const places=integer.replace('-','').length+kept;
+   return format.format(places>0?Number(integer.slice(0,integer.length+kept)+'e'+(-digits)):0);
+  }
+  return format.format(Number(integer+(kept&&fraction?'.'+fraction.slice(0,kept):'')+'e'+exponent));
+ }};
+}
+
 const statCountFormat = new Intl.NumberFormat('fr-FR');
-const statPercentFormat = new Intl.NumberFormat('fr-FR', {style:'percent', maximumFractionDigits:2});
-const statChangeFormat = new Intl.NumberFormat('fr-FR', {signDisplay:'exceptZero', maximumFractionDigits:2});
+const statPercentFormat = statsDisplayNumber(2,{style:'percent'});
+const statChangeFormat = statsDisplayNumber(2,{signDisplay:'exceptZero'});
 const statPercent = fraction => fraction>0 && fraction<0.0001 ? '< 0,01 %' : statPercentFormat.format(fraction);
 const statCardCount = n => statCountFormat.format(n)+' carte'+(n===1?'':'s');
-const statRankedRows = rows => [...(rows || [])].sort((a,b)=>b[1]-a[1]);
+const statRankedRows = rows => [...(rows || [])].sort((a,b)=>b[1]-a[1]||statsTieKey(a,b));
 const statEmpty = '<p class="muted">Aucune donnée enregistrée.</p>';
 
 function statGauge(value, max) {
@@ -72,7 +90,7 @@ function statSpectrum(rows, palette, filter=false, {bar=true,showShares=false}={
 
 const statCrown = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m3 7 4.5 4L12 4l4.5 7L21 7l-2 12H5zM6 16h12"/></svg>';
 function statPodium(id,rows,renderValue){
-  return rows.length?podiumMarkup(rows,row=>row[1],([name,value])=>
+  return rows.length?podiumMarkup(rows,([name,value])=>
     `<strong>${esc(name)}</strong><div class="viz-podium-value">${renderValue(value)}</div>`,{legacyId:id}):'';
 }
 
@@ -181,7 +199,7 @@ function capsuleReport(capsule, previous) {
     <summary>${title}</summary><div class="viz-report-content">${body}</div></details>`;
   const ranking = (id, rows, {display=n=>statCountFormat.format(n), ring=false, podium=false}={})=>{
     const ranked = statRankedRows(rows);
-    const ranks=podiumRanks(ranked,row=>row[1]);
+    const ranks=podiumRanks(ranked);
     const afterPodium=podium?ranks.filter(rank=>rank<=3).length:0;
     return `${ring?statRing(id,ranked,{total:capsule.cards}):''}${podium?statPodium(id,ranked,display):''}
       <div data-viz-animate="rank-${id}">${statRanking(ranked,([name,value],i)=>

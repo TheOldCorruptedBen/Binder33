@@ -87,7 +87,7 @@ function treasureCardButton({card,value},rank,variant=''){
 }
 function treasureJewels(model){
  const rows=model.ranked;
- const ranks=podiumRanks(rows,row=>row.value),worlds=new Map();
+ const ranks=podiumRanks(rows),worlds=new Map();
  for(const row of rows){
   const key=tcgCanonical(row.card.tcg);
   if(!key)continue;
@@ -103,7 +103,7 @@ function treasureJewels(model){
    <small>${[best.card.tcg,best.card.set&&setDisplay(best.card.tcg,best.card.set),best.card.ref,best.card.rarity,best.card.lang].filter(Boolean).map(esc).join(' · ')}</small>
    <b class="treasure-jewel-score">${prestigeNumber(best.value)}</b><span class="treasure-jewel-label">Prestige</span>
   </button>
-  ${atlasFold('prestige-podium','Podium des Joyaux','',podiumMarkup(rows,row=>row.value,row=>treasureCardButton(row,0,'treasure-podium-card'),{treasures:true}))}
+  ${atlasFold('prestige-podium','Podium des Joyaux','',podiumMarkup(rows,row=>treasureCardButton(row,0,'treasure-podium-card'),{treasures:true}))}
   ${atlasFold('prestige-worlds','Joyaux des univers',atlasPlural(worlds.size,'TCG','TCG'),[...worlds.values()].map(leaders=>
    `<div class="treasure-world"><h5>${esc(tcgLabel(tcgCanonical(leaders[0].card.tcg),leaders[0].card.tcg)||'TCG non renseigné')}</h5>${leaders.map(row=>treasureCardButton(row)).join('')}</div>`).join(''))}
   ${atlasFold('prestige-all','Classement complet',atlasPlural(rows.length,'carte'),rows.map((row,i)=>treasureCardButton(row,ranks[i])).join(''))}`:

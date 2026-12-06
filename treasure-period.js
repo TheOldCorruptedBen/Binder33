@@ -157,21 +157,20 @@ function treasureLegacyHistory(window,sources,cutoff,archives){
  let previous=groups(),indeterminate=within.uncertain.length>0;
  const basis=archives.complete&&!before.uncertain.length&&[...base,...past].every(valid);
  const rows=within.included.filter(row=>row.time.start<cutoff);
- for(let i=0;i<rows.length;){
-  const first=rows[i++],batch=[first];
-  let end=first.time.end;
-  while(i<rows.length&&rows[i].time.start<end){
-   batch.push(rows[i]);
-   end=Math.max(end,rows[i++].time.end);
-  }
-  for(const row of batch){
-   const card=treasureHistoricalCard(row.fields,row.id);
-   if(valid(card))cards.set(row.id,card);
-   else indeterminate=true;
-  }
+ const orders=new Map(rows.map((row,index)=>[row.id,index]));
+ const dates=new Map(rows.map(row=>[row.id,row]));
+ for(const row of rows){
+  const card=treasureHistoricalCard(row.fields,row.id);
+  if(!valid(card)){indeterminate=true;continue;}
+  cards.set(row.id,card);
   const next=groups();
-  if(basis)for(const event of treasureTransitions(previous,next,{kind:'acquisition',ids:batch.map(row=>row.id)})){
-   if(event.added.length===1&&event.ids.every(id=>verified(cards.get(id))))events.push({...event,time:batch.find(row=>row.id===event.added[0]).time});
+  if(basis)for(const event of treasureTransitions(previous,next,{kind:'acquisition',ids:[row.id]})){
+   const attributable=event.ids.every(id=>{
+    if(!verified(cards.get(id)))return false;
+    const earlier=dates.get(id);
+    return !earlier||earlier===row||orders.get(id)<orders.get(row.id)&&statsAcquisitionOrderKnown(earlier,row);
+   });
+   if(event.added.length===1&&attributable)events.push({...event,time:row.time});
    else indeterminate=true;
   }
   previous=next;
@@ -251,7 +250,7 @@ function treasurePeriodModel(context=statsTemporalContext()){
  const sources=statsPeriodSources(),key=statsHomePeriodKey(context);
  if(treasurePeriodMemo?.sources===sources&&treasurePeriodMemo.key===key)return treasurePeriodMemo.model;
  const monthly=context.mode==='monthly',prestige=statsPeriodPrestigeModel(context);
- const cards=monthly?context.period.acquisitions.included.map(row=>treasureHistoricalCard(row.fields,row.id)):context.collection;
+ const cards=monthly?context.period.acquisitions.included.map(statsScopedCard):context.collection;
  const ranked=prestige.complete?prestigeRanked(cards.filter(card=>prestige.byId.has(String(card.id))),card=>prestige.byId.get(String(card.id))):[];
  const groups=monthly?null:treasureCurrentCards===state.cards?treasureCurrentGroups:treasureGroups(cards);
  const history=monthly?treasureHistoricalWindow(context.period,context,sources):null;

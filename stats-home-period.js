@@ -10,7 +10,7 @@ const statsHomeDimensions=[
 
 function statsHomePeriodValue(window,key){
  const {included,uncertain}=window.acquisitions;
- const values=key?new Set(included.map(row=>key(row.fields))):null;
+ const values=key?new Set(included.map(row=>key(statsScopedCard(row)))):null;
  const missing=values?.delete(null);
  const value=values?values.size:statsMeasures.count(included);
  const partial=Boolean(missing||uncertain.length||window.coverage==='unknown');

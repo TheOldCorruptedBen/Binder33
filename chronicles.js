@@ -5,7 +5,7 @@ const chronicleDateFormats={
  4:new Intl.DateTimeFormat('fr-FR',{timeZone:'UTC',year:'numeric'})
 };
 const chronicleModes={score:'Renommée',volume:'Volume',wealth:'Richesse',discovery:'Découverte'};
-const chronicleScore=(row,mode)=>mode==='score'?row.score:mode==='volume'?row.cards.length:mode==='wealth'?(Number.isFinite(row.raw[0])?renownRound(row.raw[0]):null):row.raw[1];
+const chronicleScore=(row,mode)=>mode==='score'?row.score:mode==='volume'?row.cards.length:mode==='wealth'?row.raw[0]:row.raw[1];
 const chronicleSeen=new Set();
 let chronicleObserver,chronicleSelected='',chroniclePosition,chronicleReturn;
 let chronicleMode='score',chronicleSearch='',chronicleProfileName='';
@@ -45,7 +45,7 @@ function chronicleJourneys(cards,explorations){
 }
 
 function chronicleExplorationTotals(rows){
- return [rows.length,rows.reduce((sum,row)=>sum+row.minutes,0),
+ return [rows.length,rows.every(row=>Number.isFinite(travelElapsed(row.e)))?Math.floor(rows.reduce((sum,row)=>sum+travelElapsed(row.e),0)/60000):null,
   rows.reduce((sum,row)=>sum+row.cards.length,0),Math.max(0,...rows.map(row=>row.cards.length))];
 }
 
@@ -102,17 +102,18 @@ function chronicleAcquisitions(model){
 }
 
 function chronicleShopPodium(model){
- const ranked=model.shops.filter(row=>(row.cards.length||row.score)&&Number.isFinite(chronicleScore(row,chronicleMode))).sort((a,b)=>
-  chronicleScore(b,chronicleMode)-chronicleScore(a,chronicleMode)||a.name.localeCompare(b.name,'fr'));
- return ranked.length?podiumMarkup(ranked,row=>chronicleScore(row,chronicleMode),row=>
+ const ranked=statsRanked(model.shops.filter(row=>(row.cards.length||row.score)&&Number.isFinite(chronicleScore(row,chronicleMode))),
+  row=>chronicleScore(row,chronicleMode),{members:chronicleMode==='volume'?row=>row.cards:undefined});
+ return ranked.length?podiumMarkup(ranked,row=>
   `<button type="button" class="podium-atlas-card" data-chronicle-shop="${esc(row.key)}"><strong>${esc(row.name)}</strong>
    <small>${chronicleFormat(chronicleScore(row,chronicleMode))} · ${chronicleMode==='score'&&model.monthly?'Prospérité':chronicleModes[chronicleMode]}</small></button>`):
   model.shops.length?'<p class="chronicle-note">Classement indisponible pour cet axe.</p>':statEmpty;
 }
 
 function chronicleShopRegister(model){
- const result=[...model.shops].filter(row=>norm(row.name).includes(norm(chronicleSearch)))
-  .sort((a,b)=>(b.score??b.minimum??-1)-(a.score??a.minimum??-1)||a.name.localeCompare(b.name,'fr'));
+ const result=statsRanked(model.shops,row=>chronicleScore(row,chronicleMode),{
+  members:chronicleMode==='volume'?row=>row.cards:undefined
+ }).filter(row=>norm(row.name).includes(norm(chronicleSearch)));
  return result.length?`<ul class="chronicle-register">${result.map(row=>{
   const title=renownTitleHistory(row.key).at(-1)?.label;
   return `<li><button type="button" data-chronicle-shop="${esc(row.key)}">
@@ -336,9 +337,9 @@ function chronicleShopProfile(shop,model){
  const {monthly,cards,prestige}=model,titleHistory=renownTitleHistory(shop.key);
  const location=shopLocation(shop.name),scoreLabel=monthly?'Prospérité':'Renommée';
  const place=location?[location.address,location.city,shopCountryNames.of(location.country)].filter(Boolean).join(' · '):'';
- const values=shop.scorePrestige??chroniclePrestigeGroup(shop.cards,prestige);
- const visits=shop.visits??new Set(shop.cards.map(card=>model.dates.get(String(card.id))?.date).filter(Boolean)).size;
- const share=statsMeasures.proportion(shop.cards.length,cards.length);
+ const values=shop.unverified?{total:null,average:null,best:null,jewels:[]}:shop.scorePrestige??chroniclePrestigeGroup(shop.cards,prestige);
+ const visits=shop.unverified?null:shop.visits??new Set(shop.cards.map(card=>model.dates.get(String(card.id))?.date).filter(Boolean)).size;
+ const share=shop.unverified?null:statsMeasures.proportion(shop.cards.length,cards.length);
  const discoveries=shop.raw[1]===null?atlasCount(shop.footprint.length)+' attestées · bilan incomplet':atlasCount(shop.footprint.length);
  const worlds=chronicleRankFacts(tcgCounts(shop.cards));
  const leaders=worlds.filter(([,n])=>n===worlds[0][1]).map(([label])=>label);
@@ -352,13 +353,13 @@ function chronicleShopProfile(shop,model){
   ${chronicleIcon('shop')}<h2 tabindex="-1">${esc(shop.name)}</h2>
   ${titleHistory.length?`<p>${monthly?'Titre permanent · ':''}${esc(titleHistory.at(-1).label)}</p>`:''}
   <strong class="chronicle-renown">${chronicleScoreLabel(shop)}</strong><span>${scoreLabel}</span>
-  ${monthly&&!shop.cards.length?'<p class="chronicle-note">Aucune acquisition attribuée à cette Échoppe pour le mois sélectionné.</p>':''}
-  <div class="atlas-metric-row">${[[shop.cards.length,'Cartes obtenues'],[shop.worlds,'TCG'],[shop.sets,'Sets']].map(([n,label])=>
-   `<div class="atlas-metric"><strong>${atlasCount(n)}</strong><span>${label}</span></div>`).join('')}</div>
+  ${monthly&&!shop.cards.length?`<p class="chronicle-note">${shop.unverified?'Acquisitions de cette Échoppe insuffisamment documentées pour ce mois.':'Aucune acquisition attribuée à cette Échoppe pour le mois sélectionné.'}</p>`:''}
+  <div class="atlas-metric-row">${[[shop.unverified?null:shop.cards.length,'Cartes obtenues'],[shop.worlds,'TCG'],[shop.sets,'Sets']].map(([n,label])=>
+   `<div class="atlas-metric"><strong>${Number.isFinite(n)?atlasCount(n):'—'}</strong><span>${label}</span></div>`).join('')}</div>
  </header>
  ${chronicleFacts([['Prestige total',chronicleFormat(values.total)],
   ['Prestige moyen',Number.isFinite(values.average)?chronicleFormat(values.average)+' · '+statCardCount(values.count):'Indisponible'],
-  ['Découvertes attribuables',discoveries],['Journées d’acquisition associées',atlasCount(visits)],
+  ['Découvertes attribuables',discoveries],['Journées d’acquisition associées',chronicleFormat(visits)],
   ['Part des cartes du périmètre',chroniclePercent(share)]])}
  ${monthly&&prestige.complete&&shop.cards.length?`<p class="chronicle-note">${esc(prestige.note)}</p>`:''}
  ${chronicleSection('pillars','Les cinq piliers de la '+scoreLabel,chronicleRadar(shop,monthly))}
@@ -395,10 +396,14 @@ function watchChronicles(panel){
 
 function chronicleShow(panel){
  const model=chroniclePeriodModel();
- let shop=model.shops.find(row=>row.key===chronicleSelected);
+ let shop=model.shops.find(row=>chronicleShopKey(row.key)===chronicleShopKey(chronicleSelected));
  if(!shop&&model.monthly&&chronicleSelected){
   const name=chronicleProfileName||shopNames().find(name=>chronicleShopKey(name)===chronicleSelected);
-  if(name)shop={key:chronicleSelected,name,cards:[],worlds:0,sets:0,visits:0,raw:[0,0,0,0,0],points:[0,0,0,0,0],footprint:[],score:null};
+  if(name){
+   const value=model.partial||!model.shopEvidence?null:0;
+   shop={key:chronicleSelected,name,cards:[],worlds:value,sets:value,visits:value,raw:Array(5).fill(value),
+    points:Array(5).fill(value),footprint:[],score:value,unverified:value===null};
+  }
  }
  if(!shop)chronicleSelected='';
  const overview=panel.querySelector('[data-chronicle-overview]'),profile=panel.querySelector('[data-chronicle-profile]');
@@ -492,6 +497,7 @@ function bindChronicles(panel){
    chronicleMode=mode;
    panel.querySelectorAll('[data-chronicle-mode]').forEach(node=>node.setAttribute('aria-pressed',String(node===button)));
    panel.querySelector('[data-chronicle-podium]').innerHTML=chronicleShopPodium(model);
+   panel.querySelector('[data-chronicle-register]').innerHTML=chronicleShopRegister(model);
   }else if(shop){
    if(rpgSanctionScreen('stats'))return;
    chroniclePosition={key:shop,top:$('main').scrollTop,podium:!!button.closest('[data-chronicle-podium]')};

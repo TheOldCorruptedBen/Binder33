@@ -55,7 +55,8 @@ function chronicleSeries(run){
 function chronicleRhythmMarkup(model){
  const {rhythm:r,previous:p,monthly}=model;
  const data=[
-  ['Journées actives',r.days,p?.old.days,chronicleFormat],
+  ['Journées actives',r.first?r.days:null,p?.old.first?p.old.days:null,chronicleFormat],
+  ['Jours écoulés',r.elapsed,p?.old.elapsed,chronicleFormat],
   ['Cartes par jour écoulé',r.cadence,p?.old.cadence,chronicleFormat],
   ['Cartes par journée active',r.activeCadence,p?.old.activeCadence,chronicleFormat],
   ['Taux d’activité',r.rate,p?.old.rate,chroniclePercent,'points']
@@ -64,7 +65,7 @@ function chronicleRhythmMarkup(model){
   <strong>${format(value)}</strong><span>${label}</span>${monthly?chronicleChange(value,prior,p.acquisitionComparable,unit):''}</div>`).join('')}</div>
   <p class="chronicle-note">${r.first?`Suivi pris en compte du ${chronicleRecordDate(r.first)} au ${chronicleRecordDate(r.last)}.`:'Aucune durée de suivi établie.'}
   ${r.observable===null?'Journées observables indéterminées.':atlasPlural(r.observable,'journée civile observable')+'.'}</p>
-  <p class="chronicle-note">La cadence utilise le temps écoulé en jours de 24 heures. Le taux compte une fois la journée civile en cours dès qu’elle est observable. Une journée encore ouverte peut prolonger la série.</p>
+  <p class="chronicle-note">La cadence compte les jours civils depuis le début du suivi dans la période. Le taux utilise les journées observables, journée en cours comprise.</p>
   ${(!monthly||model.window.fraction<1)?chronicleFacts([['Série en cours',r.uncertainVolume&&!r.runs.current?'Indéterminée':chronicleSeries(r.runs.current)]]):''}
   <h4>Plus longue série documentée</h4>
   ${r.runs.longest.length?r.runs.longest.map(run=>chronicleScope([...r.byDay].filter(([day])=>day>=run.first&&day<=run.last)

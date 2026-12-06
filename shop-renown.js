@@ -16,7 +16,7 @@ const renownFeatures=[
 ];
 const renownEligible=card=>personalOrigins.includes(card.origin)&&!!norm(card.shop);
 const renownRound=value=>Math.round((value+Number.EPSILON)*100)/100;
-const renownFrench=new Intl.NumberFormat('fr-FR',{maximumFractionDigits:2});
+const renownFrench=statsDisplayNumber(2);
 
 function renownScore(raw){
  const points=renownPillars.map(({cap,knee},i)=>cap*raw[i]/(knee+raw[i]));
@@ -82,9 +82,13 @@ function renownDiscoveries(history,entries=history.entries){
   renownCharacteristics(card).forEach((values,i)=>values.forEach(([key])=>seen[i].add(key)));
  }
  const uncertain=renownFeatures.map(()=>false);
- const unordered=new Set(entries.filter(entry=>!Number.isFinite(entry.time)).map(entry=>entry.date));
- const order=entry=>unordered.has(entry.date)?0:entry.time;
- const ordered=[...entries].sort((a,b)=>a.date.localeCompare(b.date)||order(a)-order(b));
+ const locations=new Map(state.cards.map((card,index)=>[String(card.id),binderSlot(index+1)]));
+ const time=entry=>statsDocumentedTime(entry.record.at,entry.date);
+ const location=entry=>locations.get(entry.id);
+ const ordered=statsSortAcquisitions(entries,time,location);
+ const sameMoment=(first,next)=>first.date===next.date&&
+  (!Number.isFinite(first.time)||!Number.isFinite(next.time)||first.time===next.time)&&
+  (!location(first)||!location(next));
  for(let i=0;i<ordered.length;){
   const first=ordered[i],claims=renownFeatures.map(()=>new Map());
   do{
@@ -98,7 +102,7 @@ function renownDiscoveries(history,entries=history.entries){
      group.get(key).push({entry,label});
     }
    }
-  }while(i<ordered.length&&first.date===ordered[i].date&&order(first)===order(ordered[i]));
+  }while(i<ordered.length&&sameMoment(first,ordered[i]));
   for(const [category,group] of claims.entries()){
    for(const [key,contenders] of group){
     seen[category].add(key);

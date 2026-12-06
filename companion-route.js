@@ -1,4 +1,4 @@
-const companionNumber=new Intl.NumberFormat('fr-FR',{maximumFractionDigits:1});
+const companionNumber=statsDisplayNumber(1);
 let companionObserver,companionListSource,companionFocusedName;
 const companionSeen=new Set();
 const companionFigure=n=>Number.isFinite(n)?companionNumber.format(n):'—';
@@ -39,15 +39,15 @@ function companionRouteList(model){
   <div class="atlas-summary-main">${metric(totals[0],0)}</div><div class="atlas-metric-row">${totals.slice(1).map((n,i)=>metric(n,i+1)).join('')}</div>
  </section>`;
  const byGifts=companionMode==='gifts';
- const candidates=byGifts?people.filter(p=>p.gifts.length).sort((a,b)=>b.gifts.length-a.gifts.length||a.name.localeCompare(b.name,'fr')):people;
- const podium=podiumMarkup(candidates,p=>byGifts?p.gifts.length:p.score,p=>{
+ const candidates=byGifts?statsRanked(people.filter(p=>p.gifts.length),p=>p.gifts.length,{members:p=>p.gifts}):people;
+ const podium=podiumMarkup(candidates,p=>{
   const label=byGifts?(partial?'≥ ':'')+atlasPlural(p.gifts.length,'carte offerte'):
    `<span class="route-score">${p.scorePartial?'≥ ':''}${companionScore(p.score)} pts</span>`;
   return `<button type="button" class="podium-atlas-card" data-companion-open="${esc(p.key)}"><strong>${esc(p.name)}</strong><small>${label}</small></button>`;
  });
  const x=state.companions;
  const modeLabel=monthly?'Rayonnement':'Influence';
- const ranks=podiumRanks(people,p=>p.score);
+ const ranks=podiumRanks(people);
  const activeKeys=new Set(people.map(person=>person.key));
  const inactive=monthly?global.filter(person=>!activeKeys.has(person.key)):[];
  const cohorts=['first-discovery','known','undetermined'].map(kind=>people.filter(person=>(person.cohort||'undetermined')===kind).length);

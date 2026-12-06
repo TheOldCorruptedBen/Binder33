@@ -51,33 +51,17 @@ function binderCompareLocations(a,b){
 }
 
 function binderAcquisitionChronology(){
- const documented=new Map(journalDiscoveryLedger().filter(row=>row.id!=null).map(row=>[String(row.id),row]));
- const archiveCards=state.capsules?.[journalUndatedPeriod]?.discoveries?.cards;
- const archiveIds=Array.isArray(archiveCards)?new Set(archiveCards.map(card=>String(card.id))):null;
- const recorded=new Map();
- for(const entry of state.journal?.entries||[]){
-  if(entry.kind!=='acquisitions'||!Array.isArray(entry.cards))continue;
-  for(const record of entry.cards){
-   if(!record||typeof record!=='object')continue;
-   const id=journalDiscoveryRecordId(record);
-   if(id!=null&&!recorded.has(String(id)))recorded.set(String(id),entry.day);
-  }
- }
- return state.cards.map((card,index)=>{
-  const id=String(card.id),live=documented.get(id),location=binderSlot(index+1);
-  // A dated Journal record takes precedence over undated archive membership.
-  const archive=!live&&(archiveIds?.has(id)||(!archiveIds&&!recorded.has(id)));
-  const verified=!archive&&card.acquisitionDate;
-  return {card,location,archive,day:verified||(live?.day??(archive?'':recorded.get(id))),at:verified?undefined:live?.at};
- }).sort((a,b)=>{
-  if(a.archive!==b.archive)return a.archive?-1:1;
-  if(a.archive)return binderCompareLocations(a.location,b.location);
-  const aDay=typeof a.day==='string'&&a.day.length===10&&prestigeValidDate(a.day)?a.day:'';
-  const bDay=typeof b.day==='string'&&b.day.length===10&&prestigeValidDate(b.day)?b.day:'';
-  const knownTime=row=>Number.isFinite(row.at)?row.at:Number.POSITIVE_INFINITY;
-  return Number(Boolean(bDay))-Number(Boolean(aDay))||aDay.localeCompare(bDay)||
-   (aDay?knownTime(a)-knownTime(b):0)||binderCompareLocations(a.location,b.location);
+ const {acquisitions,archives}=statsPeriodSources();
+ const byCard=new Map(acquisitions.filter(row=>row.id!=null&&!row.uncertain).map(row=>[row.id,row]));
+ const archiveIds=archives.cards&&new Set(archives.cards.map(card=>String(card.id)));
+ const rows=state.cards.map((card,index)=>{
+  const id=String(card.id),documented=byCard.get(id),location=binderSlot(index+1);
+  const archive=!documented&&(archiveIds?.has(id)??!acquisitions.some(row=>row.id===id));
+  return {card,location,archive,day:documented?.time?.day,at:documented?.time?.precision==='instant'?documented.time.start:undefined,
+   time:documented?.time};
  });
+ return [...rows.filter(row=>row.archive).sort((a,b)=>binderCompareLocations(a.location,b.location)),
+  ...statsSortAcquisitions(rows.filter(row=>!row.archive),row=>row.time,row=>row.location)];
 }
 
 function journalDiscoveryCards(capsule,rows,livePolicy) {
@@ -350,7 +334,7 @@ function journalDiscoveryReport(capsule,archives=false){
   ['voices','Les voix du multivers',rank('languages',data.languages,'Langues')],
   ['lands','Les terres d’origine',rank('origins',data.origins,'Origines')],
   ['people','Les liens tissés',facts(groups.Compagnons)+rank('donors',data.donors,'Cartes offertes')+rank('guides',data.guides,'Guidages')],
-  ['jewel','Le Prestige de l’époque',facts(groups.Prestige)+statJewel(data.prestige.jewel)],
+  ['jewel','Le Prestige de l’époque',facts(groups.Prestige)+statJewel(data.prestige?.jewel)],
   ['artisans','Les Artisans',facts(groups['Les Artisans'])+rank('illustrators',data.illustrators,'Illustrateurs')+
    rank('studios',data.studios,'Studios')+rank('publishers',data.publishers,'Éditeurs')],
   ['lands','Les Échos du temps',facts(groups['Les Échos du temps'])],

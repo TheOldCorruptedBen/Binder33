@@ -78,8 +78,9 @@ function heritageExplorationArchive(capsule,entries) {
  if(!before.length||ids.size!==before.length||reportsBefore.length!==ids.size||
   reportedIds.size!==ids.size||[...ids].some(id=>!reportedIds.has(id)))return null;
  const duration=before.map(exploration=>travelElapsed(exploration));
- const minutes=duration.every(Number.isFinite)?duration.map(ms=>Math.floor(ms/60000)):null;
- return {closed:before,count:before.length,total:minutes?.reduce((sum,value)=>sum+value,0),longest:minutes?Math.max(...minutes):null};
+ const complete=duration.every(Number.isFinite);
+ return {closed:before,count:before.length,total:complete?Math.floor(duration.reduce((sum,value)=>sum+value,0)/60000):null,
+  longest:complete?Math.floor(Math.max(...duration)/60000):null};
 }
 
 function heritageExplorationCards(capsule,archive,history,members) {
@@ -146,6 +147,51 @@ function heritageHistoricalShopCount(capsule,history,members) {
  return chronicleRegisteredBefore(capsule,confirmed);
 }
 
+function companionRoleDistribution(cards,field){
+ const people=new Map();
+ for(const card of cards){
+  const name=norm(card[field]);
+  if(name)people.set(name,(people.get(name)||0)+1);
+ }
+ return people;
+}
+
+function companionDistributionsMatch(a,b){
+ return a.size===b.size&&[...a].every(([name,count])=>b.get(name)===count);
+}
+
+function companionHistoricalRoles(capsule,donors,roster=statsCapsuleMembership(capsule)){
+ if(!roster)return {donors,guides:null};
+ const {cards,acquisitions}=roster;
+ const gifted=companionRoleDistribution(cards.filter(card=>card.origin==='gift'),'donor');
+ const donated=companionRoleDistribution(acquisitions.filter(card=>card.origin==='gift'),'donor');
+ const boosters=cards.filter(card=>card.origin==='booster');
+ const guides=companionRoleDistribution(boosters,'boosterChooser');
+ // Older entries may omit origin but still record who chose the booster.
+ const guided=companionRoleDistribution(acquisitions.filter(card=>!card.origin||card.origin==='booster'),'boosterChooser');
+ const sealBoosters=statsDistributionSize(capsule.origins)!==null?(capsule.origins.find(([label])=>label==='Boosters')?.[1]??0):null;
+ return {
+  donors:donors??(companionDistributionsMatch(gifted,donated)?gifted:null),
+  guides:companionDistributionsMatch(guides,guided)&&(sealBoosters===null||boosters.length===sealBoosters)?guides:null
+ };
+}
+
+function heritageCollectionBaseline(capsule) {
+ if(!capsule)return Array(6).fill(null);
+ if(capsule.cards===0)return Array(6).fill(0);
+ const [,tcg,sets,languages]=statsCapsuleBaseline(capsule);
+ const rarity=statsDistributionSize(capsule.rarity),types=statsDistributionSize(capsule.types);
+ const colors=statsDistributionSize(Array.isArray(capsule.colors)?capsule.colors.filter(row=>row?.[0]!=='Sans'):null);
+ const roster=rarity===null||types===null||colors===null?statsCapsuleRoster(capsule):null;
+ const colorKeys=card=>JSON.stringify(cardColors(card).sort());
+ const historicalColors=roster?.every(({entry,current})=>Array.isArray(entry.colors)&&cardColors(entry).length===entry.colors.length&&colorKeys(entry)===colorKeys(current))
+  ?colorDistribution(roster.map(({entry})=>entry)).filter(([name])=>name!=='Sans').length:null;
+ return [tcg,sets,
+  rarity??statsHistoricalValue(roster,'rarity',card=>rarityKey(card.rarity),rows=>atlasRarityRows(rows).length),
+  types??statsHistoricalValue(roster,'type',card=>card.type,rows=>statFieldRows(rows,'type').length)??(statsVerifiedNovember(capsule)?13:null),
+  colors??historicalColors,languages];
+}
+
 function heritageMirrorRows(capsule,entries=state.journal?.entries||[],historySource=renownHistory) {
  let historyCache;
  const readHistory=()=>historyCache??=historySource();
@@ -161,7 +207,7 @@ function heritageMirrorRows(capsule,entries=state.journal?.entries||[],historySo
  const fields=timeCapsuleFieldRows(capsule);
  const [
   tcg,sets,rarities,types,colors,languages
- ]=atlasBaseline(capsule);
+ ]=heritageCollectionBaseline(capsule);
  const cardCount=statsCount(capsule.cards);
  const collection=new Map([
   ['TCG',()=>tcg??(members()?tcgCounts(members()).length:null)],

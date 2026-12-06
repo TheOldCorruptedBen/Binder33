@@ -143,11 +143,11 @@ function statsPreviousCapsule(now=new Date()) {
 
 function statsPrestigeDelta(current,baseline) {
  return Number.isFinite(current)&&Number.isFinite(baseline)
-  ? Math.round((current-baseline)*100)/100
+  ? current-baseline
   : null;
 }
 
-function statsDeltaMarkup(delta,format=value=>value.toLocaleString('fr-FR',{maximumFractionDigits:2})) {
+function statsDeltaMarkup(delta,format=statsDisplayNumber(2).format) {
  if(!Number.isFinite(delta)||delta===0){
   const label=delta===0?'Aucune évolution mensuelle':'Comparaison mensuelle non établie';
   return `<small class="b33-month-change" aria-label="${label}">–</small>`;
@@ -395,7 +395,7 @@ function animateStatsNumbers(home) {
   copy.textContent=final;
   node.before(copy);
   node.setAttribute('aria-hidden','true');
-  return {node,final,value,formatter:new Intl.NumberFormat('fr-FR',{maximumFractionDigits:digits})};
+  return {node,final,value,formatter:statsDisplayNumber(digits)};
  });
  let started;
  const frame=time=>{

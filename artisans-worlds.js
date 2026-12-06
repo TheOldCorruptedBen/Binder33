@@ -3,8 +3,14 @@ const artisanPlural={guild:'Guildes',illustrator:'Illustrateurs',studio:'Studios
 const artisanFigures={name:'Nom',cards:'Cartes',works:'Œuvres',tcgs:'TCG',sets:'Éditions',artisans:'Artisans',prestige:'Prestige total',average:'Prestige moyen',depth:'Profondeur artistique'};
 const artisanPalette=['#e6c6a9','#d17880','#86b7be','#b2a1cf','#c69b63','#a9b980','#ce9eac','#7398b5'];
 const artisanSurface=/^(?:normal|regular|standard|non[ -]?foil|foil|holo|holofoil|reverse(?: holo| foil| holofoil)?)$/;
-const artisanSorted=(rows,metric)=>[...rows].sort((a,b)=>
- (metric==='name'?0:(b[metric]??-Infinity)-(a[metric]??-Infinity))||a.name.localeCompare(b.name,'fr'));
+const artisanRankIdentity={
+ works:card=>artisanWorkKey(card),tcgs:card=>tcgCanonical(card.tcg)||null,
+ sets:card=>norm(card.tcg)&&norm(card.set)?setGroupKey(card.tcg,card.set):null
+};
+const artisanSorted=(rows,metric)=>statsRanked(rows,row=>metric==='name'?null:row[metric],{
+ members:metric==='cards'||Object.hasOwn(artisanRankIdentity,metric)?row=>row.members:undefined,
+ identity:artisanRankIdentity[metric]
+});
 const artisanMetric=(value,key)=>!Number.isFinite(value)?'—':
  ['prestige','average','depth'].includes(key)?atlasScore.format(value):atlasCount(value);
 const artisanSample=(row,key)=>key==='average'&&Number.isFinite(row.average)?' · '+statCardCount(row.sample):'';
@@ -115,7 +121,7 @@ function artisanCategory(control){
 function artisanPodium(rows,mode,key){
  const ranked=artisanSorted(rows,mode).filter(row=>Number.isFinite(row[mode]));
  if(!ranked.length)return rows.length?'<p class="muted">Donnée indisponible.</p>':statEmpty;
- return podiumMarkup(ranked,row=>row[mode],row=>
+ return podiumMarkup(ranked,row=>
   `<button type="button" class="podium-atlas-card" ${artisanAction(row)}>
     <strong>${esc(row.name)}</strong><small>${artisanMetric(row[mode],mode)} <span>${artisanFigures[mode]}${artisanSample(row,mode)}</span></small>
    </button>`).replace('data-atlas-animate="podium"',`data-atlas-animate="${key}"`);

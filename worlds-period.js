@@ -39,7 +39,7 @@ function atlasFeatureGroups(cards,dimension){
 }
 
 function atlasVolumeCards(window){
- return window.acquisitions.included.map(row=>({...row.fields,id:row.id}));
+ return window.acquisitions.included.map(row=>statsScopedCard(row));
 }
 
 function atlasColorComposition(cards){
@@ -53,8 +53,8 @@ function atlasColorComposition(cards){
 }
 
 function atlasNatureGroups(cards){
- const groups={TCG:[],TCC:[],unknown:[]};
- for(const card of cards)groups[card.tcc===true?'TCC':card.tcc===false?'TCG':'unknown'].push(card);
+ const groups={TCG:[],TCC:[]};
+ for(const card of cards)groups[card.tcc===true?'TCC':'TCG'].push(card);
  return groups;
 }
 
@@ -144,13 +144,15 @@ function atlasPrestigeNote(model){
 
 function atlasRanking(model,dimension,mode){
  const groups=model.distributions[dimension].groups;
- if(mode==='volume')return groups.map(group=>({...group,value:group.cards.length,count:group.cards.length}));
+ if(mode==='volume')return statsRanked(groups.map(group=>({...group,value:group.cards.length,count:group.cards.length})),
+  row=>row.value,{members:row=>row.cards});
  const prestige=atlasPrestigeModel(model);
  if(!prestige.complete)return [];
- return groups.map(group=>{
+ const ranked=groups.map(group=>{
   const {total,count}=atlasGroupPrestige(group,prestige);
   return {...group,count,value:mode==='prestige'?total:statsMeasures.proportion(total,count)};
- }).filter(row=>Number.isFinite(row.value)).sort((a,b)=>b.value-a.value||a.label.localeCompare(b.label,'fr'));
+ }).filter(row=>Number.isFinite(row.value));
+ return statsRanked(ranked,row=>row.value);
 }
 
 function atlasDisplayShare(label,value,total){
@@ -160,7 +162,7 @@ function atlasDisplayShare(label,value,total){
 
 function atlasTcgPanel(model){
  const mode=atlasTcgMode,rows=atlasRanking(model,'tcg',mode);
- const ranks=podiumRanks(rows,row=>row.value);
+ const ranks=podiumRanks(rows);
  const tabs=[['volume','Volume'],['prestige','Prestige total'],['average','Prestige moyen']];
  const display=({value,count})=>{
   if(mode==='average')return prestigeMark(value)+` <small>· ${atlasPlural(count,'carte')}${count===1?' · base limitée':''}</small>`;
@@ -171,7 +173,7 @@ function atlasTcgPanel(model){
   total:model.cards.length,categoryLabel:'TCG',center:atlasRingCenter(rows.length,'TCG')
  }):'';
  const rest=rows.map((row,i)=>[row,ranks[i]]).filter(([,rank])=>rank>3);
- const podium=podiumMarkup(rows,row=>row.value,row=>`<button type="button" class="podium-atlas-card" data-stat-key="tcg" data-stat-value="${esc(row.key)}">
+ const podium=podiumMarkup(rows,row=>`<button type="button" class="podium-atlas-card" data-stat-key="tcg" data-stat-value="${esc(row.key)}">
   <strong>${esc(row.label)}</strong><small>${display(row)}</small>
  </button>`);
  return `<section class="stat-panel atlas-section atlas-tcg"><h3>Classement des TCG</h3>
@@ -184,16 +186,15 @@ function atlasTcgPanel(model){
 }
 
 function atlasNature(model){
- const {TCG:g,TCC:c,unknown}=model.nature,total=g.length+c.length;
+ const {TCG:g,TCC:c}=model.nature,total=model.cards.length;
  const label=(title,cards)=>`<div><small>${title}</small>
   <strong>${total?atlasPercent(cards.length/total):'—'}</strong>
   ${cards.length?statButton('nature',title,'',atlasPlural(cards.length,'carte')):
-   `<span>${!total&&(unknown.length||model.precision)?'Volume indisponible':atlasPlural(0,'carte')}</span>`}</div>`;
+   `<span>${!total&&model.precision?'Volume indisponible':atlasPlural(0,'carte')}</span>`}</div>`;
  return `<section class="stat-panel atlas-section atlas-nature" data-atlas-animate="nature">
   <h3>Nature ${model.monthly?'des acquisitions':'de la collection'}</h3>
   <div class="atlas-nature-labels">${label('TCG',g)}${label('TCC',c)}</div>
   ${total?atlasMeter(g.length/total,'atlas-nature-meter'):''}
-  ${unknown.length?stats220Row('Nature non documentée',atlasCount(unknown.length),null,{filter:'nature',value:'unknown'}):''}
  </section>`;
 }
 
@@ -207,7 +208,7 @@ function atlasRarities(model){
  const ring=statRing('atlas-rarity-'+mode,values,{
   total:Math.max(total??0,statsMeasures.sum(values.map(row=>row[1]))),colors,limit:Infinity,center:atlasRingCenter(rows.length,'Raretés')
  });
- const ranks=podiumRanks(rows,row=>row.value);
+ const ranks=podiumRanks(rows);
  const display=n=>atlasDisplayShare(prestige?prestigeMark(n):atlasCount(n),n,total);
  const ranking=rows.map(({key,label,cards,value:n},i)=>{
   const family=rarityFamilies().find(f=>f.id===key);
@@ -334,7 +335,7 @@ function atlasPreview(context){
 let atlasCollectionScope=null;
 
 function atlasScopedGroup(model,key,value){
- if(key==='nature')return {label:value==='unknown'?'Nature non documentée':value,cards:model.nature[value]||[]};
+ if(key==='nature')return {label:value,cards:model.nature[value]||[]};
  if(key==='colorCount'){
   if(value==='multi')return {label:'Multicolores',cards:[...model.composition]
    .filter(([count])=>count>1).flatMap(([,cards])=>cards)};

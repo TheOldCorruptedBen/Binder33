@@ -129,7 +129,7 @@ function timeReportRanking(id,rows,{title,display=statCountFormat.format,ring=fa
  if(!Array.isArray(rows))return '';
  const ranked=statRankedRows(rows.filter(row=>Array.isArray(row)&&typeof row[0]==='string'&&Number.isFinite(row[1])&&row[1]>=0));
  if(!ranked.length)return '';
- const ranks=podiumRanks(ranked,row=>row[1]);
+ const ranks=podiumRanks(ranked);
  const start=podium?ranks.filter(rank=>rank<=3).length:0;
  return `${title?`<h4>${title}</h4>`:''}${ring?statRing('time-'+id,ranked,{total:ring===true?undefined:ring,categoryLabel}):''}
   ${podium?statPodium('time-'+id,ranked,display):''}
@@ -146,7 +146,7 @@ function timeReportEvolution(capsule,previous) {
 }
 
 function journalCapsuleReport(capsule,previous,live,number) {
- const fields=heritageMirrorRows(capsule),snapshot=capsule.prestige;
+ const snapshot=capsule.prestige;
  const category=(icon,title,body,open=false)=>body?`<details class="viz-report-fold jt-report-fold" name="capsule-report" ${open?'open':''}>
   <summary>${timeGlyph(timeReportIcons[icon])}<span>${title}</span></summary><div class="viz-report-content">${body}</div></details>`:'';
  const top=rows=>statRankedRows(Array.isArray(rows)?rows:[])[0]?.[0];
@@ -159,7 +159,9 @@ function journalCapsuleReport(capsule,previous,live,number) {
    ${timeCapsuleIdentity(capsule,live,number)}
    <div><h2 id="viz-report-title">Instantané de l’Expédition</h2><button type="button" autofocus aria-label="Fermer l’instantané">Fermer</button></div>
   </div>`,
-  body:category('compass','L’Expédition à cette époque',
+  get body(){
+   const fields=heritageMirrorRows(capsule);
+   return category('compass','L’Expédition à cette époque',
    timeCapsuleMetrics(capsule)+
    (capsule.title?`<p class="jt-collector-title">${esc(capsule.title)}</p>`:'')+
    (top(capsule.tcg)?`<p>TCG dominant · <strong>${esc(top(capsule.tcg))}</strong></p>`:'')+
@@ -184,6 +186,7 @@ function journalCapsuleReport(capsule,previous,live,number) {
    '<p>Prestige historique indisponible.</p>')+
   category('artisans','Les Artisans',timeReportFacts(fields['Les Artisans']))+
   category('lands','Les Échos du temps',timeReportFacts(fields['Les Échos du temps']))+
-  category('pages','Les Chroniques de l’Expédition',timeReportFacts(fields['Les Chroniques de l’Expédition']))
+  category('pages','Les Chroniques de l’Expédition',timeReportFacts(fields['Les Chroniques de l’Expédition']));
+  }
  };
 }

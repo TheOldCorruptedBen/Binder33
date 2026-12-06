@@ -14,12 +14,10 @@ function chronicleShopKey(name){
 }
 
 function chronicleAcquisitionCard(row){
- const {current,fields,id}=row;
- const display=statsHistoricalPrintMatches(current,fields)?current:null;
- const card={...display,...fields,id};
+ const card=statsScopedCard(row);
  if(card.shop){
   const key=chronicleShopKey(card.shop);
-  card.shop=norm(display?.shop)===key?display.shop:key===norm(card.shop)?card.shop:shopNames().find(name=>norm(name)===key)||card.shop;
+  card.shop=norm(row.current?.shop)===key?row.current.shop:shopNames().find(name=>norm(name)===key)||card.shop;
  }
  return card;
 }
@@ -59,16 +57,16 @@ function chronicleRhythm(window,coverage,now){
  const selection=window.acquisitions,byDay=chronicleGroup(selection.included,row=>row.time.day);
  const incompleteDays=new Set(selection.uncertain.filter(row=>row.time).map(row=>row.time.day));
  const missing=selection.uncertain.some(row=>!row.time);
- const elapsed=Math.max(0,window.end-start);
- const today=statsParisDay(now),first=elapsed?statsParisDay(start):null,last=elapsed?statsParisDay(window.end-1):null;
- const observable=elapsed&&!missing?(Date.parse(last)-Date.parse(first))/chronicleDayMillis+1-
+ const today=statsParisDay(now),first=start<window.end?statsParisDay(start):null,last=first?statsParisDay(window.end-1):null;
+ const elapsed=first?(Date.parse(last)-Date.parse(first))/chronicleDayMillis+1:null;
+ const observable=elapsed!==null&&!missing?elapsed-
   [...incompleteDays].filter(day=>day>=first&&day<=last&&!byDay.has(day)).length:null;
  const uncertainVolume=selection.uncertain.length>0;
  const knownActive=byDay.size;
  return {byDay,elapsed,first,last,observable,today,uncertainVolume,missing,incompleteDays,
   days:knownActive,volume:selection.included.length,runs:chronicleRuns(byDay.keys(),today,
    !!last&&last===today&&!missing&&!incompleteDays.has(today)&&!incompleteDays.has(statsShiftDay(today,{days:-1}))),
-  cadence:uncertainVolume?null:statsMeasures.proportion(selection.included.length,elapsed/chronicleDayMillis),
+  cadence:uncertainVolume?null:statsMeasures.proportion(selection.included.length,elapsed),
   activeCadence:uncertainVolume?null:statsMeasures.proportion(selection.included.length,knownActive),
   rate:statsMeasures.proportion(knownActive,observable)};
 }
@@ -94,13 +92,13 @@ function chronicleDiscoveries(context){
    .filter(Boolean).flatMap(card=>features(card)||[]));
   for(const group of result.groups){
    if(group.kind!=='first-discovery'||known.has(group.key)||context.period.coverage!=='covered')continue;
-   const earliest=group.rows.filter(row=>!group.rows.some(other=>other!==row&&other.time.end<=row.time.start));
-   if(earliest.length!==1){certain=false;continue;}
-   const [row]=earliest;
+   const [row,...later]=group.rows;
+   if(later.some(other=>!statsAcquisitionOrderKnown(row,other))){certain=false;continue;}
    if(row.current&&!features(row.current)?.includes(group.key)){certain=false;continue;}
    if(!result.complete){certain=false;continue;}
    const label=chronicleFeatures(row.fields,category).find(([key])=>key===group.key)?.[1];
-   const shop=renownEligible(row.fields)?chronicleShopKey(row.fields.shop):'';
+   const acquired=chronicleAcquisitionCard(row);
+   const shop=renownEligible(acquired)?chronicleShopKey(acquired.shop):'';
    awards.push({category,key:group.key,row,label,date:row.time.day,shop,card:row.current,record:row.fields});
   }
   return certain;
@@ -131,13 +129,12 @@ function chronicleShopEvidence(card){
 
 function chronicleMonthlyShops(cards,rows,prestige,discoveries,context){
  const dates=new Map(rows.map(row=>[row.id,{date:row.time.day}]));
- const historical=[...(context.before.archives.cards||[]),...context.before.acquisitions.included.map(row=>row.fields)];
+ const historical=[...(context.before.archives.cards||[]),...context.before.acquisitions.included.map(chronicleAcquisitionCard)];
  const known=new Set(historical.filter(renownEligible).map(card=>chronicleShopKey(card.shop)));
  const historyComplete=context.before.archives.complete&&!context.before.acquisitions.uncertain.length&&historical.every(chronicleShopEvidence);
- const attributed=new Set(rows.filter(row=>chronicleShopEvidence(row.fields)&&renownEligible(row.fields)).map(row=>row.id));
- const discoveryKnown=discoveries.complete.every(Boolean)&&rows.every(row=>chronicleShopEvidence(row.fields));
- const shops=shopRows(cards.filter(card=>attributed.has(String(card.id)))).map(({name,cards:members})=>{
-  const key=chronicleShopKey(name);
+ const discoveryKnown=discoveries.complete.every(Boolean)&&cards.every(chronicleShopEvidence);
+ const shops=[...chronicleGroup(cards.filter(renownEligible),card=>chronicleShopKey(card.shop))].map(([key,members])=>{
+  const name=shopNames().find(label=>norm(label)===key)||members[0].shop;
   const dimensions=renownFeatures.map(()=>new Set());
   for(const card of members)renownCharacteristics({...card,lang:resolveReference('lang',card.lang),
    type:resolveReference('type',card.type),rarity:resolveReference('rarity',card.rarity)})
@@ -148,12 +145,11 @@ function chronicleMonthlyShops(cards,rows,prestige,discoveries,context){
   const discovery=footprint.reduce((sum,item)=>sum+renownFeatures[item.category].weight,0);
   const diversity=dimensions.reduce((sum,values,i)=>sum+(i===4?0:values.size),0);
   const raw=[scorePrestige.total,discoveryKnown?discovery:null,diversity,members.length,visits];
-  const knownVisit=rows.some(row=>renownEligible(row.fields)&&chronicleShopKey(row.fields.shop)===key);
-  const status=known.has(key)?'Déjà connue':historyComplete&&knownVisit&&context.period.coverage==='covered'?'Nouvelle Échoppe':'Antériorité indéterminée';
+  const status=known.has(key)?'Déjà connue':historyComplete&&context.period.coverage==='covered'?'Nouvelle Échoppe':'Antériorité indéterminée';
   return {name,key,cards:members,worlds:dimensions[0].size,sets:dimensions[5].size,raw,footprint,visits,status,scorePrestige,
    ...chronicleProsperity(raw,context.period.coverage==='covered'&&!context.period.acquisitions.uncertain.length,discovery)};
  });
- return {shops,dates,shopEvidence:rows.every(row=>chronicleShopEvidence(row.fields))};
+ return {shops,dates,shopEvidence:cards.every(chronicleShopEvidence)};
 }
 
 function chronicleSessionTime(rows,window){
@@ -222,7 +218,7 @@ let chroniclePeriodMemo,chronicleArchiveMemo;
 function chronicleArchive(sources,asOf){
  const minute=Math.floor(asOf/60000);
  if(chronicleArchiveMemo?.sources===sources&&chronicleArchiveMemo.minute===minute)return chronicleArchiveMemo;
- const bounds=chronicleBounds(sources),window={start:-Infinity,end:asOf};
+ const bounds=chronicleBounds(sources),window={start:-Infinity,end:asOf,observedDay:statsParisDay(asOf)};
  const selection=statsPeriodSelection(sources.acquisitions,window);
  const timeline={...window,coverage:'covered',acquisitions:selection};
  const context={collection:sources.cards,before:{archives:sources.archives,acquisitions:{included:[],uncertain:[]}},period:timeline};
@@ -295,13 +291,13 @@ function chroniclePeriodModel(context=statsTemporalContext()){
  if(monthly){
   const previous=context.previous;
   const old=chronicleRhythm(previous,archive.bounds,context.asOf);
-  const oldShops=new Set(previous.acquisitions.included.filter(row=>renownEligible(row.fields)&&!row.fields.estimated?.includes('shop'))
-   .map(row=>chronicleShopKey(row.fields.shop)));
+  const oldCards=previous.acquisitions.included.map(chronicleAcquisitionCard);
+  const oldShops=new Set(oldCards.filter(renownEligible).map(card=>chronicleShopKey(card.shop)));
   const oldClosed=archive.closed.all.filter(row=>statsTimePosition(row.close,previous)==='inside');
   const oldTime=chronicleSessionTime(archive.closed.all,previous);
   const comparable=context.period.coverage==='covered'&&previous.coverage==='covered';
   const acquisitionComparable=statsMeasureEligibility(context,'acquisitions').eligible;
-  const shopComparable=periodic.shopEvidence&&previous.acquisitions.included.every(row=>chronicleShopEvidence(row.fields));
+  const shopComparable=periodic.shopEvidence&&oldCards.every(chronicleShopEvidence);
   model.previous={old,shops:oldShops.size,closed:oldClosed.length,time:oldTime,
    comparable,acquisitionComparable,shopComparable,sessionsComparable:comparable&&!uncertainSessions&&
     archive.closed.all.every(row=>!['boundary','unknown'].includes(statsTimePosition(row.close,previous)))};

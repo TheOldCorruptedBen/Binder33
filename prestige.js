@@ -31,8 +31,7 @@ const prestigeHonors = [
 const prestigeDiamondPath = '<path d="M6 4h12l4 6-10 11L2 10zM2 10h20M6 4l3 6 3 11 3-11 3-6"/>';
 const prestigeDiamond = '<svg class="prestige-diamond" viewBox="0 0 24 24" aria-hidden="true">'+prestigeDiamondPath+'</svg>';
 const prestigeEmblem = '<svg class="prestige-emblem" viewBox="0 0 80 80" aria-hidden="true"><path d="M40 3 67 14 77 40 66 66 40 77 14 66 3 40 14 14zM40 10l21 9 9 21-9 21-21 9-21-9-9-21 9-21z"/><g transform="translate(16 15) scale(2)">'+prestigeDiamondPath+'</g></svg>';
-const prestigeFormat = new Intl.NumberFormat('fr-FR',{maximumFractionDigits:2});
-const prestigeNumber = n => prestigeFormat.format(n);
+const prestigeNumber = n => (prestigeNumber.formatter??=statsDisplayNumber(2)).format(n);
 const prestigeMark = n => '<span class="prestige-mark" aria-label="Prestige '+prestigeNumber(n)+'">'+prestigeDiamond+' '+prestigeNumber(n)+'</span>';
 
 function prestigeValidDate(value) {

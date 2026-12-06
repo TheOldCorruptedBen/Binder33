@@ -73,11 +73,13 @@ function travelSeal(exploration) {
  </svg>`;
 }
 
+function chronicleDuration(durationInMinutes) {
+ const minutes=Math.floor(durationInMinutes);
+ return minutes>=60?`${Math.floor(minutes/60)}h${String(minutes%60).padStart(2,'0')}`:`${minutes} min`;
+}
+
 function travelDuration(duration) {
- if(duration===null)return 'Durée inconnue';
- const mins=Math.floor(duration/60000);
- return mins>=60?`${Math.floor(mins/60)} h ${String(mins%60).padStart(2,'0')} min`:
-  mins>0?`${mins} min`:`${Math.floor(duration/1000)} s`;
+ return Number.isFinite(duration)?chronicleDuration(duration/60000):'Durée inconnue';
 }
 
 function travelElapsed(exploration) {
