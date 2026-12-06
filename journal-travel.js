@@ -300,7 +300,7 @@ function travelReportTreasures(row,liveIds) {
    const jewel=best&&String(best.card.id)===String(card.id);
    const value=jewel?best.value:row.archivedPrestige.has(String(card.id))?
     row.archivedPrestige.get(String(card.id)):prestigeValue(card);
-   const newSet=Array.isArray(exploration.knownSets)&&!exploration.knownSets.includes(norm(card.tcg)+'|'+norm(card.set));
+   const newSet=Array.isArray(exploration.knownSets)&&!explorationKnowsSet(exploration,card);
    return `<li${jewel?' class="travel-treasure-jewel"':''}>
     <div class="travel-treasure-heading">
      ${travelReportCardName(card,liveIds.has(String(card.id)))}

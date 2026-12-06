@@ -147,7 +147,7 @@ function explorationCaptureMission(exploration,rows) {
   ...explorationMissionTreasures(state.cards,new Set(cards.map(card=>String(card.id)))),
   ['Vestiges du Passé',all.filter(card=>card.vestige===true).map(card=>card.name)],
   ['Joyau de l’exploration',prestige?.best?.value>=20?[prestige.best.card.name]:[]],
-  ['Nouveaux sets',knows('knownSets')?exUnique(all.filter(card=>card.set&&!exploration.knownSets.includes(norm(card.tcg)+'|'+norm(card.set))).map(card=>card.set)):[]],
+  ['Nouveaux sets',knows('knownSets')?[...new Map(all.filter(card=>card.set&&!explorationKnowsSet(exploration,card)).map(card=>[setEditionKey(card.tcg,card.set),card.set+' · '+card.tcg])).values()]:[]],
   ['Nouvelles langues',knows('knownLanguages')?exUnique(all.map(card=>card.lang).filter(lang=>lang&&!exploration.knownLanguages.includes(norm(lang)))):[]]
  ].filter(([,names])=>names.length);
  const report={version:1,duration:travelElapsed(exploration),cards:cards.length+removed.length,

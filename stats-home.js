@@ -60,7 +60,7 @@ function statsCapsuleMembership(capsule){
 function statsHistoricalPrintMatches(current,record) {
  return current&&record.tcg&&record.ref&&record.set&&record.lang&&
   tcgCanonical(record.tcg)===tcgCanonical(current.tcg)&&norm(record.ref)===norm(current.ref)&&
-  setGroupKey(record.tcg,resolveReference('set',record.set))===setGroupKey(current.tcg,current.set)&&
+  setGroupKey(record.tcg,record.set)===setGroupKey(current.tcg,current.set)&&
   norm(resolveReference('lang',record.lang))===norm(current.lang);
 }
 

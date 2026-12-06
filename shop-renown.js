@@ -47,7 +47,7 @@ function renownHistory(){
    const matches=record.id==null?state.cards.filter(card=>
     norm(card.name)===norm(record.name)&&norm(card.ref)===norm(record.ref)&&
     tcgCanonical(card.tcg)===tcgCanonical(record.tcg)&&
-    setGroupKey(card.tcg,card.set)===setGroupKey(record.tcg,resolveReference('set',record.set))&&
+    setGroupKey(card.tcg,card.set)===setGroupKey(record.tcg,record.set)&&
     norm(card.lang)===norm(resolveReference('lang',record.lang))&&
     norm(card.type)===norm(resolveReference('type',record.type))):[];
    const id=record.id==null?(matches.length===1?String(matches[0].id):null):String(record.id);
@@ -61,7 +61,7 @@ function renownHistory(){
     field==='colors'?Array.isArray(record.colors)||!!current:Object.hasOwn(record,field)||!!current);
    historical.lang=resolveReference('lang',historical.lang);
    historical.type=resolveReference('type',historical.type);
-   historical.set=resolveReference('set',historical.set);
+   historical.set=resolveSetName(historical.tcg,historical.set);
    historical.rarity=resolveReference('rarity',historical.rarity);
    const shop=Object.hasOwn(record,'shop')?(renownEligible(historical)?norm(historical.shop):''):
     current&&renownEligible(current)&&(!record.origin||personalOrigins.includes(record.origin))?norm(current.shop):'';

@@ -52,7 +52,7 @@ function prestigeAcquisitionDates() {
       if(id == null) {
         const matches = state.cards.filter(candidate=>norm(candidate.name)===norm(card.name) &&
           norm(candidate.ref)===norm(card.ref) && tcgCanonical(candidate.tcg)===tcgCanonical(card.tcg) &&
-          setGroupKey(candidate.tcg,candidate.set)===setGroupKey(card.tcg,resolveReference('set',card.set)) &&
+          setGroupKey(candidate.tcg,candidate.set)===setGroupKey(card.tcg,card.set) &&
           norm(candidate.lang)===norm(resolveReference('lang',card.lang)) &&
           norm(candidate.type)===norm(resolveReference('type',card.type)));
         if(matches.length!==1) continue;
