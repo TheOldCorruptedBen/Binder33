@@ -81,6 +81,7 @@ function refreshStatsTemporalSelectors(){
  refreshArtisanPeriod(context);
  refreshTimeEchoes(context);
  refreshChroniclePeriod(context);
+ refreshKnowledgePeriod(context);
 }
 
 function updateStatsTemporalSelector(root,context){
@@ -100,10 +101,13 @@ function updateStatsTemporalSelector(root,context){
  const position=context.months.indexOf(context.month);
  root.querySelector('[data-period-step="1"]').disabled=position===context.months.length-1;
  root.querySelector('[data-period-step="-1"]').disabled=position===0;
- const coverage=context.period.coverage==='partial'?'Historique incomplet.':
-  context.period.coverage==='unknown'?'Couverture historique inconnue.':
-  context.previous.coverage!=='covered'&&context.period.fraction>0?'Comparaison indisponible.':'';
- const home=root.id==='stats-period-header'&&(page==='shop-map'||page==='stats'&&(!statsSection||['worlds','companions','treasures','artisans','time','chronicles'].includes(statsSection)));
+ const knowledge=page==='stats'&&statsSection==='knowledge';
+ const period=knowledge?knowledgeWindow(knowledgeSources(),context.period):context.period;
+ const previous=knowledge?knowledgeWindow(knowledgeSources(),context.previous):context.previous;
+ const coverage=period.coverage==='partial'?'Historique incomplet.':
+  period.coverage==='unknown'?'Couverture historique inconnue.':
+  previous.coverage!=='covered'&&period.fraction>0?'Comparaison indisponible.':'';
+ const home=root.id==='stats-period-header'&&(page==='shop-map'||page==='stats'&&(!statsSection||['worlds','companions','treasures','artisans','time','chronicles','knowledge'].includes(statsSection)));
  const sky=root.id==='stats-period-header'&&page==='sky';
  const globalNote=sky?'Le Ciel représente la collection actuelle.':'Valeurs globales · Vue mensuelle à venir.';
  const label=home?(context.period.fraction<1?`${statPercentFormat.format(context.period.fraction)} du mois écoulé.`:''):globalNote;

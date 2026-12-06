@@ -174,7 +174,3 @@ function statsHomeMonthlyPhysical(context,binder){
  const earlier=fill(prior),occupied=fill(ids.size);
  return {earlier,added:occupied-earlier,remaining:capacity-occupied,capacity,contribution:100*(occupied-earlier)/capacity};
 }
-
-function statsHomeMonthlyPreviews(){
- return {knowledge:['Aperçu mensuel à venir']};
-}

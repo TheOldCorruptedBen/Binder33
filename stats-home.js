@@ -269,29 +269,6 @@ function statsHomePhysicalMarkup(context) {
  </section>`;
 }
 
-function statsHomeKnowledge() {
- const totals=Object.values(state.binderQuizKnowledge||{}).reduce((sum,entry)=>{
-  if(!entry)return sum;
-  return {correct:sum.correct+(Number(entry.correct)||0),wrong:sum.wrong+(Number(entry.wrong)||0)};
- },{correct:0,wrong:0});
- return {...totals,total:totals.correct+totals.wrong};
-}
-
-function statsKnowledgePercent(correct,total) {
- return (total?100*correct/total:0).toFixed(2).replace('.',',')+' %';
-}
-
-function statsHomePreviews(values) {
- const {correct,total}=statsHomeKnowledge();
- const count=(n,label,plural=label+'s')=>n+' '+(n===1?label:plural);
- return {
-  worlds:[count(values[1],'TCG','TCG'),count(values[2],'set'),count(values[3],'langue')],
-  companions:[count(contributorCounts().length,'compagnon'),count(guideCounts().length,'guide')],
-  treasures:[count(trioGroups(state.cards).length,'trio'),count(refletGroups(state.cards).ordinary.length,'reflet'),count(state.cards.filter(c=>c.relic).length,'relique')],
-  knowledge:[count(total,'réponse'),statsKnowledgePercent(correct,total)+' de réussite']
- };
-}
-
 const statsHomeArt={
  worlds:'<circle cx="81" cy="50" r="26"/><circle cx="81" cy="50" r="17" stroke-dasharray="2 5"/><path d="M56 42q22 15 50 7M65 70q12-19 9-44"/><ellipse cx="81" cy="49" rx="53" ry="15" transform="rotate(-27 81 49)"/><circle cx="39" cy="69" r="5" class="b33-art-fill"/><circle cx="113" cy="14" r="7"/><path d="M24 28h10m-5-5v10M123 70h10m-5-5v10"/>',
  companions:'<circle cx="80" cy="34" r="12"/><path d="M54 82v-6a26 26 0 0 1 52 0v6M47 64a19 19 0 0 0-19 19m19-57a9 9 0 1 0 0 18m70 20a19 19 0 0 1 19 19m-19-57a9 9 0 1 1 0 18"/><path d="M70 82v-9m20 9v-9M80 9v10m-5-5h10M21 45h9m-4-4v8"/>',
@@ -309,14 +286,14 @@ function statsHomePreviewMarkup(key,items){
 }
 
 function statsHomePeriodPreviews(model){
- const previews=model.context.mode==='monthly'?statsHomeMonthlyPreviews(model):
-  statsHomePreviews(model.metrics.map(entry=>entry.value));
+ const previews={};
  previews.worlds=atlasPreview(model.context);
  previews.companions=companionPreview(model.context);
  previews.treasures=treasurePreview(model.context);
  previews.artisans=artisanPreview(model.context);
  previews.time=echoStatsPreview(model.context);
  previews.chronicles=chroniclePreview(model.context);
+ previews.knowledge=knowledgePreview(model.context);
  return previews;
 }
 

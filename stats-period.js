@@ -180,15 +180,21 @@ function statsCoverageStart(sources,now,{earliestPossible=false}={}){
 }
 
 function statsAvailableMonths(now=Date.now(),sources=statsPeriodSources()){
- const first=statsCoverageStart(sources,now,{earliestPossible:true});
+ const acquisitionStart=statsCoverageStart(sources,now,{earliestPossible:true});
+ const answerStart=knowledgeCoverageStart();
+ const first=[acquisitionStart,answerStart].filter(at=>at!==null&&at<=now).reduce((min,at)=>Math.min(min,at),Infinity);
  const current=statsParisDay(now).slice(0,7),months=[current];
- const oldest=first===null?current:statsParisDay(first).slice(0,7);
+ const oldest=Number.isFinite(first)?statsParisDay(first).slice(0,7):current;
  while(months.at(-1)>oldest)months.push(statsShiftDay(months.at(-1)+'-01',{months:-1}).slice(0,7));
  return months;
 }
 
+function statsPeriodCoverage(window,since){
+ return since===null?'unknown':since<=window.start?'covered':since>=window.end?'unknown':'partial';
+}
+
 function statsWindowData(window,sources,since){
- return {...window,coverageEvidence:since===null?null:'journal-start',coverage:since===null?'unknown':since<=window.start?'covered':since>=window.end?'unknown':'partial',
+ return {...window,coverageEvidence:since===null?null:'journal-start',coverage:statsPeriodCoverage(window,since),
   acquisitions:statsPeriodSelection(sources.acquisitions,window),
   activities:statsPeriodSelection(sources.activities,window)};
 }

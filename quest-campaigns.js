@@ -301,10 +301,12 @@ function masteryOpen(token) {
     validate.disabled=question.mode==='order'?selected.length!==buttons.length:!selected.length;
   };
   const submit=()=>{
+    if(!dialog.open||task.cases[task.progress]!==question)return;
     if(questAction(token)?.task!==task||checkBinderStorage()) return dialog.close();
     const values=selected.map(index=>question.options[index]);
     const correct=values.length===question.answer.length && question.answer.every((answer,index)=>
       question.mode==='order'?answer===values[index]:values.includes(answer));
+    knowledgeTaskAnswer(task,question,task.progress,correct,{retry:true,finished:correct&&task.progress+1>=task.target});
     if(correct) {
       task.progress++;
       questUpdate(quest);
