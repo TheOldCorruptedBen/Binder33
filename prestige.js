@@ -522,6 +522,8 @@ function prestigeBindCsv(pane, columns, getRows) {
         if(unavailable.length)card.integrityUnavailable=unavailable;
         else delete card.integrityUnavailable;
         card.firstEdition = ['oui','true','1'].includes(norm(card.firstEdition));
+        if(['oui','true','1'].includes(norm(card.selfPublished))) card.selfPublished=true;
+        else delete card.selfPublished;
         const color = card.color;
         delete card.color;
         if(card.year && !validYear(card.year) || card.month && (!card.year || !validMonth(card.month))) {
@@ -549,7 +551,7 @@ function prestigeBindCsv(pane, columns, getRows) {
           if(isBinder33Day(now)) card.binder33Xp=true;
           registerTcg(card.tcg);
           for(const field of keys) {
-            if(card[field] && !state.lists[field].includes(card[field])) state.lists[field].push(card[field]);
+            if((field!=='publisher'||!card.selfPublished) && card[field] && !state.lists[field].includes(card[field])) state.lists[field].push(card[field]);
           }
           const exploration = exActive();
           if(exploration) card.explorationId = exploration.id;

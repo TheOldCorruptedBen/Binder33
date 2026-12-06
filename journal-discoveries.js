@@ -1,6 +1,6 @@
 const journalUndatedPeriod='archives';
 const journalDiscoveryFields=['name','ref','tcg','set','lang','type','rarity','colors','origin','donor','boosterChooser','shop',
- 'publisher','publisherSecondary','illustrator','illustratorSecondary','illustratorUncredited','year','month','relic','vestige','tcc'];
+ 'publisher','publisherSecondary','selfPublished','illustrator','illustratorSecondary','illustratorUncredited','year','month','relic','vestige','tcc'];
 const journalDiscoverySupplement=['rarity','colors','publisher','publisherSecondary','illustrator','illustratorSecondary',
  'illustratorUncredited','year','month','origin','donor','boosterChooser','shop'];
 let journalDiscoveryBinder;
@@ -106,6 +106,12 @@ function journalDiscoveryCards(capsule,rows,livePolicy) {
   const raw=saved.prestige;
   const verified=sealed?.get(id);
   if(livePolicy&&current){
+   if((card.selfPublished===true)!==(current.selfPublished===true)){
+    for(const field of ['selfPublished','publisher','publisherSecondary']){
+     if(Object.hasOwn(current,field))card[field]=current[field];
+     else delete card[field];
+    }
+   }
    card.prestige=prestigeDetail(current,prestigeScaleVersion,state.cards,prestigeScaleVersion,livePolicy.groups).total;
    card.scale=prestigeScaleVersion;
    card.rarityBasis=livePolicy.basis;
@@ -170,7 +176,7 @@ function journalDiscoveryStats(cards,events={}) {
  const jewel=completePrestige?prestigeRanked(prestigeKnown,card=>card.prestige)[0]:null;
  const rarity=metric(['rarity'],()=>tally(cards.map(card=>rarityLabel(rarityKey(card.rarity))).filter(Boolean)));
  const illustrated=artists;
- const publishers=metric(['publisher'],()=>publisherRows(cards));
+ const publishers=cards.every(card=>card.selfPublished===true||Object.hasOwn(card,'publisher'))?publisherRows(cards):null;
  const studios=illustrated?.filter(([name])=>illustratorIsStudio(name));
  const illustrators=illustrated?.filter(([name])=>!illustratorIsStudio(name));
  const estimated=[...new Set(cards.flatMap(card=>card.estimated||[]))];
@@ -212,7 +218,7 @@ function journalDiscoveriesSync() {
  const policy=prestigeRarityPolicy();
  const signature=[current,entries.length,entries.reduce((n,entry)=>n+(entry.kind==='acquisitions'?(entry.cards?.length||0):0),0)];
  signature.push(policy.basis,rarityFamilies(),state.cards.map(card=>[
-  card.id,card.rarity,card.type,card.lang,card.tcg,card.set,card.ref,card.year,card.month,card.firstEdition,card.prestigeReference
+  card.id,card.rarity,card.type,card.lang,card.tcg,card.set,card.ref,card.year,card.month,card.firstEdition,card.prestigeReference,card.selfPublished
  ]),state.setFamilies,state.prestigeNames,state.rarityAliases,state.referenceAliases?.rarity);
  for(const capsule of Object.values(capsules))if(capsule.month)signature.push(capsule.month,Boolean(capsule.discoveries),capsule.discoveries?.sealed);
  const key=JSON.stringify(signature);

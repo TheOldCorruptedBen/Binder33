@@ -17,6 +17,7 @@ function artisanNames(card,guild){
 }
 
 function artisanCreditKeys(card,kind,{historical=false}={}){
+ if(kind==='guild'&&card.selfPublished===true)return [];
  const fields=kind==='guild'?['publisher','publisherSecondary']:
   ['illustrator','illustratorSecondary','illustratorUncredited'];
  if(historical&&fields.some(field=>card.estimated?.includes(field)))return null;

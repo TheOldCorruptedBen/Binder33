@@ -228,7 +228,7 @@ function artisanPatrimony(model){
 
 function artisanOverview(context){
  const model=artisanPeriodModel(context),{roster,cards,monthly,counts,partial,changes,discoveries,prestige}=model;
- const independent=cards.filter(card=>!cardPublishers(card).length).length;
+ const independent=cards.filter(cardNeedsPublisher).length;
  const hero=kind=>`<figure>${artisanArt(kind)}<figcaption><strong>${atlasCount(roster.groups[kind].length)}</strong><span>${artisanPlural[kind]}</span></figcaption></figure>`;
  const mode=group=>`<label class="artisan-podium-mode">Classer par<select data-artisan-setting="${group}Mode">${artisanOptions(artisanAxes[group])}</select></label>`;
  const labels=monthly?['Artisans rencontrés','Illustrateurs rencontrés','Studios rencontrés','Guildes rencontrées']:
@@ -545,7 +545,7 @@ function bindArtisans(panel){
    $('main').scrollTop=0;
   }else if(artisanFilter||artisanIds){
    if(rpgSanctionScreen('collection'))return;
-   const cards=artisanIds?[]:artisanFilter==='publisher'?model.cards.filter(card=>!cardPublishers(card).length):
+   const cards=artisanIds?[]:artisanFilter==='publisher'?model.cards.filter(cardNeedsPublisher):
     artisanFilter==='illustratorStatus'?model.cards.filter(card=>illustratorCreditStatus(card)===artisanValue):
     model.cards.filter(card=>artisanNames(card,false).some(name=>norm(name)===norm(artisanValue)));
    const ids=artisanIds?JSON.parse(artisanIds):cards.map(card=>String(card.id));

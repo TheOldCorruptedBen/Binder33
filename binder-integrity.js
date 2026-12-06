@@ -37,7 +37,7 @@ function integrityCardIssues(card,{location,archive,acquisitionDate,today}){
  for(const field of ['name','ref',...keys.filter(key=>!optionalCardLists.has(key))])text(field,card[field]);
  if(card.tcc!==undefined&&typeof card.tcc!=='boolean'&&!issues.some(item=>item.field==='tcg'))issue('tcg','invalid','nature de la carte invalide');
  for(const [field,credits] of [['illustrator',cardIllustrators],['publisher',cardPublishers]]){
-  if(field==='illustrator'&&card.illustratorUncredited===true)continue;
+  if((field==='illustrator'&&card.illustratorUncredited===true)||(field==='publisher'&&card.selfPublished===true))continue;
   if([card[field],card[field+'Secondary']].some(value=>!integrityEmpty(value)&&typeof value!=='string'))issue(field,'invalid');
   else if(!credits(card).length)issue(field,'missing');
  }
