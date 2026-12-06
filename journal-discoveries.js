@@ -15,6 +15,12 @@ function journalCaptureDiscovery(record,card,value){
   prestige:value,scale:prestigeScaleVersion,rarityBasis:prestigeRarityPolicy().basis};
 }
 
+function journalDiscoveryRecordId(record){
+ if(record.id!=null)return record.id;
+ const matches=state.cards.filter(card=>statsHistoricalPrintMatches(card,record)&&norm(card.type)===norm(record.type));
+ return matches.length===1?matches[0].id:null;
+}
+
 function journalDiscoveryLedger() {
  const entries=state.journal?.entries||[],live=new Map(state.cards.map(card=>[String(card.id),card]));
  const seen=new Set(),rows=[];
@@ -26,8 +32,7 @@ function journalDiscoveryLedger() {
    const day=prestigeValidDate(entry.day)&&entry.day.length===10?entry.day:
     Number.isFinite(at)?journalDay(new Date(at)):'';
    if(!day)continue;
-   const byIdentity=record.id==null?state.cards.filter(card=>statsHistoricalPrintMatches(card,record)&&norm(card.type)===norm(record.type)):[];
-   const id=record.id??(byIdentity.length===1?byIdentity[0].id:null);
+   const id=journalDiscoveryRecordId(record);
    const key=id==null?JSON.stringify([norm(record.name),tcgCanonical(record.tcg),norm(record.ref),norm(record.lang),norm(record.type)]):String(id);
    rows.push({record,day,at,id,key,current:live.get(String(id))});
   }
@@ -37,6 +42,41 @@ function journalDiscoveryLedger() {
   if(seen.has(row.key))return false;
   seen.add(row.key);
   return true;
+ });
+}
+
+function binderCompareLocations(a,b){
+ if(!a||!b)return Number(Boolean(b))-Number(Boolean(a));
+ return a.binder-b.binder||a.page-b.page||a.slot-b.slot;
+}
+
+function binderAcquisitionChronology(){
+ const documented=new Map(journalDiscoveryLedger().filter(row=>row.id!=null).map(row=>[String(row.id),row]));
+ const archiveCards=state.capsules?.[journalUndatedPeriod]?.discoveries?.cards;
+ const archiveIds=Array.isArray(archiveCards)?new Set(archiveCards.map(card=>String(card.id))):null;
+ const recorded=new Map();
+ for(const entry of state.journal?.entries||[]){
+  if(entry.kind!=='acquisitions'||!Array.isArray(entry.cards))continue;
+  for(const record of entry.cards){
+   if(!record||typeof record!=='object')continue;
+   const id=journalDiscoveryRecordId(record);
+   if(id!=null&&!recorded.has(String(id)))recorded.set(String(id),entry.day);
+  }
+ }
+ return state.cards.map((card,index)=>{
+  const id=String(card.id),live=documented.get(id),location=binderSlot(index+1);
+  // A dated Journal record takes precedence over undated archive membership.
+  const archive=!live&&(archiveIds?.has(id)||(!archiveIds&&!recorded.has(id)));
+  const verified=!archive&&card.acquisitionDate;
+  return {card,location,archive,day:verified||(live?.day??(archive?'':recorded.get(id))),at:verified?undefined:live?.at};
+ }).sort((a,b)=>{
+  if(a.archive!==b.archive)return a.archive?-1:1;
+  if(a.archive)return binderCompareLocations(a.location,b.location);
+  const aDay=typeof a.day==='string'&&a.day.length===10&&prestigeValidDate(a.day)?a.day:'';
+  const bDay=typeof b.day==='string'&&b.day.length===10&&prestigeValidDate(b.day)?b.day:'';
+  const knownTime=row=>Number.isFinite(row.at)?row.at:Number.POSITIVE_INFINITY;
+  return Number(Boolean(bDay))-Number(Boolean(aDay))||aDay.localeCompare(bDay)||
+   (aDay?knownTime(a)-knownTime(b):0)||binderCompareLocations(a.location,b.location);
  });
 }
 

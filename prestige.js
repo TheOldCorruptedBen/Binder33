@@ -509,6 +509,18 @@ function prestigeBindCsv(pane, columns, getRows) {
         const card = Object.fromEntries(fieldsByColumn.flatMap((field,i)=>field?[[field,row[i].trim()]]:[]));
         if(required.some(field=>!card[field])) throw Error('Une carte a des champs obligatoires vides.');
         delete card.prestigeValue;
+        if(card.releaseDate && (card.releaseDate.length!==10 || !prestigeValidDate(card.releaseDate) ||
+          !validYear(card.releaseDate.slice(0,4)) || card.year && card.year!==card.releaseDate.slice(0,4) ||
+          card.month && Number(card.month)!==Number(card.releaseDate.slice(5,7)))) {
+          throw Error('Une date de sortie exacte est invalide ou incohérente.');
+        }
+        if(card.acquisitionDate && (card.acquisitionDate.length!==10 || !prestigeValidDate(card.acquisitionDate) ||
+          !validYear(card.acquisitionDate.slice(0,4)) || card.acquisitionDate>journalDay(now))) {
+          throw Error('Une date d’acquisition vérifiée est invalide.');
+        }
+        const unavailable=integrityUnavailable({integrityUnavailable:card.integrityUnavailable?.split('|')});
+        if(unavailable.length)card.integrityUnavailable=unavailable;
+        else delete card.integrityUnavailable;
         card.firstEdition = ['oui','true','1'].includes(norm(card.firstEdition));
         const color = card.color;
         delete card.color;

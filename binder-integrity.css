@@ -1,0 +1,32 @@
+#binder-integrity{
+ --integrity-accent:#e8bc83;
+ border-color:#674a34;
+ background:linear-gradient(145deg,#221810,#171718 72%);
+}
+#binder-integrity>summary{gap:10px}
+.integrity-title{display:flex;align-items:center;gap:12px;min-width:0}
+.integrity-title svg{width:37px;height:37px;flex:none;color:var(--integrity-accent)}
+.integrity-title strong,.integrity-title small{display:block;overflow-wrap:anywhere}
+.integrity-title small{margin-top:3px;color:#d4bdab;font-weight:400}
+.integrity-score{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:5px 12px}
+.integrity-score strong{color:var(--integrity-accent);font-size:1.15rem}
+.integrity-score span{color:#e0cbc0;font-size:.86rem}
+#binder-integrity progress{display:block;width:100%;height:8px;margin:9px 0 13px;border:0;border-radius:8px;overflow:hidden;background:#3e3029;color:var(--integrity-accent);appearance:none}
+#binder-integrity progress::-webkit-progress-bar{background:#3e3029}
+#binder-integrity progress::-webkit-progress-value{background:var(--integrity-accent)}
+#binder-integrity progress::-moz-progress-bar{background:var(--integrity-accent)}
+#integrity-card,#integrity-reviewed-card{max-width:100%;text-overflow:ellipsis}
+.integrity-complete{color:#e0cbc0}
+.integrity-issues h3,.integrity-editor-hint h3{margin:12px 0 5px;font-size:.94rem}
+.integrity-list{padding:0;margin:6px 0 12px;list-style:none}
+.integrity-list li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 8px;padding:5px 0;border-bottom:1px solid #49372e;overflow-wrap:anywhere}
+.integrity-list li>div{display:flex;flex-wrap:wrap;align-items:baseline;min-width:0;gap:3px 8px}
+.integrity-list button{font-size:.8rem;margin:0;padding:5px 8px;min-height:36px}
+.integrity-list small{font-weight:700;color:#e8bc83}
+.integrity-list small[data-kind="invalid"]{color:#fba8a8}
+.integrity-list small[data-kind="partial"]{color:#c6b7ef}
+#integrity-edit{margin:2px 0 0;min-height:44px}
+#integrity-unavailable:not([hidden]){margin-top:12px}
+.integrity-editor-hint{margin:10px 0;padding:0 12px 8px;border:1px solid #674a34;border-radius:10px;overflow-wrap:anywhere}
+.integrity-editor-hint ul{padding-inline-start:18px;margin:0}
+.integrity-editor-hint button{margin:0;padding:5px 0;background:none;border:0;text-align:left;color:#e8bc83;text-decoration:underline}
