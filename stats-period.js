@@ -265,7 +265,7 @@ function statsClassifyAcquisitions(context,feature){
 }
 
 const statsPeriodIndicators=Object.freeze({
- influence:{mode:'global',available:true},radiance:{mode:'monthly',available:false},
+ influence:{mode:'global',available:true},radiance:{mode:'monthly',available:true},
  renown:{mode:'global',available:true},prosperity:{mode:'monthly',available:false}
 });
 

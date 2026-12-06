@@ -181,17 +181,7 @@ function statsHomeMonthlyPreviews(model){
  const format=(value,label)=>Number.isFinite(value)?statCountFormat.format(value)+' '+label:'Donnée indisponible';
  const reports=period.activities.included.filter(row=>row.entry.kind==='exploration-report').length;
  const reportsUnknown=period.activities.uncertain.some(row=>row.entry?.kind==='exploration-report')||period.coverage==='unknown';
- const acquisitions=period.acquisitions;
- const contributors=(origin,field,label)=>{
-  if(period.coverage==='unknown'||acquisitions.uncertain.length||acquisitions.included.some(row=>
-   !row.fields.origin||row.fields.origin===origin&&row.fields[field]==null))return null;
-  const count=statsMeasures.distinct(acquisitions.included.filter(row=>row.fields.origin===origin&&norm(row.fields[field])),
-   row=>norm(row.fields[field]));
-  return format(count,label+(count===1?'':'s'));
- };
- const circle=[contributors('gift','donor','compagnon'),contributors('booster','boosterChooser','guide')].filter(Boolean);
  return {
-  companions:circle.length?circle:pending,
   treasures:pending,artisans:pending,time:pending,knowledge:pending,
   chronicles:reportsUnknown?pending:[format(reports,reports===1?'exploration clôturée':'explorations clôturées')]
  };

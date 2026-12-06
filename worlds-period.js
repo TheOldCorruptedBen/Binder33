@@ -88,18 +88,20 @@ function atlasPeriodModel(context){
  return model;
 }
 
-function atlasPrestigeModel(model){
- if(model.prestige)return model.prestige;
- const {context,cards,monthly}=model;
- if(monthly){
+function statsPeriodPrestigeModel(context){
+ if(context.mode==='monthly'){
   const summary=statsHomeMonthPrestige(context.period,context.month===context.months[0]);
-  return model.prestige={...summary,byId:new Map(summary.cards.map(card=>[String(card.id),card.prestige])),
+  return {...summary,byId:new Map(summary.cards.map(card=>[String(card.id),card.prestige])),
    note:summary.basis==='live'?'Évaluation actuelle des acquisitions.':
     summary.basis==='historical'?'Valeurs conservées à la clôture.':'Valeurs enregistrées à l’acquisition.'};
  }
- const policy=prestigeRarityPolicy();
+ const cards=context.collection,policy=prestigeRarityPolicy();
  const byId=new Map(cards.map(card=>[String(card.id),prestigeDetail(card,prestigeScaleVersion,cards,prestigeScaleVersion,policy.groups).total]));
- return model.prestige={complete:true,byId,total:statsMeasures.sum([...byId.values()])};
+ return {complete:true,byId,total:statsMeasures.sum([...byId.values()])};
+}
+
+function atlasPrestigeModel(model){
+ return model.prestige??=statsPeriodPrestigeModel(model.context);
 }
 
 function atlasGroupPrestige(group,prestige){
@@ -362,7 +364,9 @@ function atlasOpenCollection(button){
 }
 
 function atlasRestoreCollectionPreferences(){
- if(atlasReturn?.preferences)({filters,query,sort,currentPage}=atlasReturn.preferences);
+ const position=atlasCollectionScope?.companion?companionReturn:atlasReturn;
+ if(position?.preferences)({filters,query,sort,currentPage}=position.preferences);
+ if(atlasCollectionScope?.companion)companionReturn=null;
  atlasReturn=null;
  atlasCollectionScope=null;
 }
@@ -371,7 +375,7 @@ function atlasCollectionBadge(){
  const {ids,label,month}=atlasCollectionScope;
  const removed=ids.size-state.cards.filter(card=>ids.has(String(card.id))).length;
  return `<div class="atlas-collection-context">
-  <button type="button" id="atlas-collection-back">‹ Mondes Explorés</button>
+  <button type="button" id="atlas-collection-back">‹ ${atlasCollectionScope.companion?'Compagnons de Route':'Mondes Explorés'}</button>
   <small>${esc(label)}${month?' · '+esc(statMonth(month)):''}${removed?' · '+atlasPlural(removed,'carte historique absente de la Collection','cartes historiques absentes de la Collection'):''}</small>
  </div>`;
 }

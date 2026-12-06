@@ -92,3 +92,19 @@
 @media(prefers-reduced-motion:reduce) {
  .companions-route .atlas-enter *,.companions-route .route-title-new { animation: none !important; }
 }
+
+.companions-route .route-radiance {
+ background:radial-gradient(ellipse at top,#57367a70,transparent 72%),#201527;
+ border-color:#79549b;
+}
+.companions-route .route-archives {
+ background:radial-gradient(ellipse at top,#61485360,transparent 72%),#201725;
+ border-color:#a78359;
+}
+.route-imprint-line { display:flex; flex-wrap:wrap; justify-content:space-between; gap:4px 12px; margin:9px 0; }
+.route-imprint details { margin-top:10px; }
+.route-period-note { text-align:center; font-size:.8rem; }
+.companions-route .route-radar-plot:is(circle) { fill:#d9b7ff; }
+.companions-route .atlas-summary .b33-month-change { color:#cebfd9; }
+.companions-route .atlas-summary .b33-month-up { color:#82e8a4; }
+.companions-route .atlas-summary .b33-month-down { color:#ff9da7; }

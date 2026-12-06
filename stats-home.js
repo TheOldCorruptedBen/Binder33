@@ -321,6 +321,7 @@ function statsHomePeriodPreviews(model){
  const previews=model.context.mode==='monthly'?statsHomeMonthlyPreviews(model):
   statsHomePreviews(model.metrics.map(entry=>entry.value));
  previews.worlds=atlasPreview(model.context);
+ previews.companions=companionPreview(model.context);
  return previews;
 }
 

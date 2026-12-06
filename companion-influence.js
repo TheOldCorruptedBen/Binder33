@@ -73,20 +73,26 @@ function companionHistory() {
  return {dates,discovery,arrivals};
 }
 
-function companionInfluence({contributions,prestige,discoveries,variety,months}) {
- const points=(curve,[gifts,guides])=>{
-  const direct=curve(gifts);
-  // Weight the marginal gain so the ratio holds after the nonlinear curve.
-  const guided=(curve(gifts+guides)-direct)*companionInfluenceWeights.guide;
-  return Math.round((direct*companionInfluenceWeights.gift+guided)*10);
- };
+function companionRolePoints(curve,values){
+ if(!values)return null;
+ const [gifts,guides]=values;
+ const direct=curve(gifts);
+ const guided=(curve(gifts+guides)-direct)*companionInfluenceWeights.guide;
+ return Math.round((direct*companionInfluenceWeights.gift+guided)*10);
+}
+
+function companionContributionPillars({contributions,prestige,discoveries,variety}){
  return [
-  points(n=>8*Math.log1p(n),contributions),
-  points(n=>18*n/(n+30),prestige),
-  points(n=>6*Math.log1p(n),discoveries),
-  points(n=>6*Math.log1p(n/3),variety),
-  points(n=>6*Math.log1p(Math.max(0,n-1)),months)
+  companionRolePoints(n=>8*Math.log1p(n),contributions),
+  companionRolePoints(n=>18*n/(n+30),prestige),
+  companionRolePoints(n=>6*Math.log1p(n),discoveries),
+  companionRolePoints(n=>6*Math.log1p(n/3),variety)
  ];
+}
+
+function companionInfluence(inputs){
+ return [...companionContributionPillars(inputs),
+  companionRolePoints(n=>6*Math.log1p(Math.max(0,n-1)),inputs.months)];
 }
 
 function companionRouteRows() {
