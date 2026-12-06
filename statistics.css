@@ -248,3 +248,35 @@ html.viz-report-open,html.viz-report-open body,html.viz-report-open main {
 }
 .podium-counter { color: inherit; font-size: .65rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .podium-viewport .podium-slide button:focus-visible { outline-offset: -2px; }
+
+#stats-period-header[hidden], .stats-period-month[hidden], .stats-period-note[hidden] { display:none }
+#stats-period-header {
+  align-self:center;
+  width:100%;
+  max-width:650px;
+  flex:none;
+  padding:max(5px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px)) 5px max(12px, env(safe-area-inset-left, 0px));
+  border-bottom:1px solid #61282a;
+  background:#181112;
+}
+.stats-period-dialog-control { flex:none; padding:4px 12px; border-bottom:1px solid #80663860 }
+.stats-period-controls { display:flex; align-items:center; gap:6px; min-width:0 }
+.stats-period-controls select, .stats-period-controls button {
+  min-height:44px;
+  margin:0;
+  border:1px solid #754347;
+  border-radius:8px;
+  background:#27181a;
+  color:#fff1ed;
+}
+.stats-period-controls select { width:auto; padding:5px 8px; max-width:100%; min-width:0 }
+.stats-period-controls button { min-width:44px; padding:4px; font-size:1.15rem }
+.stats-period-controls button:disabled { opacity:.45 }
+.stats-period-month { display:flex; align-items:center; gap:4px; min-width:0 }
+.stats-period-note { margin:2px 0 0; color:#d5b9b8; font-size:.75rem; line-height:1.35 }
+.stats-period-change { color:inherit; font-variant-numeric:tabular-nums }
+@media (max-width:375px) {
+  .stats-period-controls { gap:3px }
+  .stats-period-month { gap:2px }
+  .stats-period-controls select { padding-inline:4px }
+}

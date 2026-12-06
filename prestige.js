@@ -338,6 +338,7 @@ function showPrestigeDetail(title, rows, total, note='') {
     `<dt>${esc(name)}</dt><dd>${esc(String(value))}</dd>`).join('')}<dt>Prestige final</dt><dd>${prestigeMark(total)}</dd></dl>
     ${note?`<p><small>${esc(note)}</small></p>`:''}
     <form method="dialog"><button autofocus>Fermer</button></form>`;
+  mountStatsTemporalInDialog(dialog);
   dialog.addEventListener('close',()=>dialog.remove(),{once:true});
   document.body.append(dialog);
   dialog.showModal();

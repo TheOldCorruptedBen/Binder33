@@ -261,6 +261,7 @@ function openCapsuleReport(trigger) {
     main.scrollTop = mainScroll;
     window.scrollTo(0,bodyScroll);
   },{once:true});
+  if(!journal)mountStatsTemporalInDialog(dialog);
   document.body.append(dialog);
   dialog.showModal();
   document.documentElement.classList.add('viz-report-open');
