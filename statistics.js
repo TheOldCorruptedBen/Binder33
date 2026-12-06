@@ -52,7 +52,7 @@ function statRing(id, rows, {total, categoryLabel='catégories', missingLabel='N
   </div>`;
 }
 
-function statSpectrum(rows, palette, filter=false, {bar=true}={}) {
+function statSpectrum(rows, palette, filter=false, {bar=true,showShares=false}={}) {
   if(!rows.length) return statEmpty;
   const total = rows.reduce((sum,[,value])=>sum+value,0);
   const swatch = name => name==='Sans' ? 'viz-uncolored' : '';
@@ -64,7 +64,7 @@ function statSpectrum(rows, palette, filter=false, {bar=true}={}) {
       const tag = filter?'button':'div';
       const attrs = filter?` type="button" data-stat-key="color" data-stat-value="${esc(name)}"`:'';
       return `<${tag}${attrs}><i class="${swatch(name)}" style="--swatch:${shade(name)}"></i>
-        <span>${esc(name)}</span><strong>${statCountFormat.format(value)}</strong></${tag}>`;
+        <span>${esc(name)}</span><strong>${statCountFormat.format(value)}${showShares?' · '+statPercent(value/total):''}</strong></${tag}>`;
     }).join('')}</div>
     <small>${statCountFormat.format(total)} attributions · Les cartes multicolores comptent dans chacune de leurs couleurs.</small>
   </div>`;

@@ -225,29 +225,43 @@ function statsMeasureEligibility(context,stream,requiredFields=[]){
  return {eligible:true,reason:null};
 }
 
-function statsClassifyAcquisitions(context,feature){
+function statsClassifyFeatures(context,features){
  const {before,period}=context;
- if(!before||!period)return [];
+ if(!before||!period)return {groups:[],unidentified:[],complete:false};
  const history=new Set();
- let complete=before.archives.complete&&!before.acquisitions.uncertain.length&&!period.acquisitions.uncertain.length;
+ let historyComplete=before.archives.complete&&!before.acquisitions.uncertain.length;
  for(const card of [...(before.archives.cards||[]),...before.acquisitions.included.map(row=>row.fields)]){
-  const key=feature(card);
-  if(key==null)complete=false;
-  else history.add(key);
+  const keys=features(card);
+  if(keys==null)historyComplete=false;
+  else keys.forEach(key=>history.add(key));
  }
  const groups=new Map(),unidentified=[];
  for(const row of period.acquisitions.included){
-  const key=feature(row.fields);
-  if(key==null){complete=false;unidentified.push({row,key:null,kind:'undetermined'});continue}
-  if(!groups.has(key))groups.set(key,[]);
-  groups.get(key).push(row);
+  const keys=features(row.fields);
+  if(keys==null){unidentified.push(row);continue}
+  for(const key of new Set(keys)){
+   if(!groups.has(key))groups.set(key,[]);
+   groups.get(key).push(row);
+  }
  }
- return unidentified.concat([...groups].flatMap(([key,rows])=>rows.map(row=>{
-  if(history.has(key)||rows.some(other=>other!==row&&other.time.end<=row.time.start))return {row,key,kind:'enrichment'};
-  if(!complete)return {row,key,kind:'undetermined',reason:'history'};
-  if(rows.some(other=>other!==row&&other.time.start<row.time.end))return {row,key,kind:'undetermined',reason:'order'};
-  return {row,key,kind:'first-discovery'};
- })));
+ const complete=historyComplete&&!unidentified.length&&!period.acquisitions.uncertain.length;
+ return {complete,unidentified,groups:[...groups].map(([key,rows])=>({
+  key,rows,kind:history.has(key)?'known':historyComplete?'first-discovery':'undetermined'
+ }))};
+}
+
+function statsClassifyAcquisitions(context,feature){
+ const {groups,unidentified,complete}=statsClassifyFeatures(context,card=>{
+  const key=feature(card);
+  return key==null?null:[key];
+ });
+ return unidentified.map(row=>({row,key:null,kind:'undetermined'}))
+  .concat(groups.flatMap(({key,rows,kind})=>rows.map(row=>{
+   if(kind==='known'||rows.some(other=>other!==row&&other.time.end<=row.time.start))return {row,key,kind:'enrichment'};
+   if(kind==='undetermined'||!complete)return {row,key,kind,reason:'history'};
+   if(rows.some(other=>other!==row&&other.time.start<row.time.end))return {row,key,kind:'undetermined',reason:'order'};
+   return {row,key,kind:'first-discovery'};
+  })));
 }
 
 const statsPeriodIndicators=Object.freeze({

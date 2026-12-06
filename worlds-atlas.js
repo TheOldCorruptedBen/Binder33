@@ -15,22 +15,6 @@ function atlasRarityRows(cards) {
  return [...counts].sort((a,b)=>b[1]-a[1]||rarityLabel(a[0]).localeCompare(rarityLabel(b[0]),'fr'));
 }
 
-function atlasBaseline(capsule=statsPreviousCapsule()) {
- if(!capsule)return Array(6).fill(null);
- if(capsule.cards===0)return Array(6).fill(0);
- const [,tcg,sets,languages]=statsCapsuleBaseline(capsule);
- const rarity=statsDistributionSize(capsule.rarity),types=statsDistributionSize(capsule.types);
- const colors=statsDistributionSize(Array.isArray(capsule.colors)?capsule.colors.filter(row=>row?.[0]!=='Sans'):null);
- const roster=rarity===null||types===null||colors===null?statsCapsuleRoster(capsule):null;
- const colorKeys=card=>JSON.stringify(cardColors(card).sort());
- const historicalColors=roster?.every(({entry,current})=>Array.isArray(entry.colors)&&cardColors(entry).length===entry.colors.length&&colorKeys(entry)===colorKeys(current))
-  ?colorDistribution(roster.map(({entry})=>entry)).filter(([name])=>name!=='Sans').length:null;
- return [tcg,sets,
-  rarity??statsHistoricalValue(roster,'rarity',card=>rarityKey(card.rarity),rows=>atlasRarityRows(rows).length),
-  types??statsHistoricalValue(roster,'type',card=>card.type,rows=>statFieldRows(rows,'type').length)??(statsVerifiedNovember(capsule)?13:null),
-  colors??historicalColors,languages];
-}
-
 function atlasSummaryMarkup(title,rows,values,baseline,{value=atlasCount,change,unit}={}) {
  let index=0;
  const metric=label=>{
@@ -46,10 +30,6 @@ function atlasSummaryMarkup(title,rows,values,baseline,{value=atlasCount,change,
  </section>`;
 }
 
-function atlasSummary(values) {
- return atlasSummaryMarkup('Bilan des Mondes Explorés',[['TCG'],['Sets','Raretés','Types'],['Couleurs','Langues']],values,atlasBaseline());
-}
-
 function atlasFold(id,title,label,body,preview='') {
  return `<details class="stat-panel atlas-section atlas-fold" data-stat-fold="${id}" ${openStatSections.has(id)?'open':''}>
   <summary><span class="atlas-fold-heading"><strong>${title}</strong><small>${label}</small></span><i class="atlas-chevron" aria-hidden="true"></i>${preview}</summary>
@@ -63,36 +43,19 @@ function atlasPodium(rows,display,link=name=>`data-stat-key="tcg" data-stat-valu
  </button>`);
 }
 
-function atlasChangeTcgMode(mode) {
- const scroller=$('main'),top=scroller.scrollTop;
- prestigeTcgMode=mode;
- renderStats();
- $('#view').querySelector(`[data-atlas-mode="${mode}"]`)?.focus({preventScroll:true});
- scroller.scrollTop=top;
-}
-
 function atlasMeter(fraction,extra='') {
  return `<span class="atlas-meter ${extra}" aria-hidden="true"><i style="--atlas-share:${fraction}"></i></span>`;
-}
-
-function atlasNature(cards) {
- const [g,c]=natureCounts(cards),total=g+c;
- const share=total?g/total:0;
- const label=(title,n)=>`<div><small>${title}</small><strong>${atlasPercent(total?n/total:0)}</strong><span>${atlasPlural(n,'carte')}</span></div>`;
- return `<section class="stat-panel atlas-section atlas-nature" data-atlas-animate="nature">
-  <h3>Nature de la collection</h3><div class="atlas-nature-labels">${label('TCG',g)}${label('TCC',c)}</div>
-  ${atlasMeter(share,total?'atlas-nature-meter':'')}
- </section>`;
 }
 
 function atlasSetGroups(cards,rows) {
  const metadata=new Map();
  const families=new Map((state.setFamilies||[]).map(f=>[tcgCanonical(f.tcg)+'|group:'+f.id,f]));
  for(const card of cards){
-  if(!card.set)continue;
+  if(!norm(card.set)||!norm(card.tcg))continue;
   const key=setGroupKey(card.tcg,card.set);
   if(metadata.has(key))continue;
-  const family=families.get(key),name=family?.name||card.set,abbr=setAbbr(card.tcg,card.set);
+  const edition=resolveSetName(card.tcg,card.set);
+  const family=families.get(key),name=family?.name||edition,abbr=setAbbr(card.tcg,edition);
   const tcg=tcgLabel(tcgCanonical(card.tcg),card.tcg);
   metadata.set(key,{name,abbr,tcg,search:norm([name,abbr,tcg,card.tcg,...(family?.members||[])].join(' '))});
  }
@@ -116,16 +79,20 @@ function atlasTierCards(count) {
  return `<span class="atlas-tier-icon" aria-hidden="true"><svg viewBox="0 0 32 30">${cards}</svg>${compact?`<small>×${atlasCount(count)}</small>`:''}</span>`;
 }
 
-function atlasSets(cards,rows) {
+function atlasSets(model) {
+ const {cards,known,dispersion}=model;
+ const rows=model.distributions.set.groups.map(group=>[group.key,group.cards.length]);
  const groups=atlasSetGroups(cards,rows);
- const known=rows.reduce((sum,[,n])=>sum+n,0),missing=cards.length-known,diversity=known?rows.length/known:0;
+ const missing=cards.length-known,mean=statsMeasures.proportion(known,rows.length);
  const preview=`<div class="atlas-set-preview" data-atlas-animate="diversity">
-  <div><small>Indice de diversité des éditions</small><strong>${known?atlasPercent(diversity):'—'}</strong></div>
-  ${atlasMeter(diversity)}
-  <small>${atlasPlural(rows.length,'set distinct','sets distincts')} · ${known?atlasScore.format(known/rows.length)+' cartes par set en moyenne':'Moyenne indisponible'}</small>
-  ${missing?`<small>Calcul sur ${atlasPlural(known,'carte avec un set renseigné','cartes avec un set renseigné')} sur ${atlasCount(cards.length)}.</small>`:''}
+  <div><small>Indice de dispersion des éditions</small><strong>${known?atlasPercent(dispersion):'—'}</strong></div>
+  ${atlasMeter(dispersion??0)}
+  ${model.monthly?statsPeriodVariationMarkup(model.dispersionChange,'points'):''}
+  <small>${model.distributions.set.value===null?'Nombre d’éditions indisponible':atlasPlural(rows.length,'édition distincte','éditions distinctes')} · ${known?atlasScore.format(mean)+' cartes par édition en moyenne':'Moyenne indisponible'}</small>
+  ${missing?`<small>Calcul sur ${atlasPlural(known,'carte avec un set renseigné','cartes avec un set renseigné')} sur ${atlasCount(cards.length)} · ${atlasCount(missing)} sans édition renseignée.</small>`:''}
+  <small>Un indice élevé indique une répartition sur davantage d’éditions. Un indice plus bas indique une concentration dans les mêmes éditions.</small>
  </div>`;
- if(!groups.length)return atlasFold('set','Sets',atlasPlural(rows.length,'set'),statEmpty,preview);
+ if(!groups.length)return atlasFold('set','Sets',model.distributions.set.value===null?'Éditions non documentées':atlasPlural(0,'édition'),statEmpty,preview);
  const peak=Math.max(...groups.map(([,sets])=>sets.length));
  const histogram=`<div class="atlas-histogram" data-atlas-animate="histogram">
   <h4>Sets par nombre de cartes</h4>
@@ -156,31 +123,6 @@ function atlasRingCenter(count,label) {
  return `<strong>${atlasCount(count)}</strong><small>${label}</small>`;
 }
 
-function atlasRarities(cards,rows) {
- const families=rarityFamilies();
- const colors=rows.map((_,i)=>`hsl(${(i*137.508+355)%360} 62% 65%)`);
- const ring=statRing('atlas-rarity',rows.map(([key,n])=>[rarityLabel(key),n]),{
-  total:cards.length,colors,limit:Infinity,center:atlasRingCenter(rows.length,'Raretés')
- });
- const ranking=rows.map(([key,n],i)=>{
-  const family=families.find(f=>f.id===key),label=rarityLabel(key);
-  const swatch=`<i class="atlas-rarity-swatch" style="--atlas-swatch:${colors[i]}" aria-hidden="true"></i>`;
-  const prefix=abbr=>swatch+`<span class="stat-rank-abbr">${esc(abbr)}</span>`;
-  if(!family)return stats220Row(label,n,i+1,{filter:'rarity',value:label,prefix:prefix(rarityShort(label))});
-  const children=family.members.map(value=>stats220Row(value,cards.filter(c=>c.rarity===value).length,null,{
-   filter:'rarity',value,prefix:prefix(rarityShort(value))
-  })).join('');
-  return `<details data-stat-fold="rarity-${esc(key)}" ${openStatSections.has('rarity-'+key)?'open':''}>
-   ${stats220Row(family.name,n,i+1,{fold:true,prefix:prefix((family.name.match(/\p{Lu}/gu)||[]).join(''))})}
-   <div class="stat-rank-children">${children}</div>
-  </details>`;
- }).join('');
- return `<section class="stat-panel atlas-section atlas-rarities">
-  <h3>Raretés</h3><div class="atlas-rarity-ring" data-atlas-animate="rarity-ring">${ring||statEmpty}</div>
-  ${ranking?atlasFold('rarity','Classement des raretés',atlasPlural(rows.length,'catégorie'),ranking):''}
- </section>`;
-}
-
 function atlasFinish(type) {
  const key=norm(type);
  const holographic=/holo|holograph|prismatic|prismatique|opalescen/.test(key);
@@ -200,26 +142,14 @@ function atlasTypes(cards,rows) {
   </div>`).join('')}</div>
  </div>`:'';
  let known=0;
- const ranking=rows.map(([type,n],i)=>{
+ const ranking=rows.map(([type,n,key],i)=>{
   known+=n;
   const prefix=`<span class="stat-type-dot" style="background:${finishColor(type)}"></span>`;
-  return stats220Row(type,`${atlasCount(n)} <small>· ${atlasPercent(n/cards.length)}</small>`,i+1,{filter:'type',value:type,prefix});
+  return stats220Row(type,`${atlasCount(n)} <small>· ${atlasPercent(n/cards.length)}</small>`,i+1,{filter:'type',value:key,prefix});
  }).join('');
  const missing=cards.length-known;
  return atlasFold('type','Types',atlasPlural(rows.length,'type'),(ranking||statEmpty)+
   (missing?`<p class="atlas-missing">${atlasPlural(missing,'carte sans type renseigné','cartes sans type renseigné')} · ${atlasPercent(missing/cards.length)}</p>`:''),preview);
-}
-
-function atlasColors(rows) {
- const palette=cardPalette(),colored=rows.filter(([name])=>name!=='Sans');
- const total=rows.reduce((sum,[,n])=>sum+n,0);
- const legend=rows.map(([name,n])=>name+' '+statPercent(n/total)).join(' · ');
- const preview=total?`<div class="atlas-color-band-preview" data-atlas-animate="color-band">
-  <div class="atlas-color-band" role="img" aria-label="${esc(legend)}">${rows.map(([name,n])=>
-   `<i style="--atlas-share:${n/total};--atlas-color:${palette[name]||'#85818a'}" title="${esc(name+' · '+statPercent(n/total))}" aria-hidden="true"></i>`
-  ).join('')}</div>
- </div>`:'';
- return atlasFold('colors','Spectre chromatique',atlasPlural(colored.length,'couleur représentée','couleurs représentées'),statSpectrum(rows,palette,true,{bar:false}),preview);
 }
 
 const atlasLanguageNames=new Intl.DisplayNames('fr',{type:'language',fallback:'none'});
@@ -228,14 +158,14 @@ const atlasLanguageFlags={RU:'🇷🇺',KR:'🇰🇷',NL:'🇳🇱',PL:'🇵🇱
 function atlasLanguages(cards,rows) {
  let known=0;
  const peak=rows[0]?.[1]||0;
- const ranking=rows.map(([lang,n])=>{
+ const ranking=rows.map(([lang,n,key])=>{
   known+=n;
   const code=lang.toUpperCase(),candidate=atlasLanguageCodes[code]||lang.toLowerCase();
   const localized=/^[a-z]{2}(?:-[a-z]{2})?$/i.test(candidate)?atlasLanguageNames.of(candidate):null;
   const name=localized?localized[0].toLocaleUpperCase('fr')+localized.slice(1):lang;
   const flag=flags(lang),share=statPercent(n/cards.length);
   const label=`${name} · ${atlasPlural(n,'carte')} · ${share}`;
-  return `<button type="button" class="atlas-column atlas-language" data-stat-key="lang" data-stat-value="${esc(lang)}" aria-label="${esc(label)}" title="${esc(label)}">
+  return `<button type="button" class="atlas-column atlas-language" data-stat-key="lang" data-stat-value="${esc(key)}" aria-label="${esc(label)}" title="${esc(label)}">
    <strong>${atlasCount(n)}</strong><span aria-hidden="true" class="atlas-column-well"><i style="--atlas-share:${n/peak}"></i></span>
    <span class="atlas-language-flag" aria-hidden="true">${esc(flag===lang?(atlasLanguageFlags[code]||lang):flag)}</span>
    <small>${esc(share)}</small>
@@ -249,16 +179,8 @@ function atlasLanguages(cards,rows) {
  </section>`;
 }
 
-function worldsAtlas() {
- const cards=state.cards;
- const setRows=statFieldRows(cards,'set'),rarities=atlasRarityRows(cards),types=statFieldRows(cards,'type');
- const colors=colorDistribution(cards),languages=statFieldRows(cards,'lang');
- return atlasSummary([tcgCounts(cards).length,setRows.length,rarities.length,types.length,colors.filter(([name])=>name!=='Sans').length,languages.length])+
-  prestigeTcgPanel()+atlasNature(cards)+atlasSets(cards,setRows)+atlasRarities(cards,rarities)+
-  atlasTypes(cards,types)+atlasColors(colors)+atlasLanguages(cards,languages);
-}
-
 function bindWorldsAtlas(atlas) {
+ bindAtlasPeriodActions(atlas);
  for(const card of atlas.querySelectorAll('.atlas-miniature-card')){
   let spin;
   card.onclick=event=>{
@@ -277,7 +199,7 @@ function bindWorldsAtlas(atlas) {
  const tiers=[...atlas.querySelectorAll('[data-atlas-tier]')];
  const apply=()=>{
   const terms=norm(atlasQuery).split(/\s+/).filter(Boolean);
-  let results=0;
+  let results=0,firstMatch=null;
   for(const tier of tiers){
    let count=0;
    for(const set of tier.querySelectorAll('[data-atlas-set]')){
@@ -286,11 +208,12 @@ function bindWorldsAtlas(atlas) {
    }
    results+=count;
    tier.hidden=count===0;
-   // All matches must remain visible while a catalogue search is active.
-   tier.toggleAttribute('data-binder-fold-independent',terms.length>0);
-   tier.open=terms.length?count>0:atlasOpenTiers.has(Number(tier.dataset.atlasTier));
+   if(terms.length&&count&&!firstMatch)firstMatch=tier;
+   if(!terms.length)tier.open=atlasOpenTiers.has(Number(tier.dataset.atlasTier));
+   else if(!count)tier.open=false;
    tier.querySelector('[data-atlas-tier-count]').textContent=atlasPlural(count,'set');
   }
+  if(firstMatch&&!tiers.some(tier=>tier.open&&!tier.hidden))binderOpenFold(firstMatch);
   atlas.querySelector('.atlas-no-results').hidden=results>0;
  };
  search.addEventListener('input',()=>{

@@ -1,6 +1,6 @@
 const journalUndatedPeriod='archives';
 const journalDiscoveryFields=['name','ref','tcg','set','lang','type','rarity','colors','origin','donor','boosterChooser','shop',
- 'publisher','publisherSecondary','illustrator','illustratorSecondary','illustratorUncredited','year','month','relic','vestige'];
+ 'publisher','publisherSecondary','illustrator','illustratorSecondary','illustratorUncredited','year','month','relic','vestige','tcc'];
 const journalDiscoverySupplement=['rarity','colors','publisher','publisherSecondary','illustrator','illustratorSecondary',
  'illustratorUncredited','year','month','origin','donor','boosterChooser','shop'];
 let journalDiscoveryBinder;

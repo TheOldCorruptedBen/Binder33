@@ -176,7 +176,7 @@ function statsHomeMonthlyPhysical(context,binder){
 }
 
 function statsHomeMonthlyPreviews(model){
- const {metrics,context}=model,{period}=context;
+ const {period}=model.context;
  const pending=['Aperçu mensuel à venir'];
  const format=(value,label)=>Number.isFinite(value)?statCountFormat.format(value)+' '+label:'Donnée indisponible';
  const reports=period.activities.included.filter(row=>row.entry.kind==='exploration-report').length;
@@ -191,10 +191,6 @@ function statsHomeMonthlyPreviews(model){
  };
  const circle=[contributors('gift','donor','compagnon'),contributors('booster','boosterChooser','guide')].filter(Boolean);
  return {
-  worlds:metrics.slice(1).map(({value,partial},i)=>{
-   const labels=[['TCG exploré','TCG explorés'],['set rencontré','sets rencontrés'],['langue collectionnée','langues collectionnées']];
-   return (partial&&Number.isFinite(value)?'≥ ':'')+format(value,labels[i][value===1?0:1]);
-  }),
   companions:circle.length?circle:pending,
   treasures:pending,artisans:pending,time:pending,knowledge:pending,
   chronicles:reportsUnknown?pending:[format(reports,reports===1?'exploration clôturée':'explorations clôturées')]

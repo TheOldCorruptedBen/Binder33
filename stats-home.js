@@ -318,8 +318,10 @@ function statsHomePreviewMarkup(key,items){
 }
 
 function statsHomePeriodPreviews(model){
- return model.context.mode==='monthly'?statsHomeMonthlyPreviews(model):
+ const previews=model.context.mode==='monthly'?statsHomeMonthlyPreviews(model):
   statsHomePreviews(model.metrics.map(entry=>entry.value));
+ previews.worlds=atlasPreview(model.context);
+ return previews;
 }
 
 function statsHomeLinks(model){

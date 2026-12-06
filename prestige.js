@@ -244,26 +244,6 @@ function prestigeSnapshot(cards, scale = prestigeScaleVersion, editionScale = sc
       [...details].map(([card,detail])=>[card.rarity,[detail.rarity,detail.rarityCode]]))}:{})};
 }
 
-// Verify the exact reference collection without distributing the user's export.
-let prestigeTcgMode = 'volume';
-function prestigeTcgPanel() {
-  const rows = prestigeTcgMode==='volume'
-    ? tcgCounts(state.cards).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'fr'))
-    : prestigeWorlds(state.cards,prestigeTcgMode);
-  const ranks=podiumRanks(rows,row=>row[1]);
-  const rest=rows.map((row,i)=>[row,ranks[i]]).filter(([,rank])=>rank>3);
-  const tabs = [['volume','Volume'],['diversity','Diversité'],['prestige','Prestige']];
-  const display = n => prestigeTcgMode==='prestige' ? prestigeMark(n) :
-    n+' '+(prestigeTcgMode==='volume'?'carte':'rareté')+(n===1?'':'s');
-  const ring = prestigeTcgMode==='volume'?statRing('tcg',rows,{total:state.cards.length,categoryLabel:'TCG',center:atlasRingCenter(rows.length,'TCG')}):'';
-  return `<section class="stat-panel atlas-section atlas-tcg"><h3>Classement des TCG</h3>
-    <div class="ex-tabs prestige-tabs" role="group" aria-label="Classement des TCG">${tabs.map(([mode,label])=>
-      `<button type="button" aria-pressed="${mode===prestigeTcgMode}" data-atlas-mode="${mode}" onclick="atlasChangeTcgMode('${mode}')">${label}</button>`).join('')}</div>
-    ${rows.length?atlasPodium(rows,display):statEmpty}
-    ${rest.length?statFold('tcg-rest','Autres TCG','',ring+`<div data-viz-animate="rank-tcg-${prestigeTcgMode}">${rest.map(([[name,value],rank])=>
-      stats220Row(name,display(value),rank,
-        {filter:'tcg',value:name,gauge:statGauge(value,rows[0][1])})).join('')}</div>`):ring}</section>`;
-}
 function prestigeMonthlyJewel(month, dates=prestigeAcquisitionDates().dates) {
   const acquired=state.cards.filter(card=>dates.get(String(card.id))?.startsWith(month+'-'));
   return prestigeRanked(acquired)[0]?.value??null;
