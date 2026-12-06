@@ -1,0 +1,185 @@
+const chronicleFormat=value=>Number.isFinite(value)?renownFrench.format(value):'Indisponible';
+const chronicleTime=value=>Number.isFinite(value)?travelDuration(value):'Indisponible';
+const chroniclePercent=value=>Number.isFinite(value)?statPercent(value):'Indisponible';
+let chronicleHeatYear='',chronicleHeatDay='';
+
+function chronicleScope(cards,label,source,count){
+ return `<button type="button" class="chronicle-link" data-chronicle-ids="${esc(JSON.stringify(cards.map(row=>String(row.id))))}"
+  data-chronicle-label="${esc(label)}" data-chronicle-source="${esc(source)}" ${cards.length?'':'disabled'}>
+  <span>${esc(label)}</span>${count===undefined?'':`<strong>${atlasCount(count)}</strong>`}${chronicleChevron}</button>`;
+}
+
+function chronicleChange(value,reference,eligible,unit=''){
+ const change=statsMeasures.variation(value,reference,{eligible,proportions:unit==='points'});
+ if(!unit||change.absolute===null)return statsHomeChangeMarkup(change);
+ const trend=change.absolute===0?'same':change.absolute>0?'up':'down';
+ const delta=unit==='points'?statsPeriodVariationMarkup(change,'points'):
+  (change.absolute>0?'+':change.absolute<0?'−':'')+chronicleTime(Math.abs(change.absolute));
+ return `<small class="b33-month-change b33-month-${trend}">${delta}</small>`;
+}
+
+function chronicleBilan(model){
+ const {monthly,cards,shops,closed,time,rhythm,previous:p,unknownDates}=model;
+ const sealCount=monthly?null:new Set([...journalCapsules().map(c=>c.month).filter(month=>month<=model.context.months[0]),
+  model.context.months[0]]).size;
+ const metrics=monthly?[
+  ['Cartes acquises',rhythm.volume,p.old.volume,p.acquisitionComparable],
+  ['Échoppes fréquentées',shops.length||model.shopEvidence?shops.length:null,p.shops,p.acquisitionComparable&&p.shopComparable],
+  ['Explorations clôturées',closed.length,p.closed,p.sessionsComparable],
+  ['Journées actives',rhythm.days,p.old.days,p.acquisitionComparable],
+  ['Taux d’activité',rhythm.rate,p.old.rate,p.acquisitionComparable,'points'],
+  ['Temps d’exploration dans la période',time.total,p.time.total,p.comparable&&!time.incomplete&&!p.time.incomplete,'duration']
+ ]:[
+  ['Cartes collectionnées',cards.length],['Échoppes représentées',shops.length],
+  ['Explorations clôturées',closed.length],['Journées actives documentées',rhythm.days],
+  ['Capsules temporelles',sealCount],['Durée des explorations documentées',time.total,null,false,'duration']
+ ];
+ const metric=([label,value,prior,eligible,unit])=>`<div class="atlas-metric"><strong>${
+  unit==='points'?chroniclePercent(value):unit==='duration'?
+   (time.incomplete?(value?'≥ '+chronicleTime(value):'Indisponible'):chronicleTime(value)):
+   value===null||model.partial&&value===0?'—':atlasCount(value)}</strong><span class="b33-stat-metric-label">${label}</span>
+   ${monthly?chronicleChange(value,prior,eligible,unit):''}</div>`;
+ return `<section class="atlas-summary" aria-label="Bilan des Chroniques" data-atlas-animate="summary">
+  <div class="atlas-summary-main">${metric(metrics[0])}</div>
+  <div class="atlas-metric-row">${metrics.slice(1,4).map(metric).join('')}</div>
+  <div class="atlas-metric-row">${metrics.slice(4).map(metric).join('')}</div>
+  ${monthly?'':`<p class="chronicle-note">${statCardCount(rhythm.volume)} dans les acquisitions datées. Collection actuelle sans acquisition datée attestée · ${statCardCount(unknownDates)}.</p>`}
+  ${model.partial?'<p class="chronicle-note">Période ou acquisitions partiellement documentées.</p>':''}</section>`;
+}
+
+function chronicleSeries(run){
+ return run?atlasPlural(run.count,'jour')+' · '+chronicleRecordDate(run.first)+
+  (run.first===run.last?'':' au '+chronicleRecordDate(run.last)):'0 jour';
+}
+
+function chronicleRhythmMarkup(model){
+ const {rhythm:r,previous:p,monthly}=model;
+ const data=[
+  ['Journées actives',r.days,p?.old.days,chronicleFormat],
+  ['Cartes par jour écoulé',r.cadence,p?.old.cadence,chronicleFormat],
+  ['Cartes par journée active',r.activeCadence,p?.old.activeCadence,chronicleFormat],
+  ['Taux d’activité',r.rate,p?.old.rate,chroniclePercent,'points']
+ ];
+ return `<div class="chronicle-metric-grid">${data.map(([label,value,prior,format,unit])=>`<div class="atlas-metric">
+  <strong>${format(value)}</strong><span>${label}</span>${monthly?chronicleChange(value,prior,p.acquisitionComparable,unit):''}</div>`).join('')}</div>
+  <p class="chronicle-note">${r.first?`Suivi pris en compte du ${chronicleRecordDate(r.first)} au ${chronicleRecordDate(r.last)}.`:'Aucune durée de suivi établie.'}
+  ${r.observable===null?'Journées observables indéterminées.':atlasPlural(r.observable,'journée civile observable')+'.'}</p>
+  <p class="chronicle-note">La cadence utilise le temps écoulé en jours de 24 heures. Le taux compte une fois la journée civile en cours dès qu’elle est observable. Une journée encore ouverte peut prolonger la série.</p>
+  ${(!monthly||model.window.fraction<1)?chronicleFacts([['Série en cours',r.uncertainVolume&&!r.runs.current?'Indéterminée':chronicleSeries(r.runs.current)]]):''}
+  <h4>Plus longue série documentée</h4>
+  ${r.runs.longest.length?r.runs.longest.map(run=>chronicleScope([...r.byDay].filter(([day])=>day>=run.first&&day<=run.last)
+   .flatMap(([,rows])=>rows),chronicleSeries(run),'streak-'+run.first)).join(''):'<p class="chronicle-note">Aucune série documentée.</p>'}`;
+}
+
+function chronicleHeatDays(model,year){
+ const {monthly,context,rhythm:r}=model;
+ const prefix=monthly?context.month:year;
+ const first=prefix+(monthly?'-01':'-01-01');
+ const end=statsShiftDay(first,{months:monthly?1:12});
+ const days=[];
+ for(let day=first;day<end;day=statsShiftDay(day,{days:1})){
+  const rows=r.byDay.get(day)||[],ongoing=day===r.today;
+  const status=day>r.today?'future':rows.length?'active':!r.first||day<r.first||day>r.last||r.missing||
+   r.incompleteDays.has(day)?'unknown':'rest';
+  days.push({day,rows,status,ongoing,weekday:(new Date(day+'T00:00:00Z').getUTCDay()+6)%7});
+ }
+ return days;
+}
+
+function chronicleWeekStats(model){
+ const {rhythm:r}=model;
+ if(model.weekdays)return model.weekdays;
+ const result=chronicleWeekdays.map(label=>({label,occurrences:0,volume:0,active:0}));
+ if(!r.first)return result;
+ for(let day=r.first;day<=r.last;day=statsShiftDay(day,{days:1})){
+  const index=(new Date(day+'T00:00:00Z').getUTCDay()+6)%7;
+  const count=r.byDay.get(day)?.length||0;
+  if(!r.missing&&(count||!r.incompleteDays.has(day)))result[index].occurrences++;
+  result[index].volume+=count;
+  result[index].active+=Number(count>0);
+ }
+ return (model.weekdays=result);
+}
+
+function chronicleHeatReport(model,day){
+ if(!day||!/^\d{4}-\d{2}-\d{2}$/.test(day))return '';
+ const {rhythm:r}=model;
+ const rows=r.byDay.get(day)||[];
+ const partial=r.incompleteDays.has(day)||r.missing;
+ const status=day>r.today?'Journée future':partial||!r.first||day<r.first||day>r.last?
+  'Journée insuffisamment documentée':statCardCount(rows.length);
+ const prestige=partial||!rows.length?null:model.monthly?
+  chroniclePrestigeGroup(rows,model.prestige).total:model.archive.valuesFor(rows).total;
+ return `<h4>${chronicleRecordDate(day)}</h4><p>${rows.length?statCardCount(rows.length)+(partial?' · suivi incomplet':''):status}</p>
+  ${day===r.today?'<small>Journée en cours</small>':''}
+  ${rows.length?`<p>Prestige ${model.monthly?'du périmètre':'historique'} · ${chronicleFormat(prestige)}</p>
+   ${chronicleScope(rows,'Consulter les acquisitions','heat-'+day)}`:''}`;
+}
+
+function chronicleHeatMarkup(model){
+ const first=model.rhythm.first;
+ const current=model.rhythm.today.slice(0,4);
+ const years=first?Array.from({length:Number(current)-Number(first.slice(0,4))+1},(_,i)=>String(Number(current)-i)):[];
+ if(!model.monthly&&!years.length)return '<p class="chronicle-note">Aucune année de suivi documentée.</p>';
+ if(!years.includes(chronicleHeatYear))chronicleHeatYear=years[0]||'';
+ const days=chronicleHeatDays(model,chronicleHeatYear);
+ const maximum=Math.max(1,...days.map(row=>row.rows.length));
+ const half=Math.max(1,Math.floor(maximum/2)),quarter=Math.max(1,Math.floor(maximum/4));
+ const legend=[...new Set([1,quarter+1,half+1])].filter(n=>n<=maximum);
+ const levels=legend.map((n,i)=>n===maximum?String(n):`${n}–${(legend[i+1]??(maximum+1))-1}`.replace(/^([^–]+)–\1$/,'$1'));
+ const chosen=days.find(row=>row.day===chronicleHeatDay);
+ return `${model.monthly?'':`<label class="chronicle-year">Année <select data-chronicle-year>
+  ${years.map(y=>`<option value="${y}" ${y===chronicleHeatYear?'selected':''}>${y}</option>`).join('')}</select></label>`}
+  <div class="chronicle-heat-scroll" tabindex="0" aria-label="Calendrier des acquisitions">
+  <div class="chronicle-heat ${model.monthly?'monthly':'annual'}">
+  ${model.monthly?chronicleWeekdays.map(day=>`<span aria-label="${day}">${day.slice(0,2)}</span>`).join(''):chronicleWeekdays.map(day=>
+   `<span class="chronicle-heat-weekday">${day.slice(0,2)}</span>`).join('')}
+  ${Array.from({length:days[0]?.weekday??0},()=>'<i></i>').join('')}
+  ${days.map(({day,rows,status,ongoing})=>{
+   const level=rows.length?legend.findLastIndex(n=>rows.length>=n)+1:0;
+   const name={future:'Jour futur',unknown:'Suivi incomplet',rest:'Aucune acquisition',active:statCardCount(rows.length)}[status];
+   return `<button type="button" data-chronicle-day="${day}" class="heat-${status} level-${level}${ongoing?' today':''}"
+    aria-pressed="${day===chronicleHeatDay}" aria-label="${chronicleRecordDate(day)} · ${name}${ongoing?' · En cours':''}">
+    ${model.monthly?Number(day.slice(-2)):''}</button>`;
+  }).join('')}</div></div>
+  <p class="chronicle-note">Repos · cellule sombre. Suivi incomplet · hachures. Jour futur · contour discret. Aujourd’hui · liseré.</p>
+  <p class="chronicle-note">Intensités du calendrier · ${days.some(row=>row.rows.length)?levels.join(' / ')+' cartes par jour':'aucune acquisition documentée'}.</p>
+  <div class="chronicle-heat-report" data-chronicle-day-report aria-live="polite">${chosen?chronicleHeatReport(model,chosen.day):''}</div>
+  <h4>Activité par jour de semaine</h4>
+  <div class="chronicle-table"><table><thead><tr><th>Jour</th><th>Cartes</th><th>Jours actifs</th><th>Cartes par occurrence</th></tr></thead>
+  <tbody>${chronicleWeekStats(model).map(({label,volume,active,occurrences})=>`<tr><th scope="row">${label}</th>
+   <td>${volume}</td><td>${active}</td><td>${chronicleFormat(statsMeasures.proportion(volume,occurrences))}</td></tr>`).join('')}</tbody></table></div>`;
+}
+
+function chronicleRecordPanel(model){
+ const days=[...model.rhythm.byDay].map(([day,rows])=>({
+  day,rows,volume:rows.length,worlds:tcgCounts(rows.map(row=>row.fields)).length,
+  discoveries:model.discoveries.awards.filter(item=>item.category===0&&item.date===day).length,
+  score:model.monthly?chroniclePrestigeGroup(rows,model.prestige):model.archive.valuesFor(rows)
+ }));
+ const havePrestige=model.monthly?model.prestige.complete:model.archive.valuesFor(days.flatMap(day=>day.rows)).comparable;
+ const measures=[
+  ['La plus fructueuse',row=>row.volume,statCardCount],
+  ['La plus prestigieuse',row=>havePrestige?row.score.total:null,n=>chronicleFormat(n)+' Prestige'],
+  ['La plus diversifiée',row=>row.worlds,n=>atlasPlural(n,'TCG','TCG')],
+  ['Premières découvertes de TCG',row=>model.discoveries.complete[0]?row.discoveries:null,n=>atlasPlural(n,'TCG','TCG')]
+ ];
+ const prior=model.monthly?chronicleGroup(model.archive.selection.included.filter(row=>row.time.end<=model.window.start),row=>row.time.day):null;
+ const content=measures.map(([label,score,display],i)=>{
+  const leaders=statsMeasures.rank(days,score).filter(({rank,value})=>rank===1&&value>0);
+  return `<div class="chronicle-record ${['bronze','silver','gold','bronze'][i]}"><h4>${label}</h4>
+   ${leaders.length?leaders.map(({row,value})=>{
+    const verified=i===0&&prior?.size&&!model.partial&&!model.archive.selection.uncertain.length&&
+     [...prior.values()].every(group=>group.length<value)&&days.every(day=>day.day>=row.day||day.volume<value);
+    return chronicleScope(row.rows,`${chronicleRecordDate(row.day)} · ${display(value)}${verified?' · Nouveau record documenté':''}`,'record-'+i+'-'+row.day);
+   }).join(''):`<p class="chronicle-note">${days.length&&days.every(row=>!Number.isFinite(score(row)))?'Comparaison indisponible':'Aucun record documenté'}</p>`}</div>`;
+ }).join('');
+ const annual=model.monthly?'':[['Mois les plus fructueux',7],['Années les plus fructueuses',4]].map(([label,length])=>{
+  const groups=[...chronicleGroup(model.archive.selection.included,row=>row.time.day.slice(0,length))];
+  const winners=statsMeasures.rank(groups,([,rows])=>rows.length).filter(row=>row.rank===1);
+  return `<h4>${label}</h4>${winners.length?winners.map(({row:[period,rows],value})=>
+   chronicleScope(rows,`${chronicleRecordDate(period)} · ${statCardCount(value)}`,'record-period-'+period)).join(''):statEmpty}`;
+ }).join('');
+ return `<div class="chronicle-records chronicle-day-records">${content}</div>
+  <p class="chronicle-note">Plus longue série · ${chronicleSeries(model.rhythm.runs.longest[0])}.</p>${annual}`;
+}

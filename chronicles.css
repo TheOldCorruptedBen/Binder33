@@ -215,3 +215,23 @@
 @media (prefers-reduced-motion: reduce){
  .chronicles-view .atlas-enter * { animation: none !important; }
 }
+.chronicles-view .chronicle-note { color: #bcaeae; font-size: .82rem; line-height: 1.5; }
+.chronicles-view .chronicle-metric-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .75rem; }
+.chronicles-view .chronicle-heat-scroll { overflow-x: auto; margin: .55rem 0; padding: 3px; }
+.chronicles-view .chronicle-heat { display: grid; gap: 3px; color: #e7c8c0; }
+.chronicles-view .chronicle-heat.monthly { grid-template-columns: repeat(7,minmax(0,1fr)); text-align: center; }
+.chronicles-view .chronicle-heat.annual { grid-template-rows: repeat(7,14px); grid-auto-flow: column; grid-auto-columns: 14px; width: max-content; }
+.chronicles-view .chronicle-heat-weekday { grid-column: 1; font-size: .65rem; }
+.chronicles-view .chronicle-heat button { min-width: 0; min-height: 0; padding: 0; border-radius: 3px; font-size: .72rem; color: #fff3ec; border: 1px solid #5b3739; }
+.chronicles-view .chronicle-heat.monthly button { min-height: 33px; }
+.chronicles-view .chronicle-heat button.heat-rest { background: #2d2327; }
+.chronicles-view .chronicle-heat button.heat-unknown { background: repeating-linear-gradient(130deg,#281f21 0 3px,#503237 3px 4px); }
+.chronicles-view .chronicle-heat button.heat-future { border-color: #3e3033; background: transparent; color: #a38f93; }
+.chronicles-view .chronicle-heat button.level-1 { background: #7a3548; }
+.chronicles-view .chronicle-heat button.level-2 { background: #a94454; }
+.chronicles-view .chronicle-heat button.level-3 { background: #e38274; color: #271517; }
+.chronicles-view .chronicle-heat button.today { border-color: #f5bd97; }
+.chronicles-view .chronicle-heat button[aria-pressed=true] { outline: 2px solid #fff0d9; outline-offset: -2px; }
+.chronicles-view .chronicle-day-records { grid-template-columns: repeat(auto-fit,minmax(min(100%,12rem),1fr)); }
+.chronicles-view .chronicle-prosperity .chronicle-renown { color: #ffd2a5; text-shadow: 0 0 .45rem #df8b57aa; }
+.chronicles-view button:disabled { opacity: .7; cursor: default; }

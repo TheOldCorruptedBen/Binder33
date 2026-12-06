@@ -282,16 +282,12 @@ function statsKnowledgePercent(correct,total) {
 }
 
 function statsHomePreviews(values) {
- const days=temporalDays().filter(day=>Number.isFinite(dayNumber(day)));
- const streak=systemCallStreak(days),today=journalDay();
- const current=[today,systemCallShift(today,-1)].includes(streak.last)?streak.run:0;
  const {correct,total}=statsHomeKnowledge();
  const count=(n,label,plural=label+'s')=>n+' '+(n===1?label:plural);
  return {
   worlds:[count(values[1],'TCG','TCG'),count(values[2],'set'),count(values[3],'langue')],
   companions:[count(contributorCounts().length,'compagnon'),count(guideCounts().length,'guide')],
   treasures:[count(trioGroups(state.cards).length,'trio'),count(refletGroups(state.cards).ordinary.length,'reflet'),count(state.cards.filter(c=>c.relic).length,'relique')],
-  chronicles:[count(exCompleted().length,'exploration'),count(current,'jour consécutif','jours consécutifs')],
   knowledge:[count(total,'réponse'),statsKnowledgePercent(correct,total)+' de réussite']
  };
 }
@@ -320,6 +316,7 @@ function statsHomePeriodPreviews(model){
  previews.treasures=treasurePreview(model.context);
  previews.artisans=artisanPreview(model.context);
  previews.time=echoStatsPreview(model.context);
+ previews.chronicles=chroniclePreview(model.context);
  return previews;
 }
 

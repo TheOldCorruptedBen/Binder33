@@ -175,14 +175,6 @@ function statsHomeMonthlyPhysical(context,binder){
  return {earlier,added:occupied-earlier,remaining:capacity-occupied,capacity,contribution:100*(occupied-earlier)/capacity};
 }
 
-function statsHomeMonthlyPreviews(model){
- const {period}=model.context;
- const pending=['Aperçu mensuel à venir'];
- const format=(value,label)=>Number.isFinite(value)?statCountFormat.format(value)+' '+label:'Donnée indisponible';
- const reports=period.activities.included.filter(row=>row.entry.kind==='exploration-report').length;
- const reportsUnknown=period.activities.uncertain.some(row=>row.entry?.kind==='exploration-report')||period.coverage==='unknown';
- return {
-  knowledge:pending,
-  chronicles:reportsUnknown?pending:[format(reports,reports===1?'exploration clôturée':'explorations clôturées')]
- };
+function statsHomeMonthlyPreviews(){
+ return {knowledge:['Aperçu mensuel à venir']};
 }
