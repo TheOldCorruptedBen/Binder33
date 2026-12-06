@@ -138,3 +138,22 @@
 @media (prefers-reduced-motion: reduce){
  .artisans-worlds .atlas-enter * { animation: none !important; }
 }
+.artisans-worlds .artisan-profile-totals,
+.artisans-worlds .artisan-patrimony > .atlas-metric-row {
+ display: grid;
+ grid-template-columns: repeat(auto-fit,minmax(min(100%,7.5rem),1fr));
+ gap: 12px 8px;
+}
+.artisans-worlds .artisan-discoveries {
+ display: flex;
+ flex-wrap: wrap;
+ gap: 6px 12px;
+ color: var(--artisan-muted);
+ font-size: .86rem;
+}
+.artisans-worlds :is(.artisan-discoveries b,.artisan-patrimony p strong) { color: var(--artisan-ivory); }
+.artisans-worlds .artisan-patrimony { border-color: #77504d; }
+.artisans-worlds .artisan-variant-empty { padding: 9px 5px; color: var(--artisan-muted); font-size: .82rem; }
+.artisans-worlds .artisan-patrimony .artisan-bar { margin-top: 5px; }
+.artisans-worlds .artisan-scope { display: flex; align-items: center; gap: .45rem; color: var(--artisan-ivory); text-align: left; }
+.artisans-worlds .artisan-scope svg { width: 1rem; height: 1rem; stroke: currentColor; fill: none; flex: none; }

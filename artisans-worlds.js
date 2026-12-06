@@ -1,8 +1,14 @@
 const artisanKinds={guild:'Guilde',illustrator:'Illustrateur',studio:'Studio'};
 const artisanPlural={guild:'Guildes',illustrator:'Illustrateurs',studio:'Studios'};
-const artisanFigures={name:'Nom',cards:'Cartes',works:'Œuvres',tcgs:'TCG',sets:'Sets',prestige:'Prestige'};
+const artisanFigures={name:'Nom',cards:'Cartes',works:'Œuvres',tcgs:'TCG',sets:'Éditions',artisans:'Artisans',prestige:'Prestige total',average:'Prestige moyen',depth:'Profondeur artistique'};
 const artisanPalette=['#e6c6a9','#d17880','#86b7be','#b2a1cf','#c69b63','#a9b980','#ce9eac','#7398b5'];
 const artisanSurface=/^(?:normal|regular|standard|non[ -]?foil|foil|holo|holofoil|reverse(?: holo| foil| holofoil)?)$/;
+const artisanSorted=(rows,metric)=>[...rows].sort((a,b)=>
+ (metric==='name'?0:(b[metric]??-Infinity)-(a[metric]??-Infinity))||a.name.localeCompare(b.name,'fr'));
+const artisanMetric=(value,key)=>!Number.isFinite(value)?'—':
+ ['prestige','average','depth'].includes(key)?atlasScore.format(value):atlasCount(value);
+const artisanSample=(row,key)=>key==='average'&&Number.isFinite(row.average)?' · '+statCardCount(row.sample):'';
+const artisanHasProfile=row=>row.kind==='guild'||row.profile===true||row.works>=2;
 const artisanArrow='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
 const artisanCollectionIcon='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="4" width="12" height="15" rx="2"/><path d="M5 8v12a2 2 0 0 0 2 2h9"/></svg>';
 const artisanArtPaths={
@@ -22,25 +28,30 @@ function artisanArt(kind){
  return `<svg class="artisan-engraving" viewBox="0 0 160 122" aria-hidden="true">${artisanArtPaths[kind]}</svg>`;
 }
 
+function artisanPrintVariant(type){
+ return artisanSurface.test(type)?'standard':type.replace(/\s+(?:non[ -]?foil|foil|holo|holofoil)$/,'');
+}
+
+function artisanWorkKey(card,canonical=true){
+ const tcg=tcgCanonical(card.tcg),reference=norm(card.ref),set=norm(card.set);
+ const type=norm(canonical?resolveReference('type',card.type):card.type);
+ if(!tcg||!reference||!set||!type)return null;
+ // Preserve the gallery convention for language and ordinary finishes.
+ const rarity=canonical?resolveReference('rarity',card.rarity):card.rarity;
+ return JSON.stringify([tcg,setGroupKey(card.tcg,card.set),reference,artisanPrintVariant(type),norm(card.cardDetail),rarityKey(rarity)]);
+}
+
 function artisanWorks(cards){
  const groups=new Map();
  for(const card of cards){
-  const tcg=tcgCanonical(card.tcg),reference=norm(card.ref),set=norm(card.set);
-  // A Trio can span near-matching references. An artwork requires the same
-  // print identity and the same recorded variant details.
-  const type=norm(card.type);
-  const variant=artisanSurface.test(type)?'standard':type.replace(/\s+(?:non[ -]?foil|foil|holo|holofoil)$/,'');
-  const key=tcg&&reference&&set&&type
-   ?JSON.stringify([tcg,setGroupKey(card.tcg,card.set),reference,variant,norm(card.cardDetail),rarityKey(card.rarity)])
-   :card;
+  const key=artisanWorkKey(card,false)??card;
   if(!groups.has(key))groups.set(key,[]);
   groups.get(key).push(card);
  }
  return [...groups.values()];
 }
 
-const artisanSorted=(rows,metric)=>[...rows].sort((a,b)=>
- (metric==='name'?0:b[metric]-a[metric])||a.name.localeCompare(b.name,'fr'));
+// The sealed capsule retains its original schema and counting rules.
 const artisanRound=value=>Math.round((value+Number.EPSILON)*100)/100;
 const artisanProfileMetrics=kind=>kind==='guild'?['cards','tcgs','sets','prestige']:['cards','works','tcgs'];
 function artisanMeasures(row,values){
@@ -72,7 +83,6 @@ function artisanRoster(cards,value=prestigeValue,isStudio=illustratorIsStudio){
    studio:rows.filter(row=>row.kind==='studio')}};
 }
 
-let artisanCurrentRoster;
 function artisanTotals({groups}){
  const numbers=[groups.illustrator.length,groups.studio.length,groups.guild.length];
  return [numbers.reduce((sum,n)=>sum+n,0),...numbers];
@@ -85,45 +95,11 @@ function artisanSnapshot(roster){
 }
 
 function artisanCapsule(){
- artisanCurrentRoster=artisanRoster(state.cards);
- return artisanSnapshot(artisanCurrentRoster);
-}
-
-function artisanBaseline(){
- const capsule=statsPreviousCapsule();
- if(!capsule)return {};
- if(capsule.cards===0)return {totals:[0,0,0,0],profiles:{},completeProfiles:true};
- const sealed=capsule.artisans?.version===1?capsule.artisans:null;
- const totals=Array.from({length:4},(_,i)=>statsCount(sealed?.totals?.[i]));
- const profiles=sealed?.profiles||{};
- const completeProfiles=Object.keys(profiles).length===totals[0];
- const completeMetrics=Object.entries(profiles).every(([key,metrics])=>
-  artisanProfileMetrics(key.split(':',1)[0]).every(field=>Number.isFinite(metrics?.[field])));
- if(completeProfiles&&completeMetrics&&totals.every(Number.isFinite))return {totals,profiles,completeProfiles};
-
- // The journal establishes membership at the seal, but old entries do not
- // store the credits. Measure that roster with the same catalogue as today.
- const cards=statsCapsuleMembership(capsule)?.cards??
-  statsCapsuleRoster(capsule)?.map(({current})=>current);
- if(!cards)return {totals,profiles,completeProfiles};
- const scale=capsule.prestige?.scale;
- const verified=scale>=prestigeGroupedRarityScale?renownSealedPrestige(capsule,cards):null;
- const historical=artisanSnapshot(artisanRoster(cards,card=>scale>=prestigeGroupedRarityScale?
-  verified?.get(card.id):prestigeDetail(card,prestigeGroupedRarityScale-1,cards).total));
- const references=completeProfiles?{}:{...historical.profiles};
- for(const [key,metrics] of Object.entries(profiles)){
-  const known=Object.fromEntries(Object.entries(metrics||{}).filter(([,value])=>Number.isFinite(value)));
-  references[key]={...historical.profiles[key],...known};
- }
- return {
-  totals:totals.map((value,i)=>value??historical.totals[i]),
-  profiles:references,
-  completeProfiles:true
- };
+ return artisanSnapshot(artisanRoster(state.cards));
 }
 
 function artisanAction(row){
- const hasProfile=row.kind==='guild'||row.works>=2;
+ const hasProfile=artisanHasProfile(row);
  return hasProfile?`data-artisan-profile="${esc(row.key)}"`:
   `data-artisan-filter="illustrator" data-artisan-value="${esc(row.name)}"`;
 }
@@ -137,27 +113,37 @@ function artisanCategory(control){
  ).join('')}</div>`;
 }
 function artisanPodium(rows,mode,key){
- if(!rows.length)return statEmpty;
- return podiumMarkup(artisanSorted(rows,mode),row=>row[mode],row=>
+ const ranked=artisanSorted(rows,mode).filter(row=>Number.isFinite(row[mode]));
+ if(!ranked.length)return rows.length?'<p class="muted">Donnée indisponible.</p>':statEmpty;
+ return podiumMarkup(ranked,row=>row[mode],row=>
   `<button type="button" class="podium-atlas-card" ${artisanAction(row)}>
-    <strong>${esc(row.name)}</strong><small>${atlasCount(row[mode])} <span>${artisanFigures[mode]}</span></small>
+    <strong>${esc(row.name)}</strong><small>${artisanMetric(row[mode],mode)} <span>${artisanFigures[mode]}${artisanSample(row,mode)}</span></small>
    </button>`).replace('data-atlas-animate="podium"',`data-atlas-animate="${key}"`);
 }
+function artisanDiscoveryLabel(row){
+ if(row.discovery==='first-discovery')return row.kind==='guild'?'Nouvelle Guilde':'Première rencontre';
+ if(row.discovery==='known')return row.kind==='guild'?'Guilde déjà connue':'Artisan déjà connu';
+ return row.discovery==='undetermined'?'Antériorité indéterminée':'';
+}
+
 function artisanRegister(rows,sort,query){
  const guild=sort==='guildSort';
- const metrics=guild?['cards','tcgs','sets']:['cards','works','tcgs'];
+ const selected=artisanState[sort];
+ const metrics=[...new Set([...(guild?['cards','tcgs','sets']:['cards','works','tcgs']),
+  ...(selected!=='name'?[selected]:[])])];
  const matching=artisanSorted(rows,artisanState[sort]).filter(row=>norm(row.name).includes(norm(query)));
  return matching.length?`<ul class="artisan-list">${matching.map(row=>
-  `<li><button type="button" ${artisanAction(row)} aria-label="${esc(row.name)} · ${guild||row.works>=2?'Ouvrir la fiche':'Consulter les cartes'}">
+  `<li><button type="button" ${artisanAction(row)} aria-label="${esc(row.name)} · ${artisanHasProfile(row)?'Ouvrir la fiche':'Consulter les cartes'}">
     <strong>${esc(row.name)}</strong><span class="artisan-row-values">${metrics.map(key=>
-     `<span><b>${atlasCount(row[key])}</b> ${artisanFigures[key]}</span>`).join('')}</span>
-    ${guild||row.works>=2?artisanArrow:artisanCollectionIcon}
+     `<span><b>${artisanMetric(row[key],key)}</b> ${artisanFigures[key]}${artisanSample(row,key)}</span>`).join('')}
+     ${row.discovery?`<small>${artisanDiscoveryLabel(row)}</small>`:''}</span>
+    ${artisanHasProfile(row)?artisanArrow:artisanCollectionIcon}
    </button></li>`).join('')}</ul>`:`<p class="muted">${query?'Aucun résultat.':'Aucune entrée enregistrée.'}</p>`;
 }
 
 function artisanRegistryMarkup(group,kind){
  const guild=kind==='guild',sort=group+'Sort',query=group+'Query';
- const metrics=guild?['name','cards','tcgs','sets','prestige']:['name','cards','works','tcgs'];
+ const metrics=['name',...artisanAxes[group]];
  return `<div class="artisan-module"><h4>Registre ${guild?'des Guildes':'des Artistes'}</h4>
   ${guild?'':artisanCategory('registerKind')}
   <div class="artisan-tools">
@@ -166,21 +152,19 @@ function artisanRegistryMarkup(group,kind){
   </div><div data-artisan-register="${group}"></div></div>`;
 }
 
-function artisanSpotlight(rows,dates,month){
- const ranked=rows.map(row=>({row,count:row.gallery.filter(work=>
-  work.some(card=>dates.get(String(card.id))?.slice(0,7)===month)).length}));
- const best=Math.max(0,...ranked.map(entry=>entry.count));
- if(!best)return '';
- const leaders=ranked.filter(entry=>entry.count===best).map(entry=>entry.row)
-  .sort((a,b)=>a.name.localeCompare(b.name,'fr')||a.kind.localeCompare(b.kind));
- return `<aside class="artisan-spotlight"><h4>${leaders.length===1?'L’Artiste à l’honneur':'Les Artistes à l’honneur'}</h4>
-  <span>${atlasPlural(best,'œuvre acquise','œuvres acquises')} ce mois-ci${leaders.length>1?' par artiste · Ex æquo':''}</span>
-  <ul class="artisan-list">${leaders.map(row=>`<li><button type="button" ${artisanAction(row)}>
-   <strong>${esc(row.name)}</strong><small>${artisanKinds[row.kind]}</small>${row.works>=2?artisanArrow:artisanCollectionIcon}
-  </button></li>`).join('')}</ul></aside>`;
+function artisanSpotlight(rows){
+ const metrics={works:'Le plus représenté par ses œuvres',prestige:'Le plus prestigieux',tcgs:'Le plus multiversel'};
+ return `<aside class="artisan-spotlight"><h4>Les Artistes à l’honneur</h4>${Object.entries(metrics).map(([key,title])=>{
+  const leaders=statsMeasures.rank(rows,row=>row[key]).filter(entry=>entry.rank===1&&entry.value>0);
+  return `<h5>${title}</h5>${leaders.length?`<ul class="artisan-list">${leaders.map(({row,value})=>
+   `<li><button type="button" ${artisanAction(row)}><strong>${esc(row.name)}</strong>
+   <small>${artisanMetric(value,key)} · ${artisanFigures[key]}${leaders.length>1?' · Ex æquo':''}</small>
+   ${artisanHasProfile(row)?artisanArrow:artisanCollectionIcon}</button></li>`).join('')}</ul>`:
+   '<p class="muted">Aucun classement disponible.</p>'}`;
+ }).join('')}</aside>`;
 }
 
-function artisanSignatures(cards){
+function artisanSignatures(cards,monthly){
  const counts={named:0,uncredited:0,pending:0};
  for(const card of cards)counts[illustratorCreditStatus(card)]++;
  const colors={named:'#eedbc0',uncredited:'#929098',pending:'#bb5964'};
@@ -196,6 +180,7 @@ function artisanSignatures(cards){
   return length?`<circle class="artisan-ring-segment" cx="60" cy="60" r="46" pathLength="100" stroke="${colors[key]}" stroke-dasharray="${length} 100" stroke-dashoffset="${-start}"/>`:'';
  }).join('');
  return `<section class="stat-panel atlas-section" data-atlas-animate="signatures"><h3>Les Signatures de l’Expédition</h3>
+  ${monthly?'<p class="muted">Documentation actuelle des acquisitions de ce mois. Les mises à jour ultérieures des crédits peuvent y figurer.</p>':''}
   <div class="artisan-ring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="46" class="artisan-ring-track"/><g transform="rotate(-90 60 60)">${segments}</g></svg>
    <div><strong>${cards.length?display.named:'–'}</strong><small>Cartes créditées</small></div>
   </div><ul class="artisan-list artisan-credits">${Object.entries(counts).map(([key,n])=>
@@ -205,14 +190,61 @@ function artisanSignatures(cards){
    </button></li>`).join('')}</ul></section>`;
 }
 
-function artisanOverview(){
- const roster=artisanCurrentRoster||artisanRoster(state.cards);
- const counts=artisanTotals(roster),prior=artisanBaseline();
- const independent=state.cards.filter(card=>!cardPublishers(card).length).length;
+function artisanDiscoveryMarkup(result,labels){
+ return `<div class="artisan-discoveries">${Object.entries(labels).map(([kind,label])=>{
+  const count=result.groups[kind].length;
+  return `<span><b>${count||result.complete?atlasCount(count):'—'}</b> ${label}</span>`;
+ }).join('')}</div>`;
+}
+
+function artisanPatrimony(model){
+ const {cards,works,unidentified,counts,artistAverage,monthly,workHistory}=model;
+ const eligible=cards.length-unidentified.length;
+ const buckets=[1,2,3,4,5].map(size=>[...works.values()].filter(group=>size===5?group.length>=5:group.length===size));
+ const rate=workHistory?.complete?statsMeasures.proportion(workHistory.groups['first-discovery'].length,works.size):null;
+ const enriched=workHistory?.groups.known.flatMap(group=>group.members)??[];
+ const maximum=Math.max(1,...buckets.map(group=>group.length));
+ return `<section class="stat-panel atlas-section artisan-patrimony"><h3>Le Patrimoine artistique</h3>
+  <div class="atlas-metric-row">${[[eligible,'Cartes rattachées à une œuvre'],[works.size,'Œuvres'],[counts[1],'Illustrateurs'],[counts[2],'Studios']].map(([n,label])=>
+   `<div class="atlas-metric"><strong>${atlasCount(n)}</strong><span>${label}</span></div>`).join('')}</div>
+  ${unidentified.length?`<p class="muted">Identité de l’œuvre indéterminée · ${statCardCount(unidentified.length)}.</p>`:''}
+  <p>Profondeur artistique · <strong>${artisanMetric(statsMeasures.proportion(eligible,works.size),'depth')}</strong> carte(s) par œuvre
+   <small> · ${statCardCount(eligible)} / ${atlasPlural(works.size,'œuvre')}</small></p>
+  <p>Œuvres par artisan identifié · <strong>${artisanMetric(artistAverage,'depth')}</strong></p>
+  <p class="muted">Une œuvre collaborative compte dans le patrimoine individuel de chacun de ses artisans.</p>
+  ${monthly?artisanDiscoveryMarkup(workHistory,{'first-discovery':'nouvelles œuvres',known:'œuvres enrichies',undetermined:'œuvres d’antériorité indéterminée'})+
+   `<p>Acquisitions pour les œuvres déjà connues · ${enriched.length||workHistory.complete?statCardCount(enriched.length):'Indisponible'}</p>
+   <p>Part des nouvelles œuvres · ${rate===null?'Indisponible':statPercent(rate)}</p>`:''}
+  <h4>Répartition des variantes</h4>
+  <div class="artisan-gallery">${buckets.map((groups,i)=>{
+   const label=i===4?'5 cartes ou plus':statCardCount(i+1);
+   const count=groups.length,bar=`<span class="artisan-bar" aria-hidden="true"><i style="width:${100*count/maximum}%"></i></span>`;
+   if(!count)return `<p class="artisan-variant-empty">${label} · 0 œuvre ${bar}</p>`;
+   return `<details><summary><strong>${label}</strong><small>${atlasPlural(count,'œuvre')}</small>${bar}</summary>
+    ${artisanGallery(groups,model)}</details>`;
+  }).join('')}</div>
+ </section>`;
+}
+
+function artisanOverview(context){
+ const model=artisanPeriodModel(context),{roster,cards,monthly,counts,partial,changes,discoveries,prestige}=model;
+ const independent=cards.filter(card=>!cardPublishers(card).length).length;
  const hero=kind=>`<figure>${artisanArt(kind)}<figcaption><strong>${atlasCount(roster.groups[kind].length)}</strong><span>${artisanPlural[kind]}</span></figcaption></figure>`;
- const mode=group=>`<label class="artisan-podium-mode">Classer par<select data-artisan-setting="${group}Mode">${artisanOptions(group==='guild'?['cards','tcgs','prestige']:['cards','works','tcgs'])}</select></label>`;
- return `<div data-artisan-overview>
-  ${atlasSummaryMarkup('Bilan global',[['Artisans recensés'],['Illustrateurs','Studios','Guildes']],counts,prior.totals||[])}
+ const mode=group=>`<label class="artisan-podium-mode">Classer par<select data-artisan-setting="${group}Mode">${artisanOptions(artisanAxes[group])}</select></label>`;
+ const labels=monthly?['Artisans rencontrés','Illustrateurs rencontrés','Studios rencontrés','Guildes rencontrées']:
+  ['Artisans représentés','Illustrateurs','Studios','Guildes'];
+ const metric=i=>`<div class="atlas-metric">${statsHomeValueMarkup({value:partial&&!counts[i]?null:counts[i],partial})}
+  <span class="b33-stat-metric-label">${labels[i]}</span>${monthly?statsHomeChangeMarkup(changes[i]):''}</div>`;
+ return `<div data-artisan-period="${esc(statsHomePeriodKey(model.context))}"><div data-artisan-overview>
+  <section class="atlas-summary" aria-label="Bilan des Artisans" data-atlas-animate="summary">
+   <div class="atlas-summary-main">${metric(0)}</div><div class="atlas-metric-row">${[1,2,3].map(metric).join('')}</div>
+  </section>
+  ${monthly?`<section class="stat-panel atlas-section"><h3>Découvertes artistiques</h3>
+   ${Object.entries(discoveries).map(([kind,result])=>`<h4>${artisanPlural[kind]}</h4>${artisanDiscoveryMarkup(result,
+    {'first-discovery':kind==='guild'?'Nouvelles':'Nouveaux',known:'Déjà connus',undetermined:'Indéterminés'})}`).join('')}
+   <p class="muted">Les premières découvertes s’appuient sur les crédits et l’historique conservés à l’acquisition.</p></section>
+   ${!cards.length?`<p class="muted">${partial?'Aucune acquisition dans les traces disponibles.':'Aucune acquisition durant ce mois.'}</p>`:''}
+   ${cards.length?`<p class="muted">${prestige.complete?esc(prestige.note):'Prestige du périmètre indisponible.'}</p>`:''}`:''}
   <section class="stat-panel atlas-section"><h3>Les Guildes de l’Expédition</h3>
    <div class="artisan-hero" data-atlas-animate="guild-hero">${hero('guild')}</div>
    <div class="artisan-module"><h4>Podium des Guildes</h4>${mode('guild')}<div data-artisan-podium="guild"></div></div>
@@ -223,10 +255,11 @@ function artisanOverview(){
    <div class="artisan-hero artisan-duo" data-atlas-animate="artist-hero">${hero('illustrator')}${hero('studio')}</div>
    <div class="artisan-module"><h4>Podium des Artistes</h4>${artisanCategory('podiumKind')}${mode('artist')}<div data-artisan-podium="artist"></div></div>
    ${artisanRegistryMarkup('artist','artist')}
-   ${artisanSpotlight(roster.rows.filter(row=>row.kind!=='guild'),prestigeAcquisitionDates().dates,journalDay().slice(0,7))}
+   ${artisanSpotlight(roster.rows.filter(row=>row.kind!=='guild'))}
   </section>
-  ${artisanSignatures(state.cards)}
- </div><div data-artisan-detail hidden></div>`;
+  ${artisanSignatures(cards,monthly)}
+  ${artisanPatrimony(model)}
+ </div><div data-artisan-detail hidden></div></div>`;
 }
 
 function artisanBreakdown(rows,noun,strip){
@@ -242,7 +275,7 @@ function artisanBreakdown(rows,noun,strip){
    </div></li>`).join('')}</ul></div>`;
 }
 
-function artisanTimeline(cards,works){
+function artisanTimeline(cards,works,monthly){
  const years=new Map();
  let unknown=0;
  for(const group of works||cards.map(card=>[card])){
@@ -255,7 +288,7 @@ function artisanTimeline(cards,works){
  const max=Math.max(1,...years.values());
  const range=rows.length?atlasPlural(rows.at(-1)[0]-rows[0][0],'an')+' · '+rows[0][0]+
   (rows.length>1?'–'+rows.at(-1)[0]:''):'–';
- return `<p class="artisan-amplitude"><strong>${range}</strong><small>Amplitude représentée dans le Binder</small></p>
+ return `<p class="artisan-amplitude"><strong>${range}</strong><small>${monthly?'Années de sortie des acquisitions du mois':'Années de sortie représentées dans le Binder'}</small></p>
   ${works?'<p class="muted">Chaque œuvre est placée à la première année connue parmi ses éditions dans le Binder.</p>':''}
   ${rows.length?`<ol class="artisan-timeline">${rows.map(([year,n])=>
    `<li><time datetime="${year}">${year}</time><span class="artisan-bar" aria-hidden="true"><i style="width:${n/max*100}%"></i></span><small>${atlasPlural(n,noun)}</small></li>`
@@ -270,60 +303,109 @@ function artisanCardDetails(card){
  return [card.ref,card.set&&setDisplay(card.tcg,card.set),card.lang,card.type,card.firstEdition===true?'Première édition':'',validYear(card.year)?card.year:'']
   .filter(Boolean).map(esc).join(' · ');
 }
-function artisanGallery(works){
+function artisanScopeLink(cards,label,prior=false){
+ if(!cards.length)return '';
+ return `<button class="artisan-scope" type="button" data-artisan-ids="${esc(JSON.stringify(cards.map(card=>String(card.id))))}"
+  data-artisan-value="${esc(label)}" ${prior?'data-artisan-prior':''}>${esc(label)} ${artisanCollectionIcon}</button>`;
+}
+
+function artisanCardList(cards,cue=''){
+ return `<ul class="artisan-list">${cards.map(card=>`<li><button type="button" data-artisan-card="${esc(String(card.id))}">
+  <strong>${artisanCardName(card)}</strong><small>${artisanCardDetails(card)}${cue?' · '+cue:''}</small>${artisanArrow}
+ </button></li>`).join('')}</ul>`;
+}
+
+function artisanGallery(works,model){
+ const histories=model.workHistory?.kindByKey;
+ const status={'first-discovery':'Nouvelle œuvre',known:'Œuvre enrichie',undetermined:'Antériorité indéterminée'};
  return `<div class="artisan-gallery">${works.map(group=>{
-  const [first]=group;
-  const entries=`<ul class="artisan-list">${group.map(card=>`<li><button type="button" data-artisan-card="${esc(String(card.id))}">
-   <strong>${artisanCardName(card)}</strong><small>${artisanCardDetails(card)}</small>${artisanArrow}
-  </button></li>`).join('')}</ul>`;
-  return group.length===1?entries:`<details><summary><strong>${artisanCardName(first)}</strong>
-   <small>${atlasPlural(group.length,'carte')} · ${esc(first.tcg||'')}</small></summary>${entries}</details>`;
+  const [first]=group,key=artisanWorkKey(first),kind=histories?.get(key);
+  const old=[...(model.beforeWorks?.get(key)?.values()||[])];
+  const possible=[...(model.possibleBeforeWorks?.get(key)?.values()||[])];
+  const entries=artisanCardList(group,model.monthly?'Acquisition du mois':'');
+  if(!model.monthly&&group.length===1)return entries;
+  const label=[atlasPlural(group.length,'carte'),first.tcg,status[kind]].filter(Boolean).map(esc).join(' · ');
+  return `<details><summary><strong>${artisanCardName(first)}</strong><small>${label}</small></summary>${entries}
+   ${old.length?`<p class="muted">Variantes antérieures documentées</p>${artisanCardList(old,'Antérieure au mois')}
+    ${artisanScopeLink(old,'Consulter les variantes antérieures',true)}`:''}
+   ${possible.length?`<p class="muted">Rapprochements avec des cartes antérieures, selon les fiches actuelles</p>
+    ${artisanCardList(possible,'Antérieure au mois')}${artisanScopeLink(possible,'Consulter les rapprochements',true)}`:''}</details>`;
  }).join('')}</div>`;
 }
 
-function artisanProfileMarkup(row,roster){
+function artisanProfileWorlds(row){
+ const worlds=new Map();
+ for(const card of row.members){
+  const key=tcgCanonical(card.tcg);
+  if(!worlds.has(key))worlds.set(key,{label:tcgLabel(key,card.tcg)||'TCG non renseigné',cards:[]});
+  worlds.get(key).cards.push(card);
+ }
+ return [...worlds.values()].sort((a,b)=>b.cards.length-a.cards.length||a.label.localeCompare(b.label,'fr'));
+}
+
+function artisanProfileMarkup(row,model){
+ const {roster,monthly,prestige,works,cards,partial}=model;
  const guild=row.kind==='guild';
  const section=(title,body)=>`<section class="atlas-section"><h3>${title}</h3>${body}</section>`;
- const [jewel]=prestigeRanked(row.members,card=>roster.values.get(card));
- const {profiles={},completeProfiles}=artisanBaseline();
- const old=profiles[row.key];
- const metrics=artisanProfileMetrics(row.kind);
- const source=guild?row.members:row.gallery.map(([first])=>first);
- const worlds=tcgCounts(source).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'fr'));
- const missing=source.length-worlds.reduce((sum,[,n])=>sum+n,0);
- if(missing)worlds.push(['TCG non renseigné',missing]);
+ const ranked=prestige.complete?prestigeRanked(row.members,card=>prestige.byId.get(String(card.id))):[];
+ const jewels=ranked.filter(({value})=>Number.isFinite(value)&&value===ranked[0].value);
+ const metrics=[...artisanAxes[guild?'guild':'artist'],...(guild?[]:['depth'])];
+ const worlds=artisanProfileWorlds(row);
+ const multiple=cards.some(card=>cardPublishers(card).length>1);
+ const share=partial?null:guild?statsMeasures.proportion(row.cards,cards.length):statsMeasures.proportion(row.works,works.size);
  const summary=`<header class="artisan-profile-head" data-atlas-animate="profile">
   ${artisanArt(row.kind)}<h2 tabindex="-1">${esc(row.name)}</h2><p>${artisanKinds[row.kind]}</p>
-  <div class="atlas-metric-row artisan-profile-totals">${metrics.map(key=>{
-   const prior=old?old[key]:completeProfiles?0:null;
-   return `<div class="atlas-metric"><strong>${key==='prestige'?prestigeNumber(row[key]):atlasCount(row[key])}</strong>
+  ${monthly&&row.discovery?`<p class="muted">${artisanDiscoveryLabel(row)}</p>`: ''}
+  ${monthly&&!row.members.length?`<p class="muted">${partial?'Aucune acquisition attribuable dans les traces disponibles.':'Aucune acquisition associée ce mois.'}</p>`:''}
+  <div class="atlas-metric-row artisan-profile-totals">${metrics.map(key=>
+   `<div class="atlas-metric"><strong>${artisanMetric(row[key],key)}</strong>
     <span class="b33-stat-metric-label">${artisanFigures[key]}</span>
-    ${statsDeltaMarkup(statsPrestigeDelta(row[key],prior))}</div>`;
-  }).join('')}</div>
+    ${key==='average'&&Number.isFinite(row.average)?`<small>${statCardCount(row.sample)}</small>`:''}
+    ${key==='depth'?`<small>${statCardCount(row.cards-row.unidentified.length)} / ${atlasPlural(row.works,'œuvre')}</small>`:''}</div>`
+  ).join('')}</div>
+  <p>${guild?'Part des cartes':'Part des œuvres du patrimoine'} · <strong>${share===null?'Indisponible':statPercent(share)}</strong></p>
+  ${guild&&multiple?'<p class="muted">Une carte coéditée compte pour chaque Guilde associée. La somme des parts peut dépasser 100 %.</p>':''}
+  ${!guild?'<p class="muted">Une œuvre collaborative peut figurer dans le patrimoine de plusieurs artisans.</p>':''}
+  ${monthly&&row.cards?`<p class="muted">${prestige.complete?esc(prestige.note):'Prestige du périmètre indisponible.'}</p>`:''}
  </header>`;
+ const distribution=worlds.length?artisanBreakdown(worlds.map(group=>[group.label,group.cards.length]),'carte',!guild)+
+  `<ul class="artisan-list">${worlds.map(group=>`<li>${artisanScopeLink(group.cards,group.label)}
+   ${guild?'':`<small>${atlasPlural(artisanIndexWorks(group.cards).works.size,'œuvre')}</small>`}</li>`).join('')}</ul>`:statEmpty;
+ const setGroups=new Map();
+ for(const card of row.members){
+  if(!card.set)continue;
+  const key=setGroupKey(card.tcg,card.set);
+  if(!setGroups.has(key))setGroups.set(key,[]);
+  setGroups.get(key).push(card);
+ }
+ const editions=section('Les éditions représentées',setGroups.size?`<ul class="artisan-list">${[...setGroups.values()].sort((a,b)=>b.length-a.length)
+  .map(group=>{
+   const [card]=group;
+   const name=setFamilyFor(card.tcg,card.set)?.name||setDisplay(card.tcg,card.set);
+   return `<li>${artisanScopeLink(group,`${name} · ${tcgLabel(tcgCanonical(card.tcg),card.tcg)||'TCG non renseigné'}`)}
+    <small>${statCardCount(group.length)}</small></li>`;
+  }).join('')}</ul>`:statEmpty);
  let detail;
  if(guild){
-  const labels=new Map(row.members.filter(card=>card.set).map(card=>[
-   setGroupKey(card.tcg,card.set),[setFamilyFor(card.tcg,card.set)?.name||setDisplay(card.tcg,card.set),tcgLabel(tcgCanonical(card.tcg),card.tcg)||'']
-  ]));
-  const sets=statFieldRows(row.members,'set');
-  const artists=artisanSorted(illustratorRows(row.members,false).map(({name})=>
-   roster.byKey.get((illustratorIsStudio(name)?'studio:':'illustrator:')+norm(name))).filter(Boolean),'name');
-  detail=section('Les univers représentés',artisanBreakdown(worlds,'carte',false))+
-   section('Les sets représentés',sets.length?`<ul class="artisan-list">${sets.map(([key,n])=>{
-    const [label,tcg]=labels.get(key);
-    return `<li><div class="artisan-share"><strong>${esc(label)}</strong><small>${[tcg,statCardCount(n)].filter(Boolean).map(esc).join(' · ')}</small></div></li>`;
-   }).join('')}</ul>`:statEmpty)+
+  const names=new Set(row.members.flatMap(card=>artisanNames(card,false).map(norm)));
+  const artists=artisanSorted(roster.rows.filter(artist=>artist.kind!=='guild'&&names.has(norm(artist.name))),'name');
+  detail=section('Les univers représentés',distribution)+editions+
    section('Les artistes représentés',artists.length?`<ul class="artisan-list">${artists.map(artist=>
-    `<li><button type="button" ${artisanAction(artist)}><strong>${esc(artist.name)}</strong><small>${artisanKinds[artist.kind]}</small>${artist.works>=2?artisanArrow:artisanCollectionIcon}</button></li>`
-   ).join('')}</ul>`:statEmpty)+section('Chronologie',artisanTimeline(row.members));
+    `<li><button type="button" ${artisanAction(artist)}><strong>${esc(artist.name)}</strong><small>${artisanKinds[artist.kind]}</small>${artisanHasProfile(artist)?artisanArrow:artisanCollectionIcon}</button></li>`
+   ).join('')}</ul>`:statEmpty)+section('Chronologie éditoriale',artisanTimeline(row.members,null,monthly));
  }else{
-  detail=section('L’Empreinte artistique',artisanBreakdown(worlds,'œuvre',true))+
-   section('À travers les âges',artisanTimeline(row.members,row.gallery))+
-   section('La Galerie des œuvres',artisanGallery(row.gallery));
+  detail=section('L’Empreinte artistique',distribution)+editions+
+   section('À travers les âges',artisanTimeline(row.members,[...row.gallery.values()],monthly))+
+   section('La Galerie des œuvres',(row.gallery.size?artisanGallery([...row.gallery.values()],model):statEmpty)+
+    (row.unidentified.length?`<p class="muted">Œuvre indéterminée · ${statCardCount(row.unidentified.length)}</p>
+     ${artisanScopeLink(row.unidentified,'Consulter ces cartes')}`:''));
  }
- return summary+companionJewel(jewel?.card,guild?'Le Joyau de la Guilde':'Le Joyau de l’Artisan','data-artisan-card')+
-  detail+`<button type="button" class="artisan-consult" data-artisan-filter="${guild?'publisher':'illustrator'}" data-artisan-value="${esc(row.name)}">Consulter les cartes ${artisanCollectionIcon}</button>`;
+ const jewelTitle=guild?'Le Joyau de la Guilde':'Le Joyau de l’Artisan';
+ const jewel=jewels.length>1?section(jewelTitle,`<p class="muted">${atlasPlural(jewels.length,'carte')} ex æquo · ${prestigeNumber(jewels[0].value)}</p>
+  ${artisanCardList(jewels.map(item=>item.card))}`):
+  jewels.length?companionJewel(jewels[0].card,jewelTitle,'data-artisan-card',jewels[0].value):
+  section(jewelTitle,`<p class="muted">${row.cards&&!prestige.complete?'Prestige indisponible.':'Aucun Joyau dans ce périmètre.'}</p>`);
+ return summary+jewel+detail+artisanScopeLink(row.members,'Consulter les cartes');
 }
 
 function resetArtisanVisit(){
@@ -353,27 +435,29 @@ function watchArtisans(panel){
 function artisanShowProfile(panel){
  const overview=panel.querySelector('[data-artisan-overview]');
  const detail=panel.querySelector('[data-artisan-detail]');
- const roster=artisanCurrentRoster||artisanRoster(state.cards);
- const row=artisanProfileKey&&roster.byKey.get(artisanProfileKey);
- if(!row||(row.kind!=='guild'&&row.works<2)){
+ const model=artisanPeriodModel(),{roster,permanent}=model;
+ const identity=permanent.byKey.get(artisanProfileKey);
+ const row=roster.byKey.get(artisanProfileKey)??(identity?{...identity,members:[],cards:0,tcgs:0,sets:0,works:0,
+  artisans:0,prestige:0,average:null,sample:0,depth:null,gallery:new Map(),unidentified:[]}:null);
+ if(!row||!artisanHasProfile(row)){
   artisanProfileKey='';
   artisanTrail=[];
  }
  const active=!!artisanProfileKey;
  overview.hidden=panel.querySelector('.stat-chapter').hidden=active;
  detail.hidden=!active;
- detail.innerHTML=active?artisanProfileMarkup(row,roster):'';
+ detail.innerHTML=active?artisanProfileMarkup(row,model):'';
  panel.querySelector('[data-stats-back]').textContent=active?'‹ '+(artisanTrail.at(-1)?.label||'Artisans des Mondes'):'‹ Statistiques';
  watchArtisans(panel);
 }
 function artisanPosition(button){
  const panel=button.closest('.artisans-worlds'),scope=button.closest('[data-artisan-detail],[data-artisan-overview]');
- const controls=[...scope.querySelectorAll('[data-artisan-profile],[data-artisan-filter]')];
+ const controls=[...scope.querySelectorAll('[data-artisan-profile],[data-artisan-filter],[data-artisan-ids]')];
  const carousels=[...panel.querySelectorAll('[data-podium-carousel]')].map(node=>Number(node.dataset.index));
  const data=button.dataset;
  return {key:artisanProfileKey,label:scope.querySelector('h2')?.textContent,
   top:$('main').scrollTop,index:controls.indexOf(button),profile:data.artisanProfile,filter:data.artisanFilter,
-  value:data.artisanValue,podium:button.closest('[data-artisan-podium]')?.dataset.artisanPodium,carousels,
+  value:data.artisanValue,ids:data.artisanIds,podium:button.closest('[data-artisan-podium]')?.dataset.artisanPodium,carousels,
   openGallery:[...scope.querySelectorAll('.artisan-gallery details')].map(node=>node.open)};
 }
 function artisanRestorePosition(panel,position){
@@ -383,9 +467,9 @@ function artisanRestorePosition(panel,position){
   if(Number.isInteger(target)&&current!==target&&target<node.querySelectorAll('.podium-slide').length)movePodium(node,target-current);
  }
  scope.querySelectorAll('.artisan-gallery details').forEach((node,i)=>node.open=!!position.openGallery[i]);
- const controls=[...scope.querySelectorAll('[data-artisan-profile],[data-artisan-filter]')];
+ const controls=[...scope.querySelectorAll('[data-artisan-profile],[data-artisan-filter],[data-artisan-ids]')];
  const matches=button=>button.dataset.artisanProfile===position.profile&&button.dataset.artisanFilter===position.filter&&
-  button.dataset.artisanValue===position.value&&button.closest('[data-artisan-podium]')?.dataset.artisanPodium===position.podium;
+  button.dataset.artisanValue===position.value&&button.dataset.artisanIds===position.ids&&button.closest('[data-artisan-podium]')?.dataset.artisanPodium===position.podium;
  const original=controls[position.index];
  const target=original&&matches(original)?original:controls.find(button=>matches(button)&&!button.closest('[inert]'));
  (target||scope.querySelector('h2')||panel.querySelector('.stat-chapter'))?.focus({preventScroll:true});
@@ -399,6 +483,7 @@ function artisanBack(){
 }
 function artisanReturnFromCollection(){
  const position=artisanCollectionReturn;
+ atlasRestoreCollectionPreferences();
  artisanCollectionReturn=null;
  artisanProfileKey=position.key;
  page='stats';
@@ -407,7 +492,7 @@ function artisanReturnFromCollection(){
  artisanRestorePosition($('.artisans-worlds'),position);
 }
 function bindArtisans(panel){
- const roster=artisanCurrentRoster||artisanRoster(state.cards);
+ const model=artisanPeriodModel(),{roster}=model;
  const drawPodium=group=>{
   const kind=group==='guild'?'guild':artisanState.podiumKind;
   panel.querySelector(`[data-artisan-podium="${group}"]`).innerHTML=artisanPodium(
@@ -441,7 +526,7 @@ function bindArtisans(panel){
  panel.onclick=event=>{
   const button=event.target.closest('button');
   if(!button)return;
-  const {artisanChoice,artisanSetting,artisanCard,artisanProfile,artisanFilter,artisanValue}=button.dataset;
+  const {artisanChoice,artisanSetting,artisanCard,artisanProfile,artisanFilter,artisanValue,artisanIds}=button.dataset;
   if(artisanChoice){
    artisanState[artisanSetting]=artisanChoice;
    panel.querySelectorAll(`[data-artisan-setting="${artisanSetting}"]`).forEach(tab=>
@@ -458,10 +543,18 @@ function bindArtisans(panel){
    artisanShowProfile(panel);
    panel.querySelector('[data-artisan-detail] h2')?.focus({preventScroll:true});
    $('main').scrollTop=0;
-  }else if(artisanFilter){
-   artisanCollectionReturn=artisanPosition(button);
+  }else if(artisanFilter||artisanIds){
+   if(rpgSanctionScreen('collection'))return;
+   const cards=artisanIds?[]:artisanFilter==='publisher'?model.cards.filter(card=>!cardPublishers(card).length):
+    artisanFilter==='illustratorStatus'?model.cards.filter(card=>illustratorCreditStatus(card)===artisanValue):
+    model.cards.filter(card=>artisanNames(card,false).some(name=>norm(name)===norm(artisanValue)));
+   const ids=artisanIds?JSON.parse(artisanIds):cards.map(card=>String(card.id));
+   artisanCollectionReturn={...artisanPosition(button),preferences:{filters,query,sort,currentPage}};
    companionReturn=atlasReturn=null;
-   filters={[artisanFilter]:artisanValue};
+   atlasCollectionScope={artisan:true,ids:new Set(ids),label:artisanFilter==='illustratorStatus'?
+    illustratorCreditLabels[artisanValue]:artisanValue==='__independent__'?'Sans éditeur renseigné':artisanValue,
+    month:model.monthly&&!button.hasAttribute('data-artisan-prior')?model.context.month:''};
+   filters={};
    query='';
    currentPage=1;
    page='collection';
@@ -469,4 +562,13 @@ function bindArtisans(panel){
    $('main').scrollTop=0;
   }
  };
+}
+
+function refreshArtisanPeriod(context){
+ const panel=document.querySelector('.artisans-worlds'),content=panel?.querySelector('[data-artisan-period]');
+ if(page!=='stats'||statsSection!=='artisans'||!content||content.dataset.artisanPeriod===statsHomePeriodKey(context))return;
+ replaceStatsHomeBlock(content,artisanOverview(context));
+ bindArtisans(panel);
+ artisanShowProfile(panel);
+ watchStatVisuals(panel);
 }

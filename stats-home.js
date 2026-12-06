@@ -282,8 +282,6 @@ function statsKnowledgePercent(correct,total) {
 }
 
 function statsHomePreviews(values) {
- const artists=illustratorRows(state.cards,false);
- const studios=artists.filter(row=>illustratorIsStudio(row.name)).length;
  const {rows}=releaseTimeline(state.cards);
  const days=temporalDays().filter(day=>Number.isFinite(dayNumber(day)));
  const streak=systemCallStreak(days),today=journalDay();
@@ -294,7 +292,6 @@ function statsHomePreviews(values) {
   worlds:[count(values[1],'TCG','TCG'),count(values[2],'set'),count(values[3],'langue')],
   companions:[count(contributorCounts().length,'compagnon'),count(guideCounts().length,'guide')],
   treasures:[count(trioGroups(state.cards).length,'trio'),count(refletGroups(state.cards).ordinary.length,'reflet'),count(state.cards.filter(c=>c.relic).length,'relique')],
-  artisans:[count(artists.length-studios,'illustrateur'),count(studios,'studio'),count(publisherRows(state.cards).length+Number(state.cards.some(c=>!c.publisher)),'maison')],
   time:[rows.length?`${rows[0].year}–${rows.at(-1).year}`:'Années inconnues',count(new Set(rows.map(row=>Math.floor(row.year/10))).size,'décennie')],
   chronicles:[count(exCompleted().length,'exploration'),count(current,'jour consécutif','jours consécutifs')],
   knowledge:[count(total,'réponse'),statsKnowledgePercent(correct,total)+' de réussite']
@@ -323,6 +320,7 @@ function statsHomePeriodPreviews(model){
  previews.worlds=atlasPreview(model.context);
  previews.companions=companionPreview(model.context);
  previews.treasures=treasurePreview(model.context);
+ previews.artisans=artisanPreview(model.context);
  return previews;
 }
 

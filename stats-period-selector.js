@@ -78,6 +78,7 @@ function refreshStatsTemporalSelectors(){
  refreshWorldsAtlas(context);
  refreshCompanionPeriod(context);
  refreshTreasurePeriod(context);
+ refreshArtisanPeriod(context);
 }
 
 function updateStatsTemporalSelector(root,context){
@@ -100,7 +101,7 @@ function updateStatsTemporalSelector(root,context){
  const coverage=context.period.coverage==='partial'?'Historique incomplet.':
   context.period.coverage==='unknown'?'Couverture historique inconnue.':
   context.previous.coverage!=='covered'&&context.period.fraction>0?'Comparaison indisponible.':'';
- const home=root.id==='stats-period-header'&&page==='stats'&&(!statsSection||['worlds','companions','treasures'].includes(statsSection));
+ const home=root.id==='stats-period-header'&&page==='stats'&&(!statsSection||['worlds','companions','treasures','artisans'].includes(statsSection));
  const sky=root.id==='stats-period-header'&&page==='sky';
  const globalNote=sky?'Le Ciel représente la collection actuelle.':'Valeurs globales · Vue mensuelle à venir.';
  const label=home?(context.period.fraction<1?`${statPercentFormat.format(context.period.fraction)} du mois écoulé.`:''):globalNote;

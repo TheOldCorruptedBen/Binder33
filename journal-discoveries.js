@@ -11,7 +11,7 @@ function journalDiscoveryCard(card) {
 }
 
 function journalCaptureDiscovery(record,card,value){
- record.discovery={...journalDiscoveryCard(card),colors:cardColors(card),shop:renownEligible(card)?card.shop:'',
+ record.discovery={...journalDiscoveryCard(card),cardDetail:card.cardDetail??null,rarity:card.rarity??null,colors:cardColors(card),shop:renownEligible(card)?card.shop:'',
   prestige:value,scale:prestigeScaleVersion,rarityBasis:prestigeRarityPolicy().basis};
 }
 
