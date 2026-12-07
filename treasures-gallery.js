@@ -1,10 +1,11 @@
 let treasureObserver;
 const treasureSeen=new Set();
-let treasureCurrentCards, treasureCurrentGroups;
 
-function treasureGroups(cards){
+const treasureOriginalNameKey=value=>refletKey(binderCardNameParts(value).name);
+
+function treasureGroups(cards,keyForName){
  const trios=trioRows(cards,state.trioReviews||[],cards).filter(row=>row.cards.length>=3);
- const {ordinary,multiverse}=refletGroups(cards);
+ const {ordinary,multiverse}=refletGroups(cards,keyForName);
  return {trios,ordinary,multiverse,convergences:convergenceGroups(multiverse),
   relics:cards.filter(card=>card.relic),vestiges:cards.filter(card=>card.vestige===true)};
 }
@@ -14,9 +15,7 @@ function treasureTotals({trios,ordinary,multiverse,convergences,relics,vestiges}
  return [trios.length,reflections.size,convergences.length,relics.length,vestiges.length];
 }
 function treasureCapsule(){
- treasureCurrentCards=state.cards;
- treasureCurrentGroups=treasureGroups(state.cards);
- return {version:1,totals:treasureTotals(treasureCurrentGroups)};
+ return {version:1,totals:treasureTotals(treasureGroups(state.cards))};
 }
 function treasureBaseline(capsule=statsPreviousCapsule(),roster=statsCapsuleMembership(capsule)){
  if(capsule?.cards===0)return Array(5).fill(0);
@@ -85,9 +84,10 @@ function treasureCardButton({card,value},rank,variant=''){
   <strong>${esc(card.name)}</strong><small>${notes}</small></span><span class="treasure-card-score">${prestigeMark(value)}</span>
  </button>`;
 }
+let treasureWorld='';
 function treasureJewels(model){
  const rows=model.ranked;
- const ranks=podiumRanks(rows),worlds=new Map();
+ const worlds=new Map();
  for(const row of rows){
   const key=tcgCanonical(row.card.tcg);
   if(!key)continue;
@@ -104,10 +104,15 @@ function treasureJewels(model){
    <b class="treasure-jewel-score">${prestigeNumber(best.value)}</b><span class="treasure-jewel-label">Prestige</span>
   </button>
   ${atlasFold('prestige-podium','Podium des Joyaux','',podiumMarkup(rows,row=>treasureCardButton(row,0,'treasure-podium-card'),{treasures:true}))}
-  ${atlasFold('prestige-worlds','Joyaux des univers',atlasPlural(worlds.size,'TCG','TCG'),[...worlds.values()].map(leaders=>
-   `<div class="treasure-world"><h5>${esc(tcgLabel(tcgCanonical(leaders[0].card.tcg),leaders[0].card.tcg)||'TCG non renseigné')}</h5>${leaders.map(row=>treasureCardButton(row)).join('')}</div>`).join(''))}
-  ${atlasFold('prestige-all','Classement complet',atlasPlural(rows.length,'carte'),rows.map((row,i)=>treasureCardButton(row,ranks[i])).join(''))}`:
+`:
   '<span class="treasure-empty-diamond" aria-hidden="true">'+prestigeDiamond+'</span><p class="treasure-empty">'+(model.prestige.complete?'Aucune carte éligible.':'Prestige du périmètre indisponible.')+'</p>'}
+  <div class="treasure-worlds"><h4>Joyaux des univers</h4>
+   ${worlds.size?`<label class="treasure-universe-picker">Univers<select data-treasure-universe>${[...worlds].map(([key,[leader]])=>
+    `<option value="${esc(key)}"${key===treasureWorld?' selected':''}>${esc(tcgLabel(key,leader.card.tcg))}</option>`).join('')}</select></label>
+    ${[...worlds].map(([key,leaders])=>`<div class="treasure-world" data-treasure-universe-panel="${esc(key)}"
+     ${key===(worlds.has(treasureWorld)?treasureWorld:worlds.keys().next().value)?'':'hidden'}>${leaders.map(row=>treasureCardButton(row)).join('')}</div>`).join('')}`:
+    '<p class="treasure-empty">Aucun Joyau par univers sur ce périmètre.</p>'}
+  </div>
   ${treasureConcentrationMarkup(model)}
  </section>`;
 }
@@ -214,18 +219,19 @@ function treasureArtifactSection(cards,vestige,model){
  const title=vestige?'Vestiges du Passé':'Reliques légendaires';
  const icon=vestige?statIconHourglass:statIconStar;
  const rows=cards.map(card=>{
-  const loc=memoryLocation(state.cards.indexOf(card)+1);
+  const position=state.cards.findIndex(item=>String(item.id)===String(card.id));
+  const loc=position>=0?memoryLocation(position+1):null;
   const meta=[card.tcg,card.set&&setDisplay(card.tcg,card.set),card.ref].filter(Boolean).map(esc).join(' · ');
   return `<button type="button" class="vestige-card-row" data-vestige-card="${esc(String(card.id))}">
    <span><strong>${esc(card.name)} <span class="treasure-card-icon">${icon()}</span></strong><small>${meta}</small></span>
-   <span class="vestige-position">${loc.binder}.${loc.page}.${loc.slot}</span></button>`;
+   ${loc?`<span class="vestige-position">${loc.binder}.${loc.page}.${loc.slot}</span>`:""}</button>`;
  }).join('');
  return `<section class="stat-panel atlas-section treasure-single">
   <h3>${title}</h3>${treasureExhibit(kind,vestige?'Vestiges':'Reliques',cards.length)}
   ${treasureCardPrestigeMarkup(cards.map(card=>String(card.id)),model.prestige,vestige?'Vestige le plus prestigieux':'Relique la plus prestigieuse')}
   ${statMetricTiles([{label:'Part de la collection',value:treasureShare(cards.length,model.cards.length),
    icon:vestige?'days':'discovery',share:statsMeasures.proportion(cards.length,model.cards.length)}])}
-  ${rows?atlasFold(id,vestige?'Inventaire des Vestiges':'Inventaire des Reliques','',rows):''}
+  ${rows?atlasFold(id,vestige?'Inventaire des Vestiges':'Inventaire des Reliques','',`<div class="treasure-artifact-grid">${rows}</div>`):''}
   ${vestige?'<p class="vestige-lore">« Certaines reliques appartenaient déjà à ton histoire, bien avant que l’Expédition ne commence. »</p>':''}
  </section>`;
 }

@@ -264,13 +264,22 @@ document.addEventListener('click',event=>{
   const date = new Date(d.reference+(d.reference.length===7?'-01':'')+'T12:00:00').toLocaleDateString('fr-FR',{
     year:'numeric', month:'long', ...(d.reference.length===10?{day:'numeric'}:{})
   });
-  const rows = [['Rareté native',card.rarity||'Non renseignée'],
-    ...(d.family?[['Regroupement',d.family.name],['Rareté de référence',d.family.reference]]:[]),
-    ['Barème de rareté',prestigeNumber(d.rarity)],['Type','×'+prestigeNumber(d.type)],['Langue','×'+prestigeNumber(d.language)],
-    ['Ancienneté','×'+prestigeNumber(d.age)],
-    ...(d.edition>1?[['Première édition','×'+prestigeNumber(d.edition)]]:[]),
-    ...(d.repetition<1?[['Malus de répétition','−1 %']]:[]),['Date de référence',date]];
-  showPrestigeDetail(card.name+' · '+card.ref, rows, d.total);
+  const factors = [['Type',d.type],['Langue',d.language],['Ancienneté',d.age]];
+  const modifiers = [['Première édition',d.edition],['Malus de répétition',d.repetition]]
+    .filter(([,value])=>Number.isFinite(value)&&value!==1);
+  const formula = [d.rarity,...factors.map(([,value])=>value),...modifiers.map(([,value])=>value)]
+    .map(prestigeNumber).join(' × ');
+  openPrestigeDialog(`<h2 id="card-prestige-title">${prestigeDiamond} Prestige</h2>
+    <div class="card-prestige-identity"><strong>${binderCardName(card)}</strong>
+    <small>${esc(card.ref||'')}</small>${binderCardRarity(card,!card.rarity)}</div>
+    <dl class="card-prestige-base"><dt>Base de rareté</dt><dd>${prestigeNumber(d.rarity)}</dd>
+    <dt>Date de référence</dt><dd>${esc(date)}</dd></dl>
+    <dl class="card-prestige-factors">${factors.map(([label,value])=>
+      `<div><dt>${label}</dt><dd>×${prestigeNumber(value)}</dd></div>`).join('')}</dl>
+    ${modifiers.length?`<dl class="card-prestige-base">${modifiers.map(([label,value])=>
+      `<dt>${label}</dt><dd>×${prestigeNumber(value)}</dd>`).join('')}</dl>`:''}
+    <p class="card-prestige-result"><small>${esc(formula)}</small><strong>${prestigeMark(d.total)}</strong></p>`,
+    'card-prestige-dialog','card-prestige-title');
 });
 document.addEventListener('click',event=>{
   const button = event.target.closest('[data-prestige-donor]');
@@ -285,12 +294,15 @@ document.addEventListener('click',event=>{
   ],total,'+5 % par tranche de 5 cartes offertes, jusqu’à +20 %.');
 });
 function showPrestigeDetail(title, rows, total, note='') {
-  const dialog = document.createElement('dialog');
-  dialog.className = 'prestige-dialog';
-  dialog.innerHTML = `<h2>${prestigeDiamond} Prestige</h2><p>${esc(title)}</p><dl>${rows.map(([name,value])=>
+  openPrestigeDialog(`<h2 id="donor-prestige-title">${prestigeDiamond} Prestige</h2><p>${esc(title)}</p><dl>${rows.map(([name,value])=>
     `<dt>${esc(name)}</dt><dd>${esc(String(value))}</dd>`).join('')}<dt>Prestige final</dt><dd>${prestigeMark(total)}</dd></dl>
-    ${note?`<p><small>${esc(note)}</small></p>`:''}
-    <form method="dialog"><button autofocus>Fermer</button></form>`;
+    ${note?`<p><small>${esc(note)}</small></p>`:''}`,'','donor-prestige-title');
+}
+function openPrestigeDialog(content,variant,titleId) {
+  const dialog = document.createElement('dialog');
+  dialog.className = ['prestige-dialog',variant].filter(Boolean).join(' ');
+  dialog.setAttribute('aria-labelledby',titleId);
+  dialog.innerHTML = content+'<form method="dialog"><button autofocus>Fermer</button></form>';
   mountStatsTemporalInDialog(dialog);
   dialog.addEventListener('close',()=>dialog.remove(),{once:true});
   document.body.append(dialog);

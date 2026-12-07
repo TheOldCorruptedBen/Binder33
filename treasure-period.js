@@ -252,7 +252,7 @@ function treasurePeriodModel(context=statsTemporalContext()){
  const monthly=context.mode==='monthly',prestige=statsPeriodPrestigeModel(context);
  const cards=monthly?context.period.acquisitions.included.map(statsScopedCard):context.collection;
  const ranked=prestige.complete?prestigeRanked(cards.filter(card=>prestige.byId.has(String(card.id))),card=>prestige.byId.get(String(card.id))):[];
- const groups=monthly?null:treasureCurrentCards===state.cards?treasureCurrentGroups:treasureGroups(cards);
+ const groups=monthly?null:treasureGroups(cards,treasureOriginalNameKey);
  const history=monthly?treasureHistoricalWindow(context.period,context,sources):null;
  const comparable=monthly&&history.complete&&statsMeasureEligibility(context,'acquisitions').eligible&&
   context.previous.start>=statsExactTime(treasureTrail()?.at);
@@ -370,7 +370,6 @@ function treasureGlobalSections(model){
    ${treasureExhibit('sublime','Trios sublimés',sublimed.length,4)}</div>
   ${statMetricTiles([
    {label:'Cartes distinctes',value:atlasCount(physical),icon:'cards'},
-   {label:'Variantes comptabilisées',value:atlasCount(variants),icon:'layers'},
    {label:'Variantes par Trio en moyenne',value:g.trios.length?atlasScore.format(variants/g.trios.length):'Indisponible',icon:'average'},
    {label:'Taux de Sublimation',value:treasureShare(sublimed.length,g.trios.length),icon:'discovery',
     share:statsMeasures.proportion(sublimed.length,g.trios.length)}
@@ -476,15 +475,15 @@ function treasureMonthlyArtifacts(model,kind){
  const label=kind==='relic'?'Reliques légendaires':'Vestiges du Passé';
  const plural=treasureCategoryLabels[kind];
  const designationKnown=model.history.complete&&model.context.period.acquisitions.uncertain.length===0;
- const display=ids.length||designationKnown?(designationKnown?'':'≥ ')+ids.length:'Indéterminé';
- const older=past.length||designationKnown?(designationKnown?'':'≥ ')+past.length:'Indéterminé';
+ const display=ids.length||designationKnown?(designationKnown?'':'≥ ')+atlasCount(ids.length):'Indéterminé';
+ const older=past.length||designationKnown?(designationKnown?'':'≥ ')+atlasCount(past.length):'Indéterminé';
  const composition=past.length?treasureCompositionPrestige(model):null;
  return `<section class="stat-panel atlas-section treasure-single"><h3>${label}</h3>
-  ${treasureExhibit(kind,plural+' parmi les acquisitions',ids.length)}
+  <div class="treasure-artifact-grid">${treasureExhibit(kind,plural+' parmi les acquisitions',ids.length)}
   ${statMetricTiles([
    {label:'Acquises et reconnues à la fin de la période',value:display,icon:'cards'},
    {label:'Cartes antérieures reconnues durant le mois',value:older,icon:'days'}
-  ])}
+  ])}</div>
   ${ids.length||designationKnown?treasureCardPrestigeMarkup(ids,model.prestige,kind==='relic'?'Relique la plus prestigieuse':'Vestige le plus prestigieux',model.cards):''}
   ${designationKnown?'':'<p class="treasure-period-note">Les dates ou statuts de certaines désignations restent indéterminés.</p>'}
   ${composition&&past.every(id=>composition.byId.has(id))?`<h4>Prestige des cartes antérieures reconnues</h4>
@@ -544,6 +543,13 @@ function treasureOpenScope(button){
 }
 
 function bindTreasurePeriod(panel){
+ const universe=panel.querySelector('[data-treasure-universe]');
+ if(universe)universe.onchange=()=>{
+  treasureWorld=universe.value;
+  panel.querySelectorAll('[data-treasure-universe-panel]').forEach(node=>{
+   node.hidden=node.dataset.treasureUniversePanel!==treasureWorld;
+  });
+ };
  panel.querySelector('#trio-review-open')?.addEventListener('click',()=>showTrioReview());
  panel.querySelectorAll('[data-treasure-ids]').forEach(button=>button.onclick=()=>treasureOpenScope(button));
  panel.querySelectorAll('[data-treasure-card],[data-vestige-card]').forEach(button=>button.onclick=()=>{

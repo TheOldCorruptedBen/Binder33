@@ -1,6 +1,6 @@
 const artisanAxes={
- guild:['cards','tcgs','sets','artisans','prestige','average'],
- artist:['cards','works','tcgs','sets','prestige','average']
+ guild:['cards','tcgs','sets','artisans','prestige'],
+ artist:['cards','works','tcgs','sets','prestige']
 };
 
 function artisanPeriodCards(window){
@@ -49,7 +49,7 @@ function artisanKnownFeatures(context,cards,features,recorded,{possible}={}){
  const history=new Set(previous.flatMap(card=>recorded(card)||[]));
  const unresolved=possible?previous.filter(card=>recorded(card)===null):[];
  const canResolve=context.before.archives.complete&&!context.before.acquisitions.uncertain.length&&
-  !context.period.acquisitions.uncertain.length&&context.period.coverage==='covered';
+  !context.period.acquisitions.uncertain.length&&context.period.coverage!=='unknown';
  const byKey=new Map();
  for(const card of cards){
   for(const key of features(card)||[]){
@@ -67,7 +67,7 @@ function artisanKnownFeatures(context,cards,features,recorded,{possible}={}){
   kindByKey.set(key,kind);
  }
  const unidentified=cards.some(card=>features(card)===null);
- return {groups,kindByKey,complete:context.period.coverage==='covered'&&!context.period.acquisitions.uncertain.length&&
+ return {groups,kindByKey,complete:canResolve&&
   !groups.undetermined.length&&!unidentified};
 }
 

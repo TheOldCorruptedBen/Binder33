@@ -8,9 +8,11 @@ const chronicleModes={score:'Renommée',volume:'Volume',wealth:'Richesse',discov
 const chronicleScore=(row,mode)=>mode==='score'?row.score:mode==='volume'?row.cards.length:mode==='wealth'?row.raw[0]:row.raw[1];
 const chronicleSeen=new Set();
 let chronicleObserver,chronicleSelected='',chroniclePosition,chronicleReturn;
+let chronicleRegistry=false,chronicleRegistryTop=0,chronicleOriginMode='quantity';
 let chronicleMode='score',chronicleSearch='',chronicleProfileName='';
 const chronicleChevron='<span aria-hidden="true">›</span>';
 const chronicleIcons={
+ cards:'<rect x="21" y="12" width="28" height="38" rx="4"/><path d="M16 20h-4v36h28v-3m-12-24h14m-14 8h14"/>',
  compass:'<circle cx="32" cy="32" r="22"/><circle cx="32" cy="32" r="17"/><path d="M32 5v8m0 38v8M5 32h8m38 0h8M23 41l6-14 12-4-4 12zM29 27l8 8"/>',
  people:'<circle cx="32" cy="21" r="8"/><path d="M19 48v-5a13 13 0 0 1 26 0v5M15 24a5 5 0 1 0-5-5m44 0a5 5 0 1 0-5 5M6 45v-5a9 9 0 0 1 12-8m28 0a9 9 0 0 1 12 8v5M16 53h32"/>',
  shop:'<path d="M12 27v25h40V27M8 26l6-14h36l6 14H8Zm0 0c0 11 12 11 12 0 0 11 12 11 12 0 0 11 12 11 12 0 0 11 12 11 12 0M18 52V39h13v13m7-13h8v8h-8zM21 12l-2 14m13-14v14m11-14 2 14M8 53h48M26 7h12"/>',
@@ -70,51 +72,58 @@ function chronicleCapsule(){
 const chronicleOriginColors={personal:'#83baff',gift:'#b493f0',anonymous:'#806ca7',unknown:'#827985',
  purchase:'#87b8ef',bulk:'#648fcb',booster:'#7ac3b2'};
 
-function chroniclePrestigeOrigins(rows,prestigeFor,total){
- return `<ul class="chronicle-prestige-origins">${rows.map(({k,label,n})=>{
-  const values=prestigeFor(k);
-  const share=statsMeasures.proportion(values.total,total);
-  return `<li style="--stat-series:${chronicleOriginColors[k]}">
-   <div class="chronicle-prestige-origin-top">${chronicleIcon(k)}<span>${esc(label)}</span>
-    <strong>${chronicleFormat(values.total)}</strong></div>
-   ${statMetricBar(share)}
-   <div class="chronicle-prestige-origin-facts">
-    <span>Part du Prestige <b>${chroniclePercent(share)}</b></span>
-    <span>Prestige moyen <b>${chronicleFormat(values.average)}</b></span>
-    <span>${statCardCount(n)}</span>
-    ${Number.isFinite(values.average)&&values.count!==n?`<span>${statCardCount(values.count)} évaluées</span>`:''}
-   </div>
-  </li>`;
- }).join('')}</ul>`;
+function chronicleOriginScope(cards,label,source){
+ return `data-chronicle-ids="${esc(JSON.stringify(cards.map(card=>String(card.id))))}"
+  data-chronicle-label="${esc(label)}" data-chronicle-source="${source}"`;
+}
+
+function chronicleOriginRow(row,members,values,total,source){
+ const value=values?values.total:row.n;
+ const share=statsMeasures.proportion(value,total);
+ const content=`${chronicleIcon(row.k)}<span>${row.k==='unknown'?'Non renseigné':row.label}</span>
+  <strong>${values&&Number.isFinite(value)?prestigeMark(value):chronicleFormat(value)}</strong>
+  <small>${Number.isFinite(share)?statPercent(share):total===0&&value===0?statPercent(0):'—'}</small>
+  <span class="chronicle-track" aria-hidden="true"><i></i></span>
+  ${values&&row.n?`<span class="chronicle-origin-secondary">${statCardCount(row.n)}
+   ${Number.isFinite(values.average)?` · Prestige moyen ${prestigeNumber(values.average)}`:''}</span>`:''}`;
+ const attrs=`class="chronicle-origin-row${row.n?'':' chronicle-origin-zero'}"
+  style="--chronicle-accent:${chronicleOriginColors[row.k]};--fill:${(share??0)*100}%"`;
+ return source&&row.n?`<button type="button" ${attrs} ${chronicleOriginScope(members,row.label,source)}>${content}</button>`:
+  `<div ${attrs}>${content}</div>`;
+}
+
+function chronicleOrigins(model){
+ const {cards,prestige}=model,byPrestige=chronicleOriginMode==='prestige';
+ const total=byPrestige?prestige.total:cards.length;
+ const rows=originRows(cards).filter(row=>row.k!=='unknown'||row.n);
+ const display=row=>{
+  const members=cards.filter(card=>originStatKey(card)===row.k);
+  return chronicleOriginRow(row,members,byPrestige?chroniclePrestigeGroup(members,prestige):null,total,'origin-'+row.k);
+ };
+ return `<h4>Les origines de l’Expédition</h4>
+  <div class="chronicle-modes" role="group" aria-label="Lecture des origines">${[['quantity','Quantité'],['prestige','Contribution au Prestige']].map(([key,label])=>
+   `<button type="button" data-chronicle-origin-mode="${key}" aria-pressed="${chronicleOriginMode===key}">${label}</button>`).join('')}</div>
+  ${byPrestige&&model.monthly&&prestige.note?`<p class="chronicle-note">${esc(prestige.note)}</p>`:''}
+  <div class="chronicle-origin-list">${rows.map(display).join('')}</div>`;
 }
 
 function chronicleAcquisitions(model){
- const {cards,prestige}=model,total=cards.length,rows=originRows(cards),summary=expeditionRows(cards),known=summary.slice(0,3);
+ const {cards}=model,total=cards.length,summary=expeditionRows(cards);
  const tournament=cards.filter(isTournamentBooster).length;
  const group=key=>cards.filter(card=>key==='personal'?personalOrigins.includes(card.origin):originStatKey(card)===key);
- const scope=(key,source)=>`data-chronicle-ids="${esc(JSON.stringify(group(key).map(card=>String(card.id))))}"
-  data-chronicle-label="${esc((rows.find(row=>row.k===key)||known.find(row=>row.k===key)).label)}"
-  data-chronicle-source="${source}" ${group(key).length?'':'disabled'}`;
- const prestigeFor=key=>chroniclePrestigeGroup(group(key),prestige);
- const colors=chronicleOriginColors;
- const hero=(row,icon)=>`<button type="button" class="chronicle-origin-hero" style="--chronicle-accent:${colors[row.k]}"
-  ${scope(row.k,'origin-hero-'+row.k)}>
-  ${chronicleIcon(icon)}<span>${row.label}</span><strong>${atlasCount(row.n)}</strong><small>${chroniclePercent(statsMeasures.proportion(row.n,total))}</small></button>`;
- return `<div class="chronicle-origin-duo">${hero(known[0],'compass')}${hero(known[1],'people')}</div>
+ const hero=(row,icon)=>{
+  const scope=chronicleOriginScope(group(row.k),row.label,'origin-hero-'+row.k);
+  const attrs=`class="chronicle-origin-hero" style="--chronicle-accent:${chronicleOriginColors[row.k]}"`;
+  const content=`${chronicleIcon(icon)}<span>${row.label}</span><strong>${atlasCount(row.n)}</strong>
+   <small>${total?statPercent(row.n/total):'—'}</small>`;
+  return row.n?`<button type="button" ${attrs} ${scope}>${content}</button>`:`<div ${attrs}>${content}</div>`;
+ };
+ return `<div class="chronicle-origin-duo">${hero(summary[0],'compass')}${hero(summary[1],'people')}</div>
   <div class="chronicle-origin-strip" aria-label="Répartition des acquisitions">${summary.filter(row=>row.n).map(row=>
-   `<i style="flex-grow:${row.n};background:${colors[row.k]}" title="${row.label} · ${statCardCount(row.n)}"></i>`).join('')}</div>
-  <h4>Origines détaillées</h4>
-  <div class="chronicle-origin-list">${rows.map(row=>`<button type="button" style="--chronicle-accent:${colors[row.k]};--fill:${total?row.n/total*100:0}%"
-   ${scope(row.k,'origin-'+row.k)}>
-   ${chronicleIcon(row.k)}<span>${row.label}</span><strong>${atlasCount(row.n)}</strong>
-   <small>${chroniclePercent(statsMeasures.proportion(row.n,total))}</small><span class="chronicle-track" aria-hidden="true"><i></i></span>
-  </button>`).join('')}</div>
-  <h4>Prestige par origine</h4>
-  ${model.monthly&&prestige.complete?`<p class="chronicle-note">${esc(prestige.note)}</p>`:''}
-  ${chroniclePrestigeOrigins(rows,prestigeFor,prestige.total)}
+   `<i style="flex-grow:${row.n};background:${chronicleOriginColors[row.k]}" title="${row.label} · ${statCardCount(row.n)}"></i>`).join('')}</div>
+  <div data-chronicle-origins>${chronicleOrigins(model)}</div>
   ${tournament?`<p class="muted">${atlasPlural(tournament,'booster remporté en tournoi','boosters remportés en tournoi')}, inclus dans le total des boosters.</p>`:''}`;
 }
-
 function chronicleShopPodium(model){
  const ranked=statsRanked(model.shops.filter(row=>(row.cards.length||row.score)&&Number.isFinite(chronicleScore(row,chronicleMode))),
   row=>chronicleScore(row,chronicleMode),{members:chronicleMode==='volume'?row=>row.cards:undefined});
@@ -152,9 +161,20 @@ function chronicleShops(model){
   <div class="chronicle-podium" data-chronicle-podium>${chronicleShopPodium(model)}</div>
   ${!model.shopEvidence?'<p class="chronicle-note">Certaines fiches d’acquisition ne conservent pas le vendeur. Les décomptes utilisent les associations documentées.</p>':''}
   ${model.monthly?'<p class="chronicle-note">Le symbole ≥ indique une Prospérité minimale documentée. Le classement du score utilise les valeurs entièrement établies.</p>':''}
-  <h4>Registre des Échoppes</h4>
+  <button type="button" class="chronicle-register-door" data-chronicle-open-registry>
+   ${chronicleIcon('shop')}<span><strong>Registre des Échoppes</strong>
+    <small>${atlasPlural(model.shops.length,'Échoppe représentée','Échoppes représentées')}</small><span>Voir les Échoppes</span>
+   </span>${chronicleChevron}</button>`;
+}
+
+function chronicleShopRegistry(model){
+ return `<section class="stat-panel atlas-section chronicle-section chronicle-shops">
+  <h2 tabindex="-1">${chronicleIcon('shop')} Registre des Échoppes</h2>
+  <div class="chronicle-modes" role="group" aria-label="Classement du registre">${Object.entries(chronicleModes).map(([mode,label])=>
+   `<button type="button" data-chronicle-mode="${mode}" aria-pressed="${mode===chronicleMode}">${mode==='score'&&model.monthly?'Prospérité':label}</button>`).join('')}</div>
   <label class="chronicle-search">Rechercher une Échoppe<input type="search" data-chronicle-search value="${esc(chronicleSearch)}"></label>
-  <div data-chronicle-register>${chronicleShopRegister(model)}</div>`;
+  <div data-chronicle-register>${chronicleShopRegister(model)}</div>
+ </section>`;
 }
 
 function chronicleRecordDate(key){
@@ -167,96 +187,49 @@ function chronicleFacts(rows){
   <li><span>${esc(String(label))}</span><strong>${esc(String(value))}</strong></li>`).join('')}</ul>`:statEmpty;
 }
 
-function chronicleRankFacts(rows){
- return rows.sort((a,b)=>b[1]-a[1]||String(a[0]).localeCompare(String(b[0]),'fr'));
-}
-
-function chronicleJourneyLink(row,label){
- return `<button type="button" class="chronicle-link" data-chronicle-exploration="${row.e.id}"><span>${esc(exTitle(row.e))}</span>
-  <strong>${esc(label)}</strong>${chronicleChevron}</button>`;
-}
-
-function chronicleJourneyRecords(rows){
- const prestigeRows=rows.filter(row=>Number.isFinite(row.prestige));
- const comparable=chronicleComparableSessions(prestigeRows);
- const records=[
-  ['La plus fructueuse',row=>row.count,row=>statCardCount(row.count)],
-  ['La plus longue',row=>row.duration,row=>chronicleTime(row.duration)],
-  ['La plus diversifiée',row=>row.diversity,row=>`${row.diversity} TCG · ${atlasPlural(row.sets.length,'set')}`],
-  ['La plus prestigieuse',row=>comparable?row.prestige:null,row=>chronicleFormat(row.prestige)+' Prestige'],
-  ['La plus productive',row=>row.duration>0?statsMeasures.proportion(row.count,row.duration/chronicleHourMillis):null,
-   (row,value)=>`${chronicleFormat(value)} cartes/h · ${chronicleTime(row.duration)} · ${statCardCount(row.count)}`],
-  ['La plus révélatrice',row=>row.firstWorlds,row=>atlasPlural(row.firstWorlds,'nouveau TCG','nouveaux TCG')+
-   (Number.isFinite(row.firstSets)?' · '+atlasPlural(row.firstSets,'nouvelle édition','nouvelles éditions'):'')]
- ];
- return `<div class="chronicle-journey-records">${records.map(([label,score,display])=>{
-  const winners=statsMeasures.rank(rows,score).filter(({rank,value})=>rank===1&&value>0);
-  const [first,...rest]=winners;
-  return `<div><h4>${label}</h4>${first?chronicleJourneyLink(first.row,display(first.row,first.value)):
-   '<p class="chronicle-note">Aucun record documenté.</p>'}
-   ${rest.length?`<details><summary>${atlasPlural(rest.length,'autre ex æquo','autres ex æquo')}</summary>
-    ${rest.map(({row,value})=>chronicleJourneyLink(row,display(row,value))).join('')}</details>`:''}</div>`;
- }).join('')}</div>`;
-}
-
 function chronicleExplorations(model){
- const {closed:rows,linked,time,monthly}=model;
- const sessionCards=rows.flatMap(row=>row.cards);
- const full=fn=>statsMeasures.sum(rows.map(fn));
- const count=full(row=>row.count);
- const population=rows.filter(row=>Number.isFinite(row.count));
- const durations=rows.filter(row=>Number.isFinite(row.duration));
- const prestigeRows=rows.filter(row=>Number.isFinite(row.prestige));
- const comparePrestige=chronicleComparableSessions(prestigeRows);
- const sessionPrestige=comparePrestige&&prestigeRows.length===rows.length?full(row=>row.prestige):null;
- const scopedPrestige=monthly?chroniclePrestigeGroup(linked,model.prestige).total:model.archive.valuesFor(linked).total;
- const rates=chronicleRendements(rows);
- const mean=key=>chronicleFormat(statsMeasures.mean(population.map(key)));
- const frequency=(key,unit)=>{
-  const groups=chronicleGroup(rows.flatMap(row=>row[key]),norm);
-  return chronicleFacts(chronicleRankFacts([...groups.values()].map(group=>[group[0],group.length]))
-   .map(([label,n])=>[label,atlasPlural(n,unit)]));
- };
- const history=[...rows].sort((a,b)=>(b.end??0)-(a.end??0)).map(row=>{
-  const other=monthly?Math.max(0,(row.count??0)-row.scoped.length):0;
-  const label=Number.isFinite(row.count)?statCardCount(row.count):'Cartes non documentées';
-  return chronicleJourneyLink(row,label+(other?' · '+statCardCount(other)+' hors du mois':''));
- }).join('');
- const facts=[
-  ['Explorations clôturées',atlasCount(rows.length)],
-  ['Durée des sessions clôturées',durations.length||!rows.length?chronicleTime(statsMeasures.sum(durations.map(row=>row.duration))):'Indisponible'],
-  ['Acquisitions des sessions clôturées',chronicleFormat(count)],
-  ['Prestige des sessions clôturées',chronicleFormat(sessionPrestige)],
-  ['Acquisitions datées liées à une exploration',statCardCount(linked.length)],
-  ['Prestige de ces acquisitions',chronicleFormat(scopedPrestige)],
-  ['Temps attribuable à la période',time.incomplete?(time.total?'≥ '+chronicleTime(time.total):'Indisponible'):chronicleTime(time.total)]
+ const {closed:rows,linked,time}=model;
+ const count=statsMeasures.sum(rows.map(row=>row.count));
+ const durations=rows.map(row=>row.duration).filter(Number.isFinite);
+ const duration=statsMeasures.sum(durations);
+ const durationPartial=durations.length!==rows.length;
+ const comparePrestige=chronicleComparableSessions(rows);
+ const total=comparePrestige?statsMeasures.sum(rows.map(row=>row.prestige)):null;
+ const linkedIds=new Set(linked.map(row=>String(row.id)));
+ const sessionIds=new Set(rows.flatMap(row=>[...row.ids]));
+ const sameCards=count!==null&&count===linkedIds.size&&sessionIds.size===linkedIds.size&&
+  [...linkedIds].every(id=>sessionIds.has(id));
+ const sameTime=!durationPartial&&!time.incomplete&&duration===time.total&&
+  rows.every(row=>row.start>=model.window.start&&row.end<=model.window.end);
+ const timeValue=(value,partial)=>partial?(value?'≥ '+chronicleTime(value):'Indisponible'):chronicleTime(value);
+ const metrics=[
+  {label:rows.length===1?'Exploration clôturée':'Explorations clôturées',value:atlasCount(rows.length),icon:'discovery'},
+  {label:'Durée cumulée des sessions',value:timeValue(duration,durationPartial),icon:'days'},
+  {label:'Cartes acquises en session',value:chronicleFormat(count),icon:'cards'},
+  {label:'Prestige historique des sessions',value:Number.isFinite(total)?prestigeMark(total):'Indisponible',icon:'prestige'}
  ];
- const rateLine=(rate,unit)=>Number.isFinite(rate.value)?`${chronicleFormat(rate.value)} ${unit} · ${atlasPlural(rate.count,'session')}`:'Indisponible';
- return `<div class="chronicle-road">${chronicleIcon('road')}</div>${chronicleFacts(facts)}
-  ${monthly?'<p class="chronicle-note">Les sessions sont rattachées à leur clôture. Les acquisitions datées et le temps recoupé suivent les bornes du mois. Les rapports présentent les sessions complètes.</p>':''}
-  ${time.incomplete||model.uncertainSessions?'<p class="chronicle-note">Certaines durées ou dates de clôture sont insuffisamment documentées.</p>':''}
-  ${(state.explorations||[]).some(e=>!e.end)?'<p class="chronicle-note">Une exploration est en cours. Ses acquisitions datées peuvent figurer dans la période.</p>':''}
-  <h4>Rendements des sessions clôturées</h4>${chronicleFacts([
-   ['Quantitatif',rateLine(rates[0],'cartes/h')],
-   ['Prestigieux',comparePrestige?rateLine(rates[1],'Prestige/h'):'Barèmes non comparables'],
-   ['Exploratoire',rateLine(rates[2],'TCG rencontrés/h')]
-  ])}
-  <p class="chronicle-note">Volumes cumulés divisés par les durées des mêmes sessions documentées.</p>
-  ${rows.length?`<h4>Les explorations mémorables</h4>${chronicleJourneyRecords(rows)}`:''}
-  ${statFold('chronicle-journey-averages','Moyennes par exploration','',chronicleFacts([
-   ['Cartes rapportées',mean(row=>row.count)],['TCG rencontrés',mean(row=>row.tcgs.length)],
-   ['Sets différents',mean(row=>row.sets.length)],['Échoppes associées',mean(row=>row.shops.length)],
-   ['Participants, Explorateur compris',chronicleFormat(statsMeasures.mean(rows.map(row=>row.people.length+1)))],
-   ['Durée',chronicleTime(statsMeasures.mean(durations.map(row=>row.duration)))]
-  ]))}
-  ${statFold('chronicle-journey-worlds','Mondes explorés','',chronicleFacts(chronicleRankFacts(tcgCounts(sessionCards)).map(([label,count])=>[label,statCardCount(count)])))}
-  ${statFold('chronicle-journey-sets','Sets représentés','',chronicleFacts(statFieldRows(sessionCards,'set').map(([key,n])=>{
-   const card=sessionCards.find(card=>card.set&&setGroupKey(card.tcg,card.set)===key);
-   return [card?(setFamilyFor(card.tcg,card.set)?.name||card.set)+' · '+card.tcg:key,statCardCount(n)];
-  })))}
-  ${statFold('chronicle-journey-shops','Échoppes associées','',frequency('shops','session'))}
-  ${statFold('chronicle-journey-people','Compagnons de route','',frequency('people','exploration'))}
-  ${statFold('chronicle-journey-history','Historique des explorations','',history||statEmpty)}`;
+ const attribution=[];
+ if(!sameCards){
+  const historical=model.archive.valuesFor(linked).total;
+  attribution.push({label:'Acquisitions datées liées à une exploration',value:atlasCount(linkedIds.size),icon:'cards'});
+  if(linkedIds.size&&Number.isFinite(historical))attribution.push({label:'Prestige historique de ces acquisitions',value:prestigeMark(historical),icon:'prestige'});
+ }
+ if(!sameTime)attribution.push({label:'Temps attribuable à la période',value:timeValue(time.total,time.incomplete),icon:'days'});
+ const formats=[
+  ['Quantitatif','cartes/h','cards'],['Prestigieux','Prestige/h','prestige'],['Exploratoire','TCG rencontrés/h','worlds']
+ ];
+ const rates=chronicleRendements(rows);
+ const rateTiles=formats.map(([label,unit,icon],i)=>{
+  const {value,count}=rates[i];
+  const comparable=i!==1||chronicleComparableSessions(rows.filter(row=>row.duration>0&&Number.isFinite(row.count)&&Number.isFinite(row.prestige)));
+  return {label,icon,value:comparable&&Number.isFinite(value)?chronicleFormat(value):'—',
+   detail:comparable&&Number.isFinite(value)?`${unit} · ${atlasPlural(count,'session')}`:comparable?'Échantillon insuffisant':'Barèmes non comparables'};
+ });
+ return `<div class="chronicle-exploration-summary">${statMetricTiles(metrics)}</div>
+  ${attribution.length?`<h4>Dans le périmètre observé</h4>${statMetricTiles(attribution)}`:''}
+  ${model.uncertainSessions?'<p class="chronicle-note">Certaines dates de clôture restent indéterminées.</p>':''}
+  <h4>Rendements des sessions clôturées</h4>${statMetricTiles(rateTiles)}
+  <p class="chronicle-note">Chaque rendement utilise le volume et la durée exacte des mêmes sessions documentées.</p>`;
 }
 
 function chronicleSection(id,title,content){
@@ -275,7 +248,7 @@ function chronicleOverview(context){
   ${chronicleSection('shops','Les Échoppes',chronicleShops(model))}
   ${chronicleSection('explorations','Les Explorations',chronicleExplorations(model))}
   ${chronicleSection('records-section','Les Records de l’Expédition',chronicleRecordPanel(model))}
- </div><div data-chronicle-profile hidden></div></div>`;
+ </div><div data-chronicle-registry-view hidden></div><div data-chronicle-profile hidden></div></div>`;
 }
 
 function chronicleRadar(row,monthly){
@@ -356,7 +329,7 @@ function chronicleShopProfile(shop,model){
  const visits=shop.unverified?null:shop.visits??new Set(shop.cards.map(card=>model.dates.get(String(card.id))?.date).filter(Boolean)).size;
  const share=shop.unverified?null:statsMeasures.proportion(shop.cards.length,cards.length);
  const discoveries=shop.raw[1]===null?atlasCount(shop.footprint.length)+' attestées · bilan incomplet':atlasCount(shop.footprint.length);
- const worlds=chronicleRankFacts(tcgCounts(shop.cards));
+ const worlds=tcgCounts(shop.cards).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'fr'));
  const leaders=worlds.filter(([,n])=>n===worlds[0][1]).map(([label])=>label);
  const specialization=worlds.map(([label,count],i)=>{
   const fraction=statsMeasures.proportion(count,shop.cards.length);
@@ -396,7 +369,10 @@ function chronicleShopProfile(shop,model){
  ${chronicleSection('worlds','Les mondes représentés',(leaders.length?`<p>Monde dominant · ${leaders.map(esc).join(' · ')}${leaders.length>1?' · Ex æquo':''}</p>`:'')+
   (specialization?`<ul class="chronicle-shop-breakdown">${specialization}</ul>`:statEmpty))}
  ${chronicleSection('modes-section','Modes d’acquisition',originMarkup+
-  (origins.length?`<h4>Prestige par origine</h4>${chroniclePrestigeOrigins(origins,k=>chroniclePrestigeGroup(shop.cards.filter(card=>originStatKey(card)===k),prestige),values.total)}`:''))}
+  (origins.length?`<h4>Prestige par origine</h4><div class="chronicle-origin-list">${origins.map(row=>{
+   const members=shop.cards.filter(card=>originStatKey(card)===row.k);
+   return chronicleOriginRow(row,members,chroniclePrestigeGroup(members,prestige),values.total);
+  }).join('')}</div>`:''))}
  ${chronicleSection('history','Historique des acquisitions',chronicleAcquisitionHistory(shop,{dates:model.dates}))}
  ${chronicleSection('titles','Historique des titres honorifiques',chronicleFacts([...titleHistory].reverse().map(({label,at})=>[label,chronicleDayFormat.format(new Date(at))])))}
  ${place?chronicleSection('location','Localisation',`<p>${esc(place)}</p>`):''}
@@ -406,8 +382,8 @@ function chronicleShopProfile(shop,model){
 function watchChronicles(panel){
  chronicleObserver?.disconnect();
  if(!panel||panel.hidden||typeof IntersectionObserver!=='function')return;
- const view=chronicleSelected;
- const scope=panel.querySelector(view?'[data-chronicle-profile]':'[data-chronicle-overview]');
+ const view=chronicleSelected||(chronicleRegistry?'registre':'');
+ const scope=panel.querySelector(chronicleSelected?'[data-chronicle-profile]':chronicleRegistry?'[data-chronicle-registry-view]':'[data-chronicle-overview]');
  const observer=new IntersectionObserver(entries=>{
   for(const {target,isIntersecting} of entries){
    if(!isIntersecting||!target.isConnected)continue;
@@ -436,10 +412,13 @@ function chronicleShow(panel){
  }
  if(!shop)chronicleSelected='';
  const overview=panel.querySelector('[data-chronicle-overview]'),profile=panel.querySelector('[data-chronicle-profile]');
- overview.hidden=panel.querySelector('.stat-chapter').hidden=!!shop;
+ const registry=panel.querySelector('[data-chronicle-registry-view]');
+ overview.hidden=panel.querySelector('.stat-chapter').hidden=!!shop||chronicleRegistry;
+ registry.hidden=!!shop||!chronicleRegistry;
+ if(!registry.hidden&&!registry.firstElementChild)registry.innerHTML=chronicleShopRegistry(model);
  profile.hidden=!shop;
  profile.innerHTML=shop?chronicleShopProfile(shop,model):'';
- panel.querySelector('[data-stats-back]').textContent=shop?'‹ Échoppes':'‹ Statistiques';
+ panel.querySelector('[data-stats-back]').textContent=shop&&chronicleRegistry?'‹ Registre des Échoppes':shop||chronicleRegistry?'‹ Les Échoppes':'‹ Statistiques';
  for(const details of profile.querySelectorAll('[data-stat-fold]'))details.ontoggle=()=>{
   if(details.open)openStatSections.add(details.dataset.statFold);
   else openStatSections.delete(details.dataset.statFold);
@@ -449,6 +428,13 @@ function chronicleShow(panel){
 
 function chronicleBack(){
  const panel=$('.chronicles-view'),position=chroniclePosition;
+ if(!chronicleSelected&&chronicleRegistry){
+  chronicleRegistry=false;
+  chronicleShow(panel);
+  panel.querySelector('[data-chronicle-open-registry]')?.focus({preventScroll:true});
+  $('main').scrollTop=chronicleRegistryTop;
+  return;
+ }
  chronicleSelected='';
  chronicleShow(panel);
  if(position){
@@ -463,7 +449,7 @@ function chronicleBack(){
    }
   }
   triggers.find(node=>node.dataset.chronicleShop===position.key&&
-    !!node.closest('[data-chronicle-podium]')===position.podium&&!node.closest('[inert]'))?.focus({preventScroll:true});
+    !!node.closest('[data-chronicle-podium]')===position.podium&&!node.closest('[inert],[hidden]'))?.focus({preventScroll:true});
   $('main').scrollTop=position.top;
  }
 }
@@ -521,12 +507,24 @@ function bindChronicles(panel){
   const {chronicleMode:mode,chronicleShop:shop,chronicleCard:card,chronicleSource:source,chronicleExploration:journey,
    chronicleIds:ids,chronicleLabel:label,chronicleDay:day}=button.dataset;
   if(button.id==='shop-map-open'){openStatsDestination('shop-map');return;}
-  if(mode){
+  if(button.hasAttribute('data-chronicle-open-registry')){
+   chronicleRegistry=true;
+   chronicleRegistryTop=$('main').scrollTop;
+   chronicleShow(panel);
+   panel.querySelector('[data-chronicle-registry-view] h2')?.focus({preventScroll:true});
+   $('main').scrollTop=0;
+  }else if(button.dataset.chronicleOriginMode){
+   chronicleOriginMode=button.dataset.chronicleOriginMode;
+   const origins=panel.querySelector('[data-chronicle-origins]');
+   origins.innerHTML=chronicleOrigins(model);
+   origins.querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});
+  }else if(mode){
    if(chronicleMode===mode)return;
    chronicleMode=mode;
    panel.querySelectorAll('[data-chronicle-mode]').forEach(node=>node.setAttribute('aria-pressed',String(node===button)));
    panel.querySelector('[data-chronicle-podium]').innerHTML=chronicleShopPodium(model);
-   panel.querySelector('[data-chronicle-register]').innerHTML=chronicleShopRegister(model);
+   const registry=panel.querySelector('[data-chronicle-register]');
+   if(registry)registry.innerHTML=chronicleShopRegister(model);
   }else if(shop){
    if(rpgSanctionScreen('stats'))return;
    chroniclePosition={key:shop,top:$('main').scrollTop,podium:!!button.closest('[data-chronicle-podium]')};

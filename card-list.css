@@ -28,6 +28,7 @@
 #cards .binder-card-open {
  display:flex;
  align-items:baseline;
+ flex-wrap:wrap;
  justify-content:flex-start;
  gap:5px;
  min-width:0;
@@ -52,19 +53,12 @@
  font-weight:550;
 }
 .binder-card-entry svg { display:inline-block; flex:none; width:14px; height:14px; vertical-align:middle; }
-.binder-card-open svg { color:#b396a5; }
-.binder-card-location {
- display:inline-flex;
- align-items:flex-start;
- gap:4px;
- color:#d5c1cc;
- white-space:nowrap;
- font-size:.75rem;
+.binder-card-order {
+ color:#cbbcc6;
+ font-size:.72rem;
  font-variant-numeric:tabular-nums;
+ white-space:nowrap;
 }
-.binder-card-location svg { color:#b396a5; }
-.binder-card-location strong { display:block; font-size:.81rem; font-weight:700; letter-spacing:.025em; }
-#cards .binder-card-location small { display:block; margin:0; color:#b9adb6; text-align:end; font-size:.67rem; }
 .binder-card-line {
  display:flex;
  align-items:baseline;
@@ -83,13 +77,6 @@
  font-weight:700;
  color:#fff1f4;
  font-variant-numeric:tabular-nums;
-}
-.binder-card-world abbr {
- font-size:.64rem;
- color:#bfa9b6;
- text-decoration:none;
- font-weight:650;
- letter-spacing:.04em;
 }
 .binder-card-world .binder-card-date,.binder-card-acquisition-date,.binder-card-acquisition-mode {
  display:inline-flex;
@@ -113,9 +100,9 @@
  gap:4px;
  min-width:0;
 }
-.binder-card-traits { flex:1 1 152px; }
+.binder-card-traits { flex:1 1 105px; }
 .binder-card-tools { margin-inline-start:auto; }
-.binder-card-rarity,.binder-card-color,.binder-card-unavailable {
+.binder-card-rarity,.binder-card-unavailable {
  min-width:0;
  border:1px solid #596069;
  border-radius:4px;
@@ -126,8 +113,7 @@
  font-weight:650;
  line-height:1.22;
 }
-#cards .binder-card-rarity small { display:inline; color:#d1d1d6; margin:0; font-size:.9em; }
-.binder-card-color,.binder-card-unavailable { color:#cbbcc6; background:transparent; border-color:transparent; font-weight:500; }
+.binder-card-unavailable { color:#cbbcc6; background:transparent; border-color:transparent; font-weight:500; }
 .binder-card-entry .finish-badge {
  min-width:0;
  padding:2px 5px;
@@ -176,3 +162,8 @@
 .collection-sort { margin:12px 0; gap:8px; }
 .collection-sort select { min-width:0; width:auto; flex:0 1 auto; }
 .collection-sort > button { flex:none; }
+
+#cards .binder-card-tools .prestige-badge { border:1px solid #665034; }
+#editor .binder-card-location-details { margin:8px 0 0; color:#d5c1cc; }
+#editor .binder-card-acquisition { margin:5px 0 12px; color:#d5c1cc; }
+#editor .binder-card-acquisition svg { width:14px; height:14px; vertical-align:middle; }

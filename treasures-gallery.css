@@ -217,3 +217,12 @@
 .treasures-gallery :is(.treasure-reflection-item,.treasure-convergence-item):focus-visible {
  outline:2px solid var(--treasure-gold); outline-offset:-2px;
 }
+
+.treasure-worlds { margin-block:1rem; }
+.treasure-universe-picker { display:flex; flex-wrap:wrap; align-items:center; gap:.3rem .6rem; }
+.treasure-universe-picker select { flex:1 1 11rem; min-width:0; width:auto; }
+.treasure-world[hidden] { display:none; }
+.treasure-single .vestige-card-row { border-radius:.6rem; margin-block:.3rem; padding:.45rem; }
+.treasure-single .vestige-card-row strong { overflow-wrap:anywhere; }
+.treasure-artifact-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr)); gap:.55rem; }
+.treasure-artifact-grid > * { min-width:0; }

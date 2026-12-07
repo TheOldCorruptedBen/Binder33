@@ -107,54 +107,60 @@ function echoSameRelease(a,b){
  return !!a&&!!b&&a.start===b.start&&a.end===b.end;
 }
 
+function echoHistoricalRelease({fields,current,record}){
+ const documented=echoDateEvidence(fields);
+ if(documented)return documented;
+ const matching=current&&(fields===current||statsHistoricalPrintMatches(current,fields)||
+  record&&Object.keys(record).length===0);
+ return matching?echoDateEvidence(current):null;
+}
+
 function echoFrontiers(context,model){
  const {before,period}=context;
  const live=new Map(context.collection.map(card=>[String(card.id),card]));
  const baseline=[...(before.archives.cards||[]).map(fields=>({fields,current:live.get(String(fields.id))})),
   ...before.acquisitions.included];
- const annual=entries=>statsClassifyFeatures(context,card=>{
-  const date=echoDateEvidence(card);
-  return date?[entries(date.year)]:null;
- });
- const prior=baseline.map(row=>({known:echoDateEvidence(row.fields),current:row.current?echoRelease(row.current):undefined}));
  const pastReference=echoReference(period.start-1);
- const yearsVerified=before.archives.complete&&!before.acquisitions.uncertain.length&&period.coverage==='covered'&&
-  prior.every(({known,current})=>known&&known.start<=pastReference&&(current===undefined||current?.year===known.year));
  const pastYear=new Date(pastReference).getUTCFullYear();
- const pastYears=[...new Set(prior.flatMap(({known,current})=>[known?.year,current?.year])
-  .filter(year=>Number.isInteger(year)&&year<=pastYear))].sort((a,b)=>a-b);
+ const prior=baseline.map(echoHistoricalRelease);
+ const pastYears=[...new Set(prior.map(date=>date?.year).filter(year=>Number.isInteger(year)&&year<=pastYear))]
+  .sort((a,b)=>a-b);
  const pastDecades=new Set(pastYears.map(echoDecade));
  const previousFirst=pastYears[0],previousLast=pastYears.at(-1);
+ const {previousSeal:seal}=before,echo=seal?.timeEchoes;
+ const sealAt=statsExactTime(seal?.at),priorIds=new Set(baseline.map(row=>String(row.fields.id??row.id)));
+ // A seal can corroborate an otherwise incomplete release roster when it covers
+ // the same cards and every year needed by the sealed totals is identified.
+ const sealAgrees=seal?.discoveries?.sealed===true&&sealAt<period.start&&
+  seal.cards===priorIds.size&&priorIds.size===baseline.length&&
+  before.acquisitions.included.every(row=>row.time.end-1<=sealAt)&&
+  echo?.version===1&&echo.years===pastYears.length&&echo.decades===pastDecades.size&&
+  echo.first===(previousFirst??null)&&echo.last===(previousLast??null);
+ const yearsVerified=before.archives.complete&&!before.acquisitions.uncertain.length&&
+  (sealAgrees||prior.every(date=>date&&date.year<=pastYear));
  const currentRows=period.acquisitions.included;
- const provenYears=new Set(currentRows.flatMap(row=>{
-  const recorded=echoDateEvidence(row.fields),current=echoRelease(row.current??row.fields);
-  return recorded&&current?.year===recorded.year?[recorded.year]:[];
+ const proof=new Map(currentRows.map(row=>[row.id,echoHistoricalRelease(row)]));
+ const provenYears=new Set([...model.years].filter(([year,cards])=>
+  cards.some(card=>proof.get(String(card.id))?.year===year)).map(([year])=>year));
+ const classify=(candidates,known,verified)=>[...candidates].map(year=>({
+  year,kind:known.has(year)?'known':yearsVerified&&verified.has(year)?'first':'unknown'
  }));
- const classify=(candidates,known,proof,classification)=>candidates.map(year=>({
-  year,kind:known.has(year)?'known':yearsVerified&&proof.has(year)&&
-   classification.groups.some(group=>group.key===year&&group.kind==='first-discovery')?'first':'unknown'
- }));
- const years=classify([...model.years.keys()],new Set(pastYears),provenYears,annual(year=>year));
- const decades=classify([...model.decades.keys()],pastDecades,new Set([...provenYears].map(echoDecade)),annual(echoDecade));
+ const years=classify(model.years.keys(),new Set(pastYears),provenYears);
+ const decades=classify(model.decades.keys(),pastDecades,new Set([...provenYears].map(echoDecade)));
  const first=years.filter(group=>group.kind==='first').map(group=>group.year);
  const gaps=first.filter(year=>year>previousFirst&&year<previousLast);
- const currentVerified=!period.acquisitions.uncertain.length&&currentRows.length===model.cards.length&&
-  currentRows.every(row=>{
-   const recorded=echoDateEvidence(row.fields),current=echoRelease(row.current??row.fields);
-   return recorded&&recorded.year===current?.year&&provenYears.has(current.year);
-  })&&!model.timeline.missing;
+ const currentVerified=period.coverage!=='unknown'&&!period.acquisitions.uncertain.length&&
+  !model.timeline.missing&&model.cards.every(card=>proof.get(String(card.id))?.year===echoRelease(card)?.year);
  const canExtend=yearsVerified&&currentVerified&&Number.isInteger(previousFirst);
  const past=canExtend&&model.first!==null?Math.max(0,previousFirst-model.first):canExtend?0:null;
  const recent=canExtend&&model.last!==null?Math.max(0,model.last-previousLast):canExtend?0:null;
- const datesVerified=yearsVerified&&prior.length>0&&prior.every(({known,current})=>current===undefined||echoSameRelease(known,current));
+ const datesVerified=yearsVerified&&prior.length>0&&prior.every(date=>date&&date.start<=pastReference);
  const record=(guard,recent)=>{
   if(!datesVerified||!currentVerified)return false;
-  const old=recent?Math.max(...prior.map(({known})=>known.end)):Math.min(...prior.map(({known})=>known.start));
-  return guard.candidates.length>0&&guard.candidates.every(entry=>{
-   const row=currentRows.find(row=>row.id===String(entry.card.id));
-   return echoSameRelease(echoDateEvidence(row?.fields),entry.release)&&
-    (recent?entry.release.start>old:entry.release.end<old);
-  });
+  const old=recent?Math.max(...prior.map(date=>date.end)):Math.min(...prior.map(date=>date.start));
+  return guard.candidates.length>0&&guard.candidates.every(entry=>
+   echoSameRelease(proof.get(String(entry.card.id)),entry.release)&&
+   (recent?entry.release.start>old:entry.release.end<old));
  };
  return {years,decades,gaps,first,previousFirst:yearsVerified?previousFirst:null,previousLast:yearsVerified?previousLast:null,
   past,recent,reliable:canExtend,yearsVerified,origin:record(model.oldest,false),vanguard:record(model.newest,true)};

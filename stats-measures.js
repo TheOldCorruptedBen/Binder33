@@ -26,10 +26,14 @@ const statsMeasures=Object.freeze({
   const absolute=current-reference;
   return {absolute,relative:reference===0?null:absolute/Math.abs(reference),points:proportions?100*absolute:null};
  },
- rank(rows,value){
+ rank(rows,value,{ties=false}={}){
   if(!Array.isArray(rows))return null;
   const sorted=statRankedRows(rows.map(row=>[row,value(row)]).filter(([,n])=>Number.isFinite(n)));
-  return sorted.map(([row,n],i)=>({row,value:n,rank:i+1}));
+  let rank=0;
+  return sorted.map(([row,n],i)=>{
+   if(!ties||i===0||n!==sorted[i-1][1])rank=i+1;
+   return {row,value:n,rank};
+  });
  }
 });
 
@@ -75,7 +79,7 @@ function statsNumericRatio(numerator,denominator){
 const statsSignedPercent=statsDisplayNumber(2,{style:'percent',signDisplay:'exceptZero'});
 function statsPeriodVariationMarkup(variation,kind='absolute'){
  const value=variation?.[kind];
- if(!Number.isFinite(value))return '<span class="stats-period-change">Comparaison indisponible</span>';
+ if(!Number.isFinite(value))return '';
  const label=kind==='relative'?statsSignedPercent.format(value):statChangeFormat.format(value)+(kind==='points'?' pts':'');
  return `<span class="stats-period-change">${esc(label)}</span>`;
 }

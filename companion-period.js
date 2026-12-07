@@ -266,30 +266,21 @@ function companionContributionMarkup(person,model){
 
 function companionImprint(model){
  const gifts=model.people.flatMap(person=>person.gifts);
- const guides=model.people.flatMap(person=>person.guides);
  const total=companionGiftPrestige(gifts,model.prestige);
  const world=model.discovery.categories.filter(row=>row.name==='tcg'||row.name==='set');
  const ratio=(n,total,known)=>known?statsMeasures.proportion(n,total):null;
  const cardShare=ratio(gifts.length,model.monthly?model.context.period.acquisitions.included.length:model.context.collection.length,!model.partial);
  const prestigeShare=ratio(total.total,model.prestige.total,model.prestige.complete&&!model.partial&&total.complete);
- const show=n=>n===null?'Part indisponible':statPercent(n);
- const known=n=>model.partial?(n?'≥ '+companionFigure(n):'Indisponible'):companionFigure(n);
- return `<section class="stat-panel atlas-section route-imprint"><h3>L’Empreinte des Compagnons</h3>
-  <div class="route-imprint-line"><strong>Cartes offertes</strong><span>${known(gifts.length)} · ${show(cardShare)}</span></div>
-  ${cardShare===null?'':atlasMeter(cardShare)}
-  <div class="route-imprint-line"><strong>Prestige des offrandes</strong><span>${total.total===null?'Indisponible':(total.complete&&!model.partial?'':'≥ ')+prestigeMark(total.total)} · ${show(prestigeShare)}</span></div>
-  ${prestigeShare===null?'':atlasMeter(prestigeShare)}
-  <details data-stat-fold="companion-imprint-firsts"><summary>Premières découvertes attribuées</summary>
-   <div class="route-facts">${world.map(row=>`<div><dt>${row.name==='tcg'?'TCG':'Éditions'}</dt>
-    <dd>${row.gifts} par offrande · ${show(ratio(row.gifts,row.proven,!row.indeterminate))}</dd></div>`).join('')}</div>
-   ${world.some(row=>row.indeterminate)?'<p class="route-muted">Des premières contributions restent indéterminées.</p>':''}
-  </details>
-  <details data-stat-fold="companion-imprint-guides"><summary>Empreinte des Guides du Destin</summary>
-   <p>${known(guides.length)} cartes guidées · ${known(model.totals[2])} guides</p>
-   <p>${world[0].guides} TCG et ${world[1].guides} éditions découverts avec un guide identifié.</p>
-   ${model.discovery.indeterminate?'<p class="route-muted">Attributions établies parmi les traces disponibles.</p>':''}
-  </details>
- </section>`;
+ const share=(label,value)=>value===null?'':`<div><div class="route-imprint-line"><span>${label}</span>
+  <strong>${statPercent(value)}</strong></div>${atlasMeter(value)}</div>`;
+ const discoveries=world.filter(row=>row.gifts||row.guides);
+ const shares=share('Part des cartes offertes',cardShare)+share('Part du Prestige des offrandes',prestigeShare);
+ if(!shares&&!discoveries.length)return '';
+ return `<div class="route-imprint">${shares}
+  ${discoveries.length?`<details data-stat-fold="companion-firsts"><summary>Premières découvertes attribuées</summary>
+   <div class="route-facts">${discoveries.map(row=>`<div><dt>${row.name==='tcg'?'TCG':'Éditions'}</dt>
+    <dd>${row.gifts} par offrande · ${row.guides} avec un guide</dd></div>`).join('')}</div>
+  </details>`:''}</div>`;
 }
 
 function refreshCompanionPeriod(context,force=false){

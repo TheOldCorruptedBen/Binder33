@@ -148,10 +148,8 @@ function statsPrestigeDelta(current,baseline) {
 }
 
 function statsDeltaMarkup(delta,format=statsDisplayNumber(2).format) {
- if(!Number.isFinite(delta)||delta===0){
-  const label=delta===0?'Aucune évolution mensuelle':'Comparaison mensuelle non établie';
-  return `<small class="b33-month-change" aria-label="${label}">–</small>`;
- }
+ if(!Number.isFinite(delta))return '';
+ if(delta===0)return '<small class="b33-month-change" aria-label="Aucune évolution mensuelle">–</small>';
  const rising=delta>0;
  const value=(rising?'+':'−')+format(Math.abs(delta));
  return `<small class="b33-month-change ${rising?'b33-month-up':'b33-month-down'}" aria-label="Évolution mensuelle de ${value}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="${rising?'M3 13 13 3M7 3h6v6':'M3 3l10 10M7 13h6V7'}"/></svg>${value}</small>`;
@@ -226,10 +224,7 @@ function statsHomePhysical() {
 function statsHomePhysicalMarkup(context) {
  const {volumes,active,data:current}=statsHomePhysical();
  const monthly=context.mode==='monthly';
- const documented=monthly&&context.before.archives.complete?context.before.archives.cards.length+
-  context.before.acquisitions.included.length+context.period.acquisitions.included.length:0;
- const theoreticalLast=documented>0?binderSlot(documented).binder:1;
- const labels=Array.from({length:Math.max(active,theoreticalLast)},(_,i)=>i+1);
+ const labels=Array.from({length:active},(_,i)=>i+1);
  const binder=labels.includes(statsHomeVolume)?statsHomeVolume:current.binder;
  const data=binder===current.binder?current:binderProgress(volumes,binder);
  const estimate=monthly?statsHomeMonthlyPhysical(context,data.binder):null;
@@ -242,23 +237,19 @@ function statsHomePhysicalMarkup(context) {
  const future=binderLayout(active+1);
  const reserved=Array.from({length:future.pageCount},(_,i)=>i+1).filter(page=>!future.pages.includes(page));
  const showFormat=!monthly&&active===data.binder&&data.fullPages>=data.pages.length-1;
- const points=estimate?statChangeFormat.format(estimate.contribution)+' pts':'—';
- const projection=estimate?`<div class="b33-capacity-bar" role="img"
-  aria-label="${estimate.earlier} emplacements antérieurs, ${estimate.added} apportés, ${estimate.remaining} disponibles sur ${estimate.capacity}">
-  <span style="flex:${estimate.earlier}"></span><span style="flex:${estimate.added}"></span><span style="flex:${estimate.remaining}"></span>
- </div><div class="b33-capacity-legend"><span>Avant le mois</span><span>Apport du mois</span><span>Disponible</span></div>`:'';
+ const points=estimate?(estimate.partial&&!estimate.added?'—':
+  (estimate.partial?'≥ ':'')+statPercent(estimate.contribution/100)):'';
+ const pages=estimate?(estimate.pagesPartial&&!estimate.completed?'—':
+  (estimate.pagesPartial?'≥ ':'')+atlasCount(estimate.completed)):'';
  return `<section class="b33-physical" aria-label="Progression physique">
   <div class="b33-volume-picker">${picker}</div>
   <div class="stat-kpis b33-physical-tiles">
-   ${monthly?tile('binder',estimate?(estimate.earlier+estimate.added)/estimate.capacity:0,points,
-    'Contribution théorique','Contribution théorique à la complétion en points de pourcentage') :
+   ${monthly?tile('binder',estimate.contribution/100,points,
+    'Contribution du mois',estimate.partial?'Contribution documentée partielle':'Contribution à la complétion physique') :
     tile('binder',data.ratio,originPct(data.occupied,data.capacity).replace('<','&lt;'),'Complétion',`${data.occupied} emplacements occupés sur ${data.capacity}`,data.ratio*100)}
-   ${monthly?tile('page',0,'—','Pages devenues complètes','Historique de placement insuffisant') :
+   ${monthly?tile('page',estimate.completed/data.pages.length,pages,'Pages complétées',estimate.pagesPartial?'Pages complétées documentées partiellement':'Pages complétées durant la période') :
     tile('page',data.pageRatio,data.fullPages,'Pages remplies',data.current?`Page en cours ${data.current}, ${data.pages.find(row=>row.page===data.current).occupied} emplacements sur ${data.slots}`:'Toutes les pages sont remplies',data.fullPages)}
   </div>
-  ${monthly?`${projection}<p class="b33-home-note">${estimate?
-   'Projection des acquisitions documentées selon la capacité actuelle, avec remplissage dans l’ordre.' :
-   'Contribution théorique indisponible pour cette période.'} Les positions historiques et les pages complétées restent indéterminées.</p>`:''}
   ${showFormat?`<details class="b33-next-format"><summary>Format du Binder suivant</summary>
    <form data-b33-layout>
     <label>Pages totales<input name="pages" type="number" min="1" max="200" value="${future.pageCount}" required></label>
@@ -278,7 +269,6 @@ const statsHomeArt={
  chronicles:'<path d="M80 31c-15-12-34-14-55-8v49c20-6 39-2 55 9 16-11 35-15 55-9V23c-21-6-40-4-55 8v50M31 79c15-4 30-2 45 7h8c15-9 30-11 45-7M38 36c13-2 23 0 33 6m-33 4c13-1 23 1 33 7m-33 3c13 0 23 2 33 8m18-22c10-6 20-8 33-6m-33 17c10-6 20-8 33-7m-33 18c10-6 20-8 33-8"/>',
  knowledge:'<path d="M55 25h50l11 11v31l-11 11H55L44 67V36zM62 36h36l7 7v17l-7 7H62l-7-7V43zM23 39h21m-14 12h14M21 64h23m72-24h21m-21 11h13m-13 13h23M66 16v9m14-14v14m14-9v9m-28 53v9m14-9v13m14-13v9"/><path d="m64 53 7-7 9 12 9-12 7 7"/><circle cx="21" cy="39" r="2"/><circle cx="139" cy="64" r="2"/>'
 };
-const statsSkyArt='<svg class="b33-sky-art" viewBox="0 0 200 65" aria-hidden="true"><path d="m10 51 24-21 38 7 22-20 27 26 29-8 30 15m-86-33 40-7 31 8"/><g><circle cx="10" cy="51" r="1"/><circle cx="34" cy="30" r="2"/><circle cx="72" cy="37" r="1.5"/><circle cx="94" cy="17" r="2.5"/><circle cx="121" cy="43" r="1.5"/><circle cx="150" cy="35" r="2"/><circle cx="180" cy="50" r="1.5"/><circle cx="134" cy="10" r="1.5"/><circle cx="165" cy="18" r="1.5"/><circle cx="51" cy="17" r="1"/><circle cx="114" cy="57" r="1"/><circle cx="195" cy="24" r="1"/></g></svg>';
 
 function statsHomePreviewMarkup(key,items){
  return items.map(item=>`<span>${esc(item)}</span>`).join('')+

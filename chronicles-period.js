@@ -191,7 +191,8 @@ function chronicleExplorationData(selection,discoveries,context){
  const all=sessions.map(row=>{
   const {exploration:e,cards,cardCount,diversity}=row;
   const start=statsExactTime(e.start),end=statsExactTime(e.end);
-  const savedDuration=row.entry?.mission?.duration;
+  const report=row.entry?.mission?.version===1?row.entry.mission:null;
+  const savedDuration=report?.duration;
   const duration=Number.isFinite(savedDuration)&&savedDuration>=0&&savedDuration<=end-start?savedDuration:row.duration;
   const ids=new Set(cards.map(card=>String(card.id)));
   for(const record of associations.get(row.id)||[])ids.add(record.id);
@@ -203,7 +204,8 @@ function chronicleExplorationData(selection,discoveries,context){
    duration:Number.isFinite(start)&&Number.isFinite(end)?duration:null,
    close:statsDocumentedTime(e.end,reports.get(row.id)?.entry.day??row.day),
    tcgs:tcgCounts(cards),sets:statFieldRows(cards,'set'),shops:exUnique([...(e.shops||[]),...cards.filter(renownEligible).map(card=>card.shop)]),
-   people:exUnique(e.people||[]),prestige:null,
+   people:exUnique(e.people||[]),prestige:null,reportedPrestige:
+    Number.isFinite(report?.prestige)&&report.prestige>=0&&report.cards===cardCount?report.prestige:null,
    firstWorlds:discoveries.complete[0]?evidence.filter(item=>item.category===0).length:null,
    firstSets:discoveries.complete[5]?evidence.filter(item=>item.category===5).length:null};
  });
@@ -237,7 +239,7 @@ function chronicleArchive(sources,asOf){
    const window=statsMonthBounds(month);
    const p=statsHomeMonthPrestige({...window,coverage:'covered',acquisitions:statsPeriodSelection(sources.acquisitions,
     {...window,end:Math.min(window.end,asOf)})},false);
-   prestigeMonths.set(month,p.complete?new Map(p.cards.map(card=>[String(card.id),card])):new Map());
+   prestigeMonths.set(month,new Map(p.cards.map(card=>[String(card.id),card])));
   }
   return prestigeMonths.get(month).get(row.id);
  };
@@ -252,9 +254,10 @@ function chronicleArchive(sources,asOf){
  };
  for(const row of closed.all){
   const acquisitions=[...row.ids].map(id=>historicalRows.get(id));
-  if(row.count===null||acquisitions.some(record=>!record)||acquisitions.length!==row.count)continue;
-  const proof=valuesFor(acquisitions);
-  row.prestige=proof.total;row.prestigeBasis=proof.values[0];
+  const complete=row.count!==null&&acquisitions.every(Boolean)&&acquisitions.length===row.count;
+  const proof=complete?valuesFor(acquisitions):null;
+  row.prestige=proof?.total??row.reportedPrestige;
+  row.prestigeBasis=proof?.total!=null?proof.values[0]:null;
  }
  const knownCards=new Set(selection.included.map(row=>row.id));
  const archive={sources,minute,asOf,bounds,selection,timeline,discoveries,closed,associationByCard,valuesFor,knownCards};
@@ -306,9 +309,12 @@ function chroniclePeriodModel(context=statsTemporalContext()){
 }
 
 function chronicleComparableSessions(rows){
- const assessed=rows.find(row=>row.prestigeBasis)?.prestigeBasis;
- return rows.every(row=>Number.isFinite(row.prestige)&&(!row.prestigeBasis||assessed&&
-  prestigeSameScale(assessed,row.prestigeBasis)&&assessed.prestigeSource===row.prestigeBasis.prestigeSource));
+ if(rows.some(row=>!Number.isFinite(row.prestige)))return false;
+ const assessed=rows.filter(row=>row.prestige!==0);
+ if(assessed.length<2)return true;
+ const basis=assessed[0].prestigeBasis;
+ return !!basis&&assessed.every(row=>row.prestigeBasis&&prestigeSameScale(basis,row.prestigeBasis)&&
+  basis.prestigeSource===row.prestigeBasis.prestigeSource);
 }
 
 function chroniclePreview(context){

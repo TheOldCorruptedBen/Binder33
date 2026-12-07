@@ -45,3 +45,44 @@
 .first-edition-badge sup, .first-edition-option sup { font-size:.72em; line-height:0; }
 
 .card-name-detail { font-size:.84em; font-weight:500; overflow-wrap:anywhere; }
+
+.card-prestige-dialog {
+ width:min(440px,calc(100% - 24px));
+ background:linear-gradient(155deg,#2c2016,#14110e 54%,#100e0c);
+ border-color:#795c34;
+ color:#f6ead7;
+}
+.card-prestige-identity {
+ display:flex;
+ gap:.35rem .65rem;
+ align-items:baseline;
+ flex-wrap:wrap;
+ overflow-wrap:anywhere;
+}
+.card-prestige-identity small,.card-prestige-dialog dt,.card-prestige-result small { color:#d5bb94; }
+.card-prestige-dialog .card-prestige-base {
+ grid-template-columns:minmax(0,1fr) auto;
+ gap:.35rem .6rem;
+}
+.card-prestige-dialog .card-prestige-factors {
+ grid-template-columns:repeat(3,minmax(0,1fr));
+ gap:.35rem;
+}
+.card-prestige-factors > div {
+ padding:.45rem .2rem;
+ min-width:0;
+ background:#322518;
+ border-radius:.45rem;
+ text-align:center;
+}
+.card-prestige-dialog .card-prestige-factors dd { text-align:center; }
+.card-prestige-result {
+ display:grid;
+ gap:.3rem;
+ justify-items:center;
+ padding:.65rem 0;
+ border-top:1px solid #665034;
+ overflow-wrap:anywhere;
+}
+.card-prestige-result strong { font-size:1.55rem; }
+.card-prestige-dialog button:focus-visible { outline:2px solid #efcc86; outline-offset:3px; }

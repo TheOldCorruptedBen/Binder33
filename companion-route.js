@@ -29,6 +29,42 @@ function companionArcadeLink(){
   <svg class="b33-door-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
  </button>`;
 }
+let companionArcadeReturn=null;
+function companionBindArcadeReturn(){
+ if(!companionArcadeReturn)return null;
+ const arcade=document.querySelector('#arcade-play')?.closest('.binder-quiz-card');
+ if(!arcade)return null;
+ if(!arcade.querySelector('[data-arcade-return]')){
+  const back=document.createElement('button');
+  back.type='button';
+  back.dataset.arcadeReturn='';
+  back.textContent='‹ Compagnons de Route';
+  back.onclick=companionBackFromArcade;
+  arcade.prepend(back);
+ }
+ return arcade;
+}
+function companionBackFromArcade(){
+ if(!companionArcadeReturn)return false;
+ const {top}=companionArcadeReturn;
+ companionArcadeReturn=null;
+ document.querySelector('[data-arcade-return]')?.remove();
+ showStatsSection('companions');
+ document.querySelector('[data-route-arcade]')?.focus({preventScroll:true});
+ $('main').scrollTop=top;
+ return true;
+}
+function companionMonthlyThrone(model,reigns){
+ const {start,end}=model.context.period;
+ const current=state.companions;
+ const active=[...reigns,{name:current.leader,start:current.since,end:null}]
+  .find(row=>row.name&&Date.parse(row.start)<end&&(!row.end||Date.parse(row.end)>=end));
+ if(!active)return thronePanel({reigns:[]},[],null,{end,monthly:true,vacancy:'Règne non documenté'});
+ const person=model.people.find(row=>row.key===norm(active.name));
+ const startInScope=Math.max(start,Date.parse(active.start));
+ return thronePanel({leader:active.name,since:startInScope,reigns:[]},
+  [[active.name,person?.gifts.length??0]],person,{end,monthly:true});
+}
 function companionRouteList(model){
  const {people,totals,monthly,partial,changes,global}=model;
  const labels=monthly?['Compagnons actifs','Offrandes du mois','Guides actifs','Cartes guidées']:
@@ -46,6 +82,8 @@ function companionRouteList(model){
   return `<button type="button" class="podium-atlas-card" data-companion-open="${esc(p.key)}"><strong>${esc(p.name)}</strong><small>${label}</small></button>`;
  });
  const x=state.companions;
+ const reigns=x.reigns.filter(row=>row.name&&Number.isFinite(Date.parse(row.start))&&Date.parse(row.end)>=Date.parse(row.start));
+ const scopedReigns=monthly?reigns.filter(row=>Date.parse(row.end)>=model.context.period.start&&Date.parse(row.end)<model.context.period.end):reigns;
  const modeLabel=monthly?'Rayonnement':'Influence';
  const ranks=podiumRanks(people);
  const activeKeys=new Set(people.map(person=>person.key));
@@ -54,12 +92,14 @@ function companionRouteList(model){
  const cohortLabel=person=>person.cohort==='first-discovery'?'Première contribution connue':person.cohort==='known'?'De retour':'Historique indéterminé';
  const partialScores=monthly&&people.some(person=>person.scorePartial);
  return `${summary}
- ${monthly?`<p class="route-muted route-period-note">${cohorts[0]} nouveaux · ${cohorts[1]} de retour · ${cohorts[2]} indéterminés${partial?' · Attributions partielles':''}</p>`:
-  thronePanel(x,contributorCounts(),global.find(p=>p.key===norm(x.leader)))}
+ ${monthly?`<p class="route-muted route-period-note">${cohorts[0]} nouveaux · ${cohorts[1]} de retour${cohorts[2]?` · ${cohorts[2]} indéterminés`:''}${partial?' · Attributions partielles':''}</p>`:
+  thronePanel({...x,reigns},contributorCounts(),global.find(p=>p.key===norm(x.leader)))}
+ ${monthly?companionMonthlyThrone(model,reigns):''}
  <section class="stat-panel atlas-section${monthly?' route-radiance':''}"><h3>Podium des Compagnons</h3>
   <div class="route-switch" role="group" aria-label="Classement du podium">${[['gifts','Offrandes'],['influence',modeLabel]].map(([mode,label])=>
    `<button type="button" data-route-mode="${mode}" aria-pressed="${mode===companionMode}">${label}</button>`).join('')}</div>
   ${candidates.length?podium:'<p class="route-muted">Aucune contribution éligible.</p>'}
+  ${companionImprint(model)}
   ${partialScores?'<p class="route-muted">Rayonnement classé par minimum documenté. Des piliers restent partiellement renseignés.</p>':''}</section>
  <section class="stat-panel atlas-section"><h3>Registre des Compagnons</h3>
  ${people.length?`<ol class="route-list">${people.map((p,i)=>`<li><button type="button" class="route-row" data-companion-open="${esc(p.key)}">
@@ -69,10 +109,8 @@ function companionRouteList(model){
  '<p class="route-muted">Aucun Compagnon actif dans ce périmètre.</p>'}
  ${inactive.length?`<details data-stat-fold="companion-inactive"><summary>Autres Compagnons · ${inactive.length}</summary>
  <div class="route-actions">${inactive.map(p=>`<button type="button" data-companion-open="${esc(p.key)}">${esc(p.name)}</button>`).join('')}</div></details>`:''}</section>
- ${companionImprint(model)}
- <section class="stat-panel atlas-section"><h3>Historique des règnes${monthly?' · Global':''}</h3>
-  ${monthly?thronePanel(x,contributorCounts(),global.find(p=>p.key===norm(x.leader))):''}
-  ${companionReigns(x.reigns)||'<p class="route-muted">Aucun règne terminé.</p>'}${companionArcadeLink()}</section>`;
+ ${scopedReigns.length?`<section class="stat-panel atlas-section"><h3>Historique des règnes</h3>${companionReigns(scopedReigns)}</section>`:''}
+ ${companionArcadeLink()}`;
 }
 function companionTitleMarkup(person){
  const title=companionTitle(person);
@@ -237,8 +275,11 @@ function bindCompanionRoute(panel){
  });
  panel.querySelector('[data-route-arcade]')?.addEventListener('click',()=>{
   if(rpgSanctionScreen('stats'))return;
+  companionArcadeReturn={top:$('main').scrollTop};
   showStatsSection('knowledge');
-  $('#arcade-play')?.scrollIntoView({block:'end'});
+  const arcade=companionBindArcadeReturn();
+  arcade?.querySelector('[data-arcade-return]').focus({preventScroll:true});
+  arcade?.scrollIntoView({block:'start'});
  });
  panel.querySelectorAll('[data-route-jewel]').forEach(button=>button.onclick=()=>{
   const card=state.cards.find(c=>String(c.id)===button.dataset.routeJewel);

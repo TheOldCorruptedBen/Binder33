@@ -51,7 +51,7 @@ function statsHomeValueMarkup({value,partial},animate=false){
 }
 
 function statsHomeChangeMarkup(change){
- if(!Number.isFinite(change.absolute))return '<small class="b33-month-change">Comparaison indisponible</small>';
+ if(!Number.isFinite(change.absolute))return '';
  const trend=change.absolute>0?'up':change.absolute<0?'down':'same';
  const relative=Number.isFinite(change.relative)&&change.absolute!==0?
   ` <span>(${statsSignedPercent.format(change.relative)})</span>`:'';
@@ -157,20 +157,28 @@ function statsHomePrestigeMarkup(context){
 }
 
 function statsHomeMonthlyPhysical(context,binder){
- const {before,period}=context;
- if(!before.archives.complete||before.acquisitions.uncertain.length||period.acquisitions.uncertain.length||
-  period.coverage==='unknown')return null;
+ const {before,period,collection}=context;
  const layout=binderLayout(binder),capacity=layout.pages.length*layout.slots;
- const ids=new Set((before.archives.cards||[]).map(card=>String(card.id)));
- before.acquisitions.included.forEach(row=>ids.add(row.id));
- const prior=ids.size;
- period.acquisitions.included.forEach(row=>ids.add(row.id));
- let offset=0;
- for(let volume=1;volume<binder;volume++){
-  const priorLayout=binderLayout(volume);
-  offset+=priorLayout.pages.length*priorLayout.slots;
- }
- const fill=count=>Math.max(0,Math.min(capacity,count-offset));
- const earlier=fill(prior),occupied=fill(ids.size);
- return {earlier,added:occupied-earlier,remaining:capacity-occupied,capacity,contribution:100*(occupied-earlier)/capacity};
+ const ids=rows=>new Set(rows.map(row=>String(row.id)));
+ const prior=ids([...(before.archives.cards||[]),...before.acquisitions.included]);
+ const monthly=ids(period.acquisitions.included);
+ const later=ids(statsPeriodSelection(statsPeriodSources().acquisitions,{start:period.end,end:Infinity}).included);
+ const groups=new Map();
+ let added=0,unplaced=monthly.size;
+ collection.forEach((card,index)=>{
+  const id=String(card.id),location=binderSlot(index+1);
+  if(monthly.has(id))unplaced--;
+  if(location.binder!==binder)return;
+  const page=groups.get(location.page)||{prior:0,month:0,later:0,unknown:0};
+  const membership=monthly.has(id)?'month':prior.has(id)?'prior':later.has(id)?'later':'unknown';
+  page[membership]++;
+  groups.set(location.page,page);
+  if(membership==='month')added++;
+ });
+ const full=[...groups.values()].filter(page=>page.prior+page.month+page.later+page.unknown===layout.slots);
+ const completed=full.filter(page=>page.month>0&&page.prior+page.month===layout.slots).length;
+ const partial=unplaced>0||period.acquisitions.uncertain.length>0||period.coverage==='unknown'||
+  [...groups.values()].some(page=>page.unknown>0);
+ const pagesPartial=partial||full.some(page=>page.unknown>0&&!page.later);
+ return {added,capacity,contribution:100*added/capacity,completed,partial,pagesPartial};
 }

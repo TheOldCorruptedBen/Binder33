@@ -53,7 +53,7 @@
 .chronicles-view .chronicle-origin-hero small { color: #e0cfed; }
 .chronicles-view .chronicle-origin-strip { display: flex; height: 10px; overflow: hidden; border-radius: 6px; background: #31252e; margin: 4px 0 15px; }
 .chronicles-view .chronicle-origin-strip i { flex-basis: 0; }
-.chronicles-view .chronicle-origin-list button {
+.chronicles-view .chronicle-origin-list .chronicle-origin-row {
  display: grid;
  grid-template-columns: auto minmax(0,1fr) auto minmax(3.2rem,auto);
  align-items: center;
@@ -298,3 +298,56 @@
 .chronicle-week-detail dl div { padding:4px 5px; background:#ffffff0b; border-radius:4px; }
 .chronicle-week-detail dt { font-size:.68rem; color:var(--chronicle-muted); overflow-wrap:anywhere; }
 .chronicle-week-detail dd { margin:2px 0 0; font-size:.82rem; font-variant-numeric:tabular-nums; }
+
+.chronicle-summary .atlas-metric > .chronicle-icon { width:1.55rem; height:1.55rem; color:#d5a77f; }
+.chronicle-origin-zero { color:#b9afb0; }
+.chronicle-origin-zero > svg { opacity:.62; }
+.chronicle-origin-secondary { grid-column:2 / -1; color:#d3bbb4; font-size:.75rem; }
+.chronicle-streaks { display:grid; gap:.45rem; margin-block:.8rem; }
+.chronicle-streak {
+ display:grid;
+ grid-template-columns:1.7rem minmax(0,1fr);
+ gap:.25rem .65rem;
+ align-items:start;
+ padding:.6rem;
+ background:#32251e;
+ border-radius:.6rem;
+}
+.chronicle-streak > .chronicle-icon { width:1.7rem; height:1.7rem; }
+.chronicle-streak > div { display:grid; gap:.12rem; }
+.chronicle-streak strong { color:#f1ceab; font-size:1.3rem; }
+.chronicle-streak > span { grid-column:2; min-width:0; }
+.chronicle-day-card {
+ display:grid;
+ grid-template-columns:1.65rem minmax(0,1fr);
+ align-items:center;
+ gap:.25rem .65rem;
+ padding:.65rem;
+ border-radius:.65rem;
+ background:#32251e;
+}
+.chronicle-day-card > .chronicle-icon { width:1.65rem; height:1.65rem; }
+.chronicle-day-card > :is(strong,small,span,button) { grid-column:2; min-width:0; }
+.chronicle-day-card h4 { margin:0; }
+.chronicles-view .chronicle-register-door {
+ display:grid;
+ grid-template-columns:2.4rem minmax(0,1fr) 1rem;
+ gap:.75rem;
+ align-items:center;
+ width:100%;
+ padding:.75rem;
+ margin-block:.7rem;
+ text-align:start;
+ background:linear-gradient(115deg,#533421,#251b18);
+ border:1px solid #896045;
+ color:#f3dcc3;
+}
+.chronicle-register-door > span:nth-child(2) { display:grid; gap:.2rem; }
+.chronicle-register-door strong,.chronicle-register-door > span > span { color:#efbd8e; }
+[data-chronicle-registry-view] h2 > svg { width:1.5rem; height:1.5rem; }
+.chronicles-view .chronicle-summary .atlas-metric-row strong,
+.chronicles-view .chronicle-metric-grid .atlas-metric strong {
+ max-width:100%;
+ font-size:clamp(.88rem,4vw,1.3rem);
+ overflow-wrap:anywhere;
+}

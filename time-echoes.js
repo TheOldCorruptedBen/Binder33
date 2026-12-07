@@ -146,7 +146,7 @@ function echoLeaderMarkup(title,{leaders,max}){
   ${leaders.length?`<small>${statCardCount(max)}${leaders.length>1?' chacun · Ex æquo':''}</small>`:''}</p>`;
 }
 
-const echoReadings={volume:'Volume',total:'Prestige total',average:'Prestige moyen'};
+const echoReadings={volume:'Volume',total:'Prestige total'};
 let echoReading='volume';
 
 function echoYearDetail(model,row){
@@ -168,7 +168,7 @@ function echoTimeline(model){
   const prestige=echoReading==='volume'?null:echoPeriodPrestige(model,cards);
   return [year,{count:cards.length,value:prestige?prestige[echoReading]:cards.length,sample:prestige?.count}];
  }));
- const ranked=statsMeasures.rank([...values],([,measure])=>measure.value);
+ const ranked=statsMeasures.rank([...values],([,measure])=>measure.value,{ties:true});
  const leaders=ranked.filter(({rank})=>rank===1);
  const max=ranked[0]?.value||1;
  const selected=rows.find(({year})=>year===echoSelectedYear);
@@ -181,11 +181,10 @@ function echoTimeline(model){
    if(!measure)return `<div class="echo-empty-year" aria-label="${year} · aucune carte"><b aria-hidden="true">0</b>${content}</div>`;
    const label=Number.isFinite(value)?format(value):'Indisponible';
    return `<button type="button" data-echo-year="${year}" aria-controls="echo-year-detail" aria-pressed="${year===selected?.year}"
-    aria-label="${year} · ${label} · ${statCardCount(measure.count)}"><b>${label==='Indisponible'?'—':label}</b>
-    ${echoReading==='average'&&Number.isFinite(value)?`<small>${statCardCount(measure.sample)}</small>`:''}${content}</button>`;
+    aria-label="${year} · ${label} · ${statCardCount(measure.count)}"><b>${label==='Indisponible'?'—':label}</b>${content}</button>`;
   }).join('')}</div></div>
   <div class="echo-year-detail" id="echo-year-detail" aria-live="polite" ${selected?'':'hidden'}>${selected?echoYearDetail(model,selected):''}</div>
-  <p class="echo-reading"><span>${{'volume':'Année la plus représentée',total:'Prestige total le plus élevé',average:'Prestige moyen le plus élevé'}[echoReading]}</span>
+  <p class="echo-reading"><span>${{'volume':'Année la plus représentée',total:'Prestige total le plus élevé'}[echoReading]}</span>
    <strong>${leaders.length?leaders.map(({row})=>row[0]).join(' · '):'—'}</strong>
    ${leaders.length?`<small>${format(leaders[0].value)}${leaders.length>1?' · Ex æquo':''}</small>`:''}</p>`;
 }
@@ -291,8 +290,8 @@ function echoWeightMarkup(model){
   ${echoFilter(cards,label,'age-'+i,cards.length)}<span>${share(cards.length,eligible)}</span>
   <div class="echo-decade-track"><i style="--width:${eligible?100*cards.length/eligible:0}%;--tone:${i*100/6}%;--order:${i}"></i></div></div>`).join('')}</div>
   <p class="echo-note">Parts calculées sur ${statCardCount(eligible)} affectées avec certitude à une tranche.</p>
-  ${echoFilter(ambiguous,'Tranche indéterminée','age-ambiguous',ambiguous.length)}
-  ${echoFilter(unknown,'Ancienneté indéterminée','age-unknown',unknown.length)}
+  ${ambiguous.length?echoFilter(ambiguous,'Tranche indéterminée','age-ambiguous',ambiguous.length):''}
+  ${unknown.length?echoFilter(unknown,'Ancienneté indéterminée','age-unknown',unknown.length):''}
   <div class="echo-threshold">${echoFilter(older,'Au moins 15 ans','age-15',thresholdCount)}
    <p>${share(thresholdCount,thresholdBase)} · Base de calcul de ${statCardCount(thresholdBase)}.</p>
    ${age15Uncertain.length?`<p class="echo-note">Seuil indéterminé pour ${statCardCount(age15Uncertain.length)}.</p>`:''}</div>`;

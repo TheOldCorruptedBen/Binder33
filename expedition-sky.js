@@ -1,3 +1,7 @@
+// Optional destination. The app shell does not currently load this script.
+const statsSkyArt='<svg class="b33-sky-art" viewBox="0 0 200 65" aria-hidden="true"><path d="m10 51 24-21 38 7 22-20 27 26 29-8 30 15m-86-33 40-7 31 8"/><g><circle cx="10" cy="51" r="1"/><circle cx="34" cy="30" r="2"/><circle cx="72" cy="37" r="1.5"/><circle cx="94" cy="17" r="2.5"/><circle cx="121" cy="43" r="1.5"/><circle cx="150" cy="35" r="2"/><circle cx="180" cy="50" r="1.5"/><circle cx="134" cy="10" r="1.5"/><circle cx="165" cy="18" r="1.5"/><circle cx="51" cy="17" r="1"/><circle cx="114" cy="57" r="1"/><circle cx="195" cy="24" r="1"/></g></svg>';
+function constellationPanel(){return `<button id="sky-open" class="sky-entry"><span aria-hidden="true">✦</span><div><strong>Le Ciel de l’Expédition</strong><small>Collection actuelle · Chaque monde découvert illumine une étoile.</small></div>${statsSkyArt}<span aria-hidden="true">›</span></button>`;}
+
 let constellationSelected='',skyLayout=null,skyCamera=null,releaseSkyView=()=>{};
 
 function resetSkyVisit() {

@@ -6,7 +6,7 @@ function binderCardEvidence(){
  const dates=new Map(sources.acquisitions.filter(row=>row.id!=null&&!row.uncertain&&row.time)
   .map(row=>[row.id,row.time.day]));
  const archives=new Set((sources.archives.cards||[]).map(card=>String(card.id)));
- const {ordinary,multiverse}=refletGroups(state.cards);
+ const {ordinary,multiverse}=refletGroups(state.cards,treasureOriginalNameKey);
  const memberIds=groups=>new Set(groups.flatMap(cards=>cards.map(card=>card.id)));
  binderCardListEvidence={dates,archives,reflets:memberIds(ordinary),multiverse:memberIds(multiverse),
   convergences:memberIds(convergenceGroups(multiverse).map(group=>group.cards))};
@@ -15,9 +15,7 @@ function binderCardEvidence(){
 }
 
 const binderCardIcons={
- location:'<path d="M5 5h14v14H5zM5 10h14m-9-5v14"/><path d="M13 13h3v3h-3z"/>',
  date:'<rect x="4" y="6" width="16" height="14" rx="2"/><path d="M8 3v5m8-5v5M4 10h16"/>',
- edit:'<path d="m4 16-.5 4 4-.5L19 8l-3.5-3.5L4 16Zm10-10 3.5 3.5"/>',
  search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/>',
  mirror:'<path d="M12 3v18M9 5 4 9v6l5 4m6-14 5 4v6l-5 4"/>',
  archive:'<path d="M4 8h16v12H4zM3 4h18v4H3zm6 9h6"/>',
@@ -29,12 +27,17 @@ function binderCardIcon(key){
   stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${binderCardIcons[key]}</svg>`;
 }
 
-function binderCardName(card){
- const original=String(card.name??'');
+function binderCardNameParts(value){
+ const original=String(value??'');
  const split=original.match(/^(.+?)(\s*\[[^\[\]]+\](?:\s*\[[^\[\]]+\])*)$/u);
  const hasOriginalScript=split&&Array.from(split[1]).some(char=>/\p{L}/u.test(char)&&!/\p{Script=Latin}/u.test(char));
- return (hasOriginalScript?`<bdi>${esc(split[1])}</bdi><span class="binder-card-translation"><bdi>${esc(split[2])}</bdi></span>`:
-  `<bdi>${esc(original||'Carte')}</bdi>`)+cardDetailSuffix(card);
+ return hasOriginalScript?{name:split[1],translation:split[2]}:{name:original,translation:''};
+}
+
+function binderCardName(card){
+ const {name,translation}=binderCardNameParts(card.name);
+ return `<bdi>${esc(name||'Carte')}</bdi>`+
+  (translation?`<span class="binder-card-translation"><bdi>${esc(translation)}</bdi></span>`:'')+cardDetailSuffix(card);
 }
 
 function binderCardColor(card,unavailable){
@@ -51,10 +54,11 @@ function binderCardColor(card,unavailable){
 function binderCardRarity(card,unavailable){
  if(!card.rarity&&!unavailable)return '';
  const native=unavailable?'Rareté indisponible':card.rarity;
- const short=unavailable?'':rarityShort(card.rarity);
- const family=unavailable?'':rarityFull(card.rarity);
- return `<span class="binder-card-rarity">${esc(native)}${short&&short!==native?` <small>[${esc(short)}]</small>`:''}
-  ${family&&family!==native?` <small>· Groupe ${esc(family)}</small>`:''}</span>`;
+ const alias=rarityShort(native);
+ const acronym=alias!==native?alias:prestigeRarityEntry(native)?.[1]||
+  (/^[\p{Lu}\d][\p{Lu}\d -]{0,5}$/u.test(native)?native:
+   native.trim().split(/\s+/u).map(word=>Array.from(word)[0]).join('').toLocaleUpperCase('fr'));
+ return `<span class="binder-card-rarity" title="${esc(native)}" aria-label="${esc(native)}">${esc(unavailable?'—':acronym)}</span>`;
 }
 
 function binderCardDistinctions(card,trio,evidence){
@@ -92,11 +96,17 @@ function binderCardAcquisition(card,evidence,unavailable){
  ].filter(Boolean).join('');
 }
 
+function binderCardLocationDetails(card){
+ const position=state.cards.indexOf(card)+1;
+ const {binder,page,slot}=binderSlot(position);
+ const acquisition=binderCardAcquisition(card,binderCardEvidence(),new Set(integrityUnavailable(card)));
+ return `<p class="binder-card-location-details"><strong>Binder ${binder} · Page ${page} · Case ${slot}</strong></p>
+  ${acquisition?`<div class="binder-card-line binder-card-acquisition">${acquisition}</div>`:''}`;
+}
+
 function binderCardEntry(card,{position,trio,evidence}){
  const unavailable=new Set(integrityUnavailable(card));
  const {ink,label:color}=binderCardColor(card,unavailable.has('colors'));
- const {binder,page:leaf,slot}=binderSlot(position);
- const place=`${binder}.${leaf}.${slot}`;
  const reference=unavailable.has('ref')?'Référence indisponible':card.ref;
  const tcg=unavailable.has('tcg')?'Monde indisponible':card.tcg;
  const set=unavailable.has('set')?'Set indisponible':card.set&&setDisplay(card.tcg,card.set);
@@ -109,34 +119,30 @@ function binderCardEntry(card,{position,trio,evidence}){
  const traits=binderCardRarity(card,unavailable.has('rarity'))+firstEditionBadge(card)+
   (unavailable.has('type')?'<span class="binder-card-unavailable">Type indisponible</span>':card.type?finishBadge(card.type,card.id):'');
  const distinctions=binderCardDistinctions(card,trio,evidence);
- const acquisition=binderCardAcquisition(card,evidence,unavailable);
  const name=String(card.name??'').trim()||'Carte';
  const editName=name+(card.cardDetail?' ['+card.cardDetail+']':'');
  return `<article class="binder-card-entry" data-id="${Number(card.id)}" style="--binder-card-ink:${ink}">
-  <div class="binder-card-head">
+  <div class="binder-card-head" aria-label="Couleur : ${esc(color)}">
    <button type="button" class="binder-card-open" aria-label="Modifier ${esc(editName)}">
-    <strong>${binderCardName(card)}</strong>${binderCardIcon('edit')}
+    <strong>${binderCardName(card)}</strong>
+    ${reference?`<span class="binder-card-ref"><bdi>${esc(reference)}</bdi></span>`:''}
    </button>
-   <span class="binder-card-location">${binderCardIcon('location')}<span>
-    <strong aria-label="Binder ${binder}, page ${leaf}, case ${slot}">${place}</strong><small>#${atlasCount(position)}</small>
-   </span></span>
+   <span class="binder-card-order" aria-label="Numéro d’ordre ${position}">#${atlasCount(position)}</span>
   </div>
   <div class="binder-card-line binder-card-world">
-   ${reference?`<span class="binder-card-ref"><bdi>${esc(reference)}</bdi></span>`:''}
-   ${tcg?`<span><abbr title="${card.tcc===true?'Trading Card Collection':'Trading Card Game'}">${card.tcc===true?'TCC':'TCG'}</abbr> <bdi>${esc(tcg)}</bdi></span>`:''}
+   ${tcg?`<span><bdi>${esc(tcg)}</bdi></span>`:''}
    ${set?`<span><bdi>${esc(set)}</bdi></span>`:''}
    ${lang?`<span>${flag&&flag!==lang&&!unavailable.has('lang')?`<span aria-hidden="true">${esc(flag)} </span>`:''}<bdi>${esc(lang)}</bdi></span>`:''}
    ${date?`<span class="binder-card-date">${binderCardIcon('date')}${esc(date)}</span>`:''}
   </div>
   <div class="binder-card-badges">
-   <div class="binder-card-traits">${traits}<span class="binder-card-color">${esc(color)}</span></div>
+   <div class="binder-card-traits">${traits}</div>
    <div class="binder-card-tools">${prestigeBadge(card)}<a class="google-search"
     href="https://www.google.com/search?q=${esc(encodeURIComponent(name+' '+(card.ref||'')))}"
     target="_blank" rel="noopener noreferrer" aria-label="Rechercher ${esc(name)} ${esc(card.ref)} sur Google" title="Rechercher sur Google">${binderCardIcon('search')}</a>
    </div>
   </div>
   ${artists||publishers?`<div class="binder-card-line binder-card-credits">${collectionCredit('illustrator',artists)}${collectionCredit('publisher',publishers)}</div>`:''}
-  ${acquisition?`<div class="binder-card-line binder-card-acquisition">${acquisition}</div>`:''}
   ${distinctions?`<div class="binder-card-line binder-card-distinctions">${distinctions}</div>`:''}
   ${card.notes?`<div class="binder-card-note"><small>Note</small> <bdi>${esc(card.notes)}</bdi></div>`:''}
   ${card.relic&&card.relicStory?`<div class="binder-card-note"><small>Histoire de la Relique</small> <bdi>${esc(card.relicStory)}</bdi></div>`:''}
