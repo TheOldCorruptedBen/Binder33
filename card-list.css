@@ -1,0 +1,178 @@
+#cards .binder-card-entry {
+ position:relative;
+ min-width:0;
+ margin:7px 0;
+ padding:8px 9px 7px;
+ border:1px solid #392e34;
+ border-radius:11px;
+ background:#19161a;
+ color:#f3eef0;
+ overflow-wrap:anywhere;
+ cursor:pointer;
+}
+.binder-card-entry::before {
+ content:"";
+ position:absolute;
+ inset:0 6px auto;
+ height:2px;
+ border-radius:0 0 2px 2px;
+ background:var(--binder-card-ink,#47414a);
+ pointer-events:none;
+}
+.binder-card-head {
+ display:grid;
+ grid-template-columns:minmax(0,1fr) auto;
+ align-items:start;
+ gap:6px;
+}
+#cards .binder-card-open {
+ display:flex;
+ align-items:baseline;
+ justify-content:flex-start;
+ gap:5px;
+ min-width:0;
+ min-height:27px;
+ margin:0;
+ padding:0;
+ border:0;
+ background:none;
+ color:inherit;
+ text-align:start;
+ white-space:normal;
+}
+.binder-card-open strong {
+ min-width:0;
+ font-size:clamp(.97rem,3.8vw,1.15rem);
+ line-height:1.26;
+ overflow-wrap:anywhere;
+}
+.binder-card-open .binder-card-translation,.binder-card-open .card-name-detail {
+ color:#c7bac4;
+ font-size:.84em;
+ font-weight:550;
+}
+.binder-card-entry svg { display:inline-block; flex:none; width:14px; height:14px; vertical-align:middle; }
+.binder-card-open svg { color:#b396a5; }
+.binder-card-location {
+ display:inline-flex;
+ align-items:flex-start;
+ gap:4px;
+ color:#d5c1cc;
+ white-space:nowrap;
+ font-size:.75rem;
+ font-variant-numeric:tabular-nums;
+}
+.binder-card-location svg { color:#b396a5; }
+.binder-card-location strong { display:block; font-size:.81rem; font-weight:700; letter-spacing:.025em; }
+#cards .binder-card-location small { display:block; margin:0; color:#b9adb6; text-align:end; font-size:.67rem; }
+.binder-card-line {
+ display:flex;
+ align-items:baseline;
+ flex-wrap:wrap;
+ column-gap:9px;
+ row-gap:2px;
+ margin:3px 0 0;
+ min-width:0;
+ font-size:.74rem;
+ line-height:1.3;
+}
+.binder-card-world { color:#d8cbd3; }
+.binder-card-world > span { min-width:0; }
+.binder-card-ref {
+ font-size:.8rem;
+ font-weight:700;
+ color:#fff1f4;
+ font-variant-numeric:tabular-nums;
+}
+.binder-card-world abbr {
+ font-size:.64rem;
+ color:#bfa9b6;
+ text-decoration:none;
+ font-weight:650;
+ letter-spacing:.04em;
+}
+.binder-card-world .binder-card-date,.binder-card-acquisition-date,.binder-card-acquisition-mode {
+ display:inline-flex;
+ align-items:center;
+ gap:4px;
+ min-width:0;
+}
+.binder-card-date svg,.binder-card-acquisition-date svg { color:#ad8d9f; }
+.binder-card-badges {
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ flex-wrap:wrap;
+ gap:2px 8px;
+ margin:3px 0 0;
+}
+.binder-card-traits,.binder-card-tools {
+ display:flex;
+ align-items:center;
+ flex-wrap:wrap;
+ gap:4px;
+ min-width:0;
+}
+.binder-card-traits { flex:1 1 152px; }
+.binder-card-tools { margin-inline-start:auto; }
+.binder-card-rarity,.binder-card-color,.binder-card-unavailable {
+ min-width:0;
+ border:1px solid #596069;
+ border-radius:4px;
+ padding:2px 5px;
+ background:#292d33;
+ color:#f0f0f2;
+ font-size:.72rem;
+ font-weight:650;
+ line-height:1.22;
+}
+#cards .binder-card-rarity small { display:inline; color:#d1d1d6; margin:0; font-size:.9em; }
+.binder-card-color,.binder-card-unavailable { color:#cbbcc6; background:transparent; border-color:transparent; font-weight:500; }
+.binder-card-entry .finish-badge {
+ min-width:0;
+ padding:2px 5px;
+ border-radius:4px;
+ white-space:normal;
+ overflow-wrap:anywhere;
+ font-size:.72rem;
+ line-height:1.22;
+}
+.binder-card-entry .finish-shine {
+ background:linear-gradient(112deg,transparent 28%,#ffffff22 50%,transparent 72%),color-mix(in srgb,var(--finish) 14%,#131313);
+}
+.binder-card-entry .finish-shine::before { content:none; }
+#cards .binder-card-tools :is(.prestige-badge,.google-search) {
+ display:inline-flex;
+ align-items:center;
+ justify-content:center;
+ min-height:34px;
+ margin:0;
+ border-radius:6px;
+}
+#cards .binder-card-tools .google-search { min-width:36px; border:1px solid #4e3e47; color:#cfbfc8; }
+.binder-card-entry :is(button,a):focus-visible { outline:2px solid #f1c891; outline-offset:2px; }
+#cards .binder-card-entry .collection-credit {
+ display:inline-flex;
+ align-items:baseline;
+ min-width:0;
+ gap:4px;
+ margin:0;
+ color:#cebec9;
+ font-size:inherit;
+}
+.binder-card-credits svg { align-self:center; color:#ad8d9f; }
+.binder-card-entry :is(.binder-card-acquisition,.binder-card-distinctions) { color:#cdbdc7; }
+.binder-card-acquisition .binder-origin { color:#c8a9b5; }
+.binder-card-distinction {
+ display:inline-flex;
+ align-items:center;
+ gap:4px;
+ color:#e4c48f;
+ font-weight:600;
+ min-width:0;
+}
+.binder-card-note { margin:4px 0 0; color:#d8c8d1; font-size:.74rem; line-height:1.3; white-space:pre-wrap; }
+#cards .binder-card-note small { display:inline; margin:0; color:#ba9ea9; font-size:inherit; font-weight:650; }
+.collection-sort { margin:12px 0; gap:8px; }
+.collection-sort select { min-width:0; width:auto; flex:0 1 auto; }
+.collection-sort > button { flex:none; }
