@@ -89,6 +89,21 @@
  gap:3px;
  min-width:0;
 }
+.binder-card-meta {
+ position:relative;
+ display:flex;
+ align-items:center;
+}
+.binder-card-meta:has(.binder-card-flag + .binder-origin) { inset-inline-end:8px; }
+.binder-card-flag + .binder-origin {
+ position:absolute;
+ inset-inline-start:calc(100% + 2px);
+ inset-block-start:50%;
+ transform:translateY(-50%);
+}
+.binder-card-meta .binder-origin { color:#aaa; }
+/* Without a flag, fit the 14px icon into the original column height. */
+#cards .binder-card-tools-origin-only { row-gap:0; }
 .binder-card-flag { font-size:1rem; line-height:1.1; }
 #cards button.binder-card-order {
  padding:0;
@@ -125,6 +140,7 @@
  border-radius:6px;
 }
 #cards .binder-card-tools .google-search { border:1px solid #4e3e47; color:#cfbfc8; }
+#cards .binder-card-tools-origin-only .google-search { height:28px; min-height:28px; }
 .binder-card-entry :is(button,a):focus-visible { outline:2px solid #f1c891; outline-offset:2px; }
 #cards .binder-card-entry .collection-credit {
  display:inline-flex;

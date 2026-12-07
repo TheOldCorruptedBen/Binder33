@@ -113,6 +113,7 @@ function binderCardEntry(card,{position,trio,evidence}){
  const lang=visibleText('lang');
  const flag=lang&&flags(lang);
  const languageSymbol=flag===lang?atlasLanguageFlags[lang.toUpperCase()]:flag;
+ const origin=unavailable.has('origin')?'':collectionOriginIcon(card);
  const date=unavailable.has('releaseDate')?'':setDate(echoRelease(card)||card);
  const artists=unavailable.has('illustrator')?'':collectionCredit('illustrator',cardIllustrators(card).join(' · '));
  const publishers=unavailable.has('publisher')?'':collectionCredit('publisher',cardPublishers(card).join(' · '));
@@ -136,10 +137,13 @@ function binderCardEntry(card,{position,trio,evidence}){
    ${String(card.notes??'').trim()?`<div class="binder-card-note"><small>Note</small> <bdi>${esc(card.notes)}</bdi></div>`:''}
    ${card.relic&&String(card.relicStory??'').trim()?`<div class="binder-card-note"><small>Histoire de la Relique</small> <bdi>${esc(card.relicStory)}</bdi></div>`:''}
   </div>
-  <div class="binder-card-tools">
+  <div class="binder-card-tools${origin&&!languageSymbol?' binder-card-tools-origin-only':''}">
    ${title||reference?`<span class="binder-card-order" aria-label="${orderLabel}">${order}</span>`:
     `<button type="button" class="binder-card-order" aria-label="Modifier la carte ${order}">${order}</button>`}
-   ${languageSymbol?`<span class="binder-card-flag" role="img" aria-label="Langue : ${esc(lang)}">${esc(languageSymbol)}</span>`:''}
+   ${languageSymbol||origin?`<div class="binder-card-meta">
+    ${languageSymbol?`<span class="binder-card-flag" role="img" aria-label="Langue : ${esc(lang)}">${esc(languageSymbol)}</span>`:''}
+    ${origin}
+   </div>`:''}
    ${prestigeBadge(card)}
    <a class="google-search" href="https://www.google.com/search?q=${esc(encodeURIComponent(searchName+' '+(card.ref||'')))}"
     target="_blank" rel="noopener noreferrer" aria-label="Rechercher ${esc(searchName)} ${esc(card.ref)} sur Google" title="Rechercher sur Google">${binderCardIcon('search')}</a>
