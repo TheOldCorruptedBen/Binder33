@@ -114,17 +114,7 @@ function masteryCreate(quest, now=new Date()) {
   const {cadence,period}=quest;
   quest.mastery=true;
   quest.difficulty=masteryDifficulty(now);
-  if(cadence==='weekly') {
-    const rotation=['identity','sets','census','releases','journal'];
-    const offset=questSeed(period)%rotation.length;
-    quest.tasks=rotation.map((_,index)=>{
-      const section=rotation[(offset+index)%rotation.length];
-      if(index===4) return masteryTask(section,systemCallShift(period,4),'Contre-épreuve des archives','Recoupez plusieurs sources pour clore la revue.',3,true);
-      return masteryTask(section,period,masterySections[section].title,'',2);
-    });
-    quest.title='Revue des archives';
-    return quest;
-  }
+  if(cadence==='weekly') return weeklyReviewCreate(quest);
   const [year,month]=period.split('-').map(Number);
   const number=year*12+month;
   const theme=masteryThemes[number%masteryThemes.length];
@@ -265,6 +255,7 @@ function masteryOpen(token) {
   const action=questAction(token);
   if(!action||action.task.kind!=='mastery'||document.querySelector('dialog[open]')||checkBinderStorage()) return;
   const {quest,task}=action;
+  if(quest.cadence==='weekly') return weeklyReviewOpen(token,quest,task);
   if(!task.cases) {
     task.cases=masteryCases(quest,task);
     task.openedAt=Date.now();
@@ -340,6 +331,388 @@ function masteryOpen(token) {
   dialog.querySelector('[data-review-close]').onclick=()=>dialog.close();
   if(source) dialog.querySelector('[data-review-source]').onclick=()=>{page=source;dialog.close()};
   dialog.addEventListener('close',()=>{dialog.remove();render();rpgResume()});
+  document.body.append(dialog);
+  dialog.showModal();
+}
+
+const weeklyReviewModels = {
+  journal:{family:'chronology',title:'Chronologie des entrées',source:'journal',category:'ordering'},
+  releases:{family:'chronology',title:'Chronologie des éditions',source:'collection',category:'ordering'},
+  identity:{family:'comparison',title:'Identification croisée',source:'collection',category:'identification'},
+  sets:{family:'comparison',title:'Recoupement des éditions',source:'stats',category:'set'},
+  census:{family:'analysis',title:'Échantillon des archives',source:'stats',category:'count'},
+  synthesis:{family:'deduction',title:'Confrontation des preuves',source:'collection',category:'relationships'},
+  exploits:{family:'research',title:'Enquête au Panthéon',source:'achievements',category:'binder'},
+  mechanics:{family:'mastery',title:'Maîtrise du Binder',category:'binder'}
+};
+
+const weeklyReviewRules = [
+  ['mechanics','stats','Pour comparer les acquisitions des deux premières semaines de deux mois, quelle vue faut-il privilégier ?',
+    ['Le prisme Mensuel et les comparaisons à avancement équivalent','Le total Global de la collection','Le classement Global du prestige']],
+  ['mechanics','journal','Pour retrouver le bilan d’une sortie et les cartes qu’elle a rapportées, où chercher en premier ?',
+    ['Dans les Carnets de voyage','Dans le Panthéon des Exploits','Dans les Archives du Savoir']],
+  ['mechanics','knowledge','Pour savoir quel domaine de quiz travailler après plusieurs parties, quelle information faut-il comparer ?',
+    ['Les résultats par domaine dans les Archives du Savoir','Le nombre de cartes par univers','Le prestige total des cartes rencontrées']],
+  ['mechanics','journal','Pour retrouver un bilan de novembre tel qu’il a été scellé, quelle démarche convient ?',
+    ['Consulter le reliquaire de novembre dans les Empreintes du temps','Relire les statistiques Globales actuelles','Trier les cartes par année de sortie']],
+  ['mechanics','collection','Une carte ancienne a rejoint le Binder hier. Quel repère indique sa place dans l’ordre des entrées ?',
+    ['Son numéro d’ordre dans la collection','L’année de sortie de son édition','Sa position dans un tri par prestige']],
+  ['mechanics','stats','Deux jeux différents utilisent le même nom de set. Quel indice permet de séparer leurs éditions dans un inventaire ?',
+    ['Le jeu associé au nom du set','La seule orthographe du nom du set','La langue de la première carte du lot']],
+  ['synthesis','journal','Une carte des Archives perdues porte le n° 12 et une entrée documentée porte le n° 39. Quel énoncé peut être vérifié ?',
+    ['La carte n° 12 est entrée en premier et son jour exact reste inconnu','La carte n° 39 est entrée en premier car sa date est connue','Les deux cartes sont entrées le même jour']],
+  ['synthesis','stats','Un univers compte deux cartes et deux langues. Il gagne une carte dans l’une de ces langues et dans un set inédit. Quels compteurs augmentent ?',
+    ['Le nombre de cartes et de sets','Le nombre de cartes et de langues','Le nombre de langues et de sets']],
+  ['synthesis','stats','Trois exemplaires viennent du même jeu et de deux sets. Une quatrième carte vient d’un nouveau jeu avec un set homonyme. Que gagne la collection ?',
+    ['Un jeu et une édition distincte','Un jeu seulement','Une langue et une édition distincte']],
+  ['synthesis','journal','Une carte est ajoutée pendant une exploration, puis la sortie est clôturée. Pour vérifier son rattachement à cette sortie, quel indice retenir ?',
+    ['Sa présence dans le bilan individuel de l’exploration','Son type de finition dans la Collection','Son année de sortie dans les Échos du Temps']]
+];
+
+function weeklyReviewDeck(period) {
+  const identities=new Map();
+  for(const [index,card] of state.cards.entries()) {
+    if(!norm(card.name)||!norm(card.ref)) continue;
+    const label=quizCardIdentifier(card);
+    const key=norm(label);
+    identities.set(key,identities.has(key)?null:{
+      card,label,location:binderSlot(index+1),releaseYear:echoRelease(card)?.year??null,display:{...quizCardIdentity(card),ref:card.ref}
+    });
+  }
+  return [...identities.values()].filter(Boolean)
+    .sort((a,b)=>questSeed(period+a.label)-questSeed(period+b.label));
+}
+
+function weeklyReviewOrder(section,options) {
+  const historical=section==='journal';
+  const date=row=>row.releaseYear;
+  const eligible=historical?options:options.filter(row=>date(row)!==null);
+  const candidates=historical?eligible:[...new Map(eligible.map(row=>[date(row),row])).values()];
+  if(candidates.length<3) return null;
+  const compare=historical?(a,b)=>binderCompareLocations(a.location,b.location):(a,b)=>date(a)-date(b);
+  const answer=[...candidates].sort(compare).map(row=>row.label);
+  const text=historical?
+    'Classez ces cartes de la première à la dernière entrée dans le Binder. Le numéro d’ordre fait foi, y compris pour les Archives perdues.':
+    'Classez ces cartes de l’année de sortie la plus ancienne à la plus récente.';
+  return {text,mode:'order',answer,options:questShuffle(candidates.map(row=>row.label)),
+    presentation:{cardsByOption:Object.fromEntries(candidates.map(row=>[row.label,row.display]))}};
+}
+
+function weeklyReviewValue(row,field) {
+  const raw=row.card[field];
+  if(!norm(raw) || (field==='set'&&!norm(row.card.tcg))) return '';
+  if(field==='tcg') return tcgCanonical(raw);
+  if(field==='set') return setEditionKey(row.card.tcg,resolveSetName(row.card.tcg,raw));
+  return norm(raw);
+}
+
+function weeklyReviewCompare(section,cards,level) {
+  const [anchor,...others]=cards;
+  if(!anchor) return null;
+  const fields=masterySections[section].fields;
+  for(const first of fields) {
+    const criteria=section==='synthesis'?fields.filter(field=>field!==first):[null];
+    for(const second of criteria) {
+      const firstValue=weeklyReviewValue(anchor,first);
+      const secondValue=second&&weeklyReviewValue(anchor,second);
+      if(!firstValue||(second&&!secondValue)) continue;
+      const eligible=others.filter(row=>weeklyReviewValue(row,first)&&(!second||weeklyReviewValue(row,second)));
+      const matches=row=>weeklyReviewValue(row,first)===firstValue&&(!second||weeklyReviewValue(row,second)!==secondValue);
+      const accepted=eligible.filter(matches).slice(0,section==='identity'?1:2);
+      const rejected=eligible.filter(row=>!matches(row)).slice(0,level===2?3:2);
+      if(!accepted.length||rejected.length<2) continue;
+      const options=questShuffle([...accepted,...rejected]);
+      const text='Par rapport à la carte repère, '+(accepted.length===1?'quelle carte présente':'quelles cartes présentent')+
+        ' la même valeur pour « '+masteryFields[first]+' »'+(second?' et une valeur différente pour « '+masteryFields[second]+' »':'')+' ?'+
+        (first==='set'?' Une édition est définie par son jeu et son set.':'');
+      return {text,mode:accepted.length===1?'single':'selection',answer:accepted.map(row=>row.label),
+        options:options.map(row=>row.label),anchor:anchor.display,
+        presentation:{cardsByOption:Object.fromEntries(options.map(row=>[row.label,row.display]))}};
+    }
+  }
+  return null;
+}
+
+function weeklyReviewCensus(sample) {
+  for(const field of masterySections.census.fields) {
+    const values=sample.map(row=>weeklyReviewValue(row,field));
+    if(values.some(value=>!value)||new Set(values).size<2) continue;
+    const total=values.filter(value=>value===values[0]).length;
+    const text='Dans cet échantillon, combien de cartes, en comptant la première, partagent sa valeur pour « '+masteryFields[field]+' » ?';
+    const options=[total,total-1,total+1].map(String);
+    return {text,mode:'single',answer:[String(total)],options:questShuffle(options),
+      presentation:{subjectCards:sample.map(row=>row.display)}};
+  }
+  return null;
+}
+
+function weeklyReviewExploits(period) {
+  const groups=[['TCG différents',['a8','a9','a10']],['sets différents',['a11','a12','a13']],
+    ['langues différentes',['a14','a15','a16']],['raretés différentes',['a17','a18','a19']],['types différents',['a20','a21']]];
+  const byId=new Map(achievements.filter(item=>!item.secret).map(item=>[item.id,item]));
+  return groups.flatMap(([label,ids])=>{
+    const candidates=ids.map(id=>byId.get(id)).filter(Boolean);
+    return candidates.flatMap(a=>candidates.filter(b=>a.goal<b.goal).map(b=>{
+      const variant=questSeed(period+a.id+b.id)%3;
+      const count=[a.goal-1,Math.floor((a.goal+b.goal)/2),b.goal][variant];
+      const options=[a.name,b.name,'Les deux seuils','Aucun des deux seuils'];
+      return {
+        text:'Un inventaire contient '+count+' '+label+
+          '. Parmi « '+a.name+' » et « '+b.name+' », quel seuil cet inventaire atteint-il ?',
+        mode:'single',answer:[options[[3,0,2][variant]]],options:questShuffle(options)
+      };
+    }));
+  }).sort((a,b)=>questSeed(period+a.text)-questSeed(period+b.text)).slice(0,6);
+}
+
+function weeklyReviewKey(question) {
+  const {cardsByOption,subjectCards}=question.presentation||{};
+  return JSON.stringify([question.text,question.anchor?.name,question.anchor?.ref,
+    subjectCards?.map(card=>[card.name,card.ref]),Object.keys(cardsByOption||{}).sort(),[...question.options].sort()]);
+}
+
+function weeklyReviewPool(quest,section,deck) {
+  const model=weeklyReviewModels[section];
+  const size=quest.difficulty===2?4:3;
+  const cases=weeklyReviewRules.filter(([kind])=>section===kind).map(([,source,text,options])=>({
+    source,text,mode:'single',answer:[options[0]],options:questShuffle(options)
+  }));
+  if(section==='exploits') cases.push(...weeklyReviewExploits(quest.period));
+  const seen=new Set(cases.map(weeklyReviewKey));
+  for(let offset=0;offset<deck.length&&cases.length<10;offset++) {
+    const cards=deck.slice(offset).concat(deck.slice(0,offset));
+    let question;
+    if(section==='journal'||section==='releases') {
+      const candidates=section==='journal'?cards:[...new Map(cards.filter(row=>row.releaseYear!==null)
+        .map(row=>[row.releaseYear,row])).values()];
+      question=weeklyReviewOrder(section,candidates.slice(0,size));
+    } else if(section==='census'&&cards.length>=4) {
+      question=weeklyReviewCensus(cards.slice(0,quest.difficulty===2?6:4));
+    } else if(['identity','sets','synthesis'].includes(section)) {
+      question=weeklyReviewCompare(section,cards.filter(row=>!row.card.vestige),quest.difficulty);
+    }
+    if(!question) continue;
+    const key=weeklyReviewKey(question);
+    if(seen.has(key)) continue;
+    seen.add(key);
+    cases.unshift(question);
+  }
+  return cases.map(question=>({section,category:model.category,source:model.source,...question}));
+}
+
+function weeklyReviewCreate(quest) {
+  const deck=weeklyReviewDeck(quest.period);
+  const pools=Object.entries(weeklyReviewModels).map(([section,model])=>({
+    section,model,cases:weeklyReviewPool(quest,section,deck)
+  })).sort((a,b)=>questSeed(quest.period+a.section)-questSeed(quest.period+b.section));
+  const take=(pool,target,final)=>{
+    const gate=final?systemCallShift(quest.period,4):quest.period;
+    const task=masteryTask(pool.section,gate,pool.model.title,'',target,final);
+    task.cases=pool.cases.splice(0,target);
+    return task;
+  };
+  const families=new Map();
+  const picks=[];
+  // Reserve a complete Friday objective before selecting the four visible objectives.
+  const final=pools.find(pool=>pool.cases.length>=3);
+  families.set(final.model.family,1);
+  while(picks.length<4) {
+    const frequency=pool=>families.get(pool.model.family)||0;
+    const eligible=pools.filter(pool=>pool.cases.length>=(pool===final?5:2));
+    const selected=eligible.sort((a,b)=>frequency(a)-frequency(b))[0];
+    families.set(selected.model.family,frequency(selected)+1);
+    picks.push(take(selected,2,false));
+  }
+  quest.title='Revue des archives';
+  quest.tasks=[...picks,take(final,3,true)];
+  return quest;
+}
+
+function weeklyReviewCursor(task) {
+  return task.reviewCursor??task.progress;
+}
+
+function weeklyReviewFailed(task) {
+  return task.kind==='mastery'&&weeklyReviewCursor(task)>=task.target&&task.progress<task.target;
+}
+
+function weeklyReviewLegacyCase(question) {
+  if(!question.evidence) return question;
+  const {evidence,...review}=question;
+  if(question.source==='journal'&&question.mode==='order') {
+    const locations=new Map(state.cards.map((card,index)=>[questCardLabel(card),binderSlot(index+1)]));
+    if(!question.options.every(label=>locations.has(label))) return {...review,unavailable:true};
+    review.text='Classez ces cartes de la première à la dernière entrée dans le Binder. Le numéro d’ordre fait foi, y compris pour les Archives perdues.';
+    review.answer=[...question.options].sort((a,b)=>binderCompareLocations(locations.get(a),locations.get(b)));
+    return review;
+  }
+  // Old census cases carried the list of cards only in the answer sheet.
+  if(question.mode==='single'&&question.options.every(option=>/^\d+$/.test(option))) {
+    const cardsByLabel=new Map(state.cards.map(card=>[questCardLabel(card),card]));
+    review.presentation={subjectCards:evidence.map(({label})=>{
+      const card=cardsByLabel.get(label);
+      return card?{...quizCardIdentity(card),ref:card.ref}:{name:label};
+    })};
+    return review;
+  }
+  const clues=new Set(evidence.flatMap(row=>row.values.map(value=>value.split(' · ')[0])));
+  const cardsByLabel=new Map(state.cards.map(card=>[questCardLabel(card),card]));
+  const presentation=review.presentation?.cardsByOption;
+  if(presentation) {
+    review.presentation={cardsByOption:Object.fromEntries(Object.entries(presentation).map(([label,display])=>{
+      const card=cardsByLabel.get(label);
+      const ref=card?[card.ref,clues.has('Set')?'':card.set].filter(Boolean).join(' · '):display.ref?.split(' · ')[0];
+      const context=card?['TCG','Langue','Type'].map((field,index)=>clues.has(field)?'':card[['tcg','lang','type'][index]])
+        .filter(Boolean).join(' · '):'';
+      return [label,{...display,ref,context}];
+    }))};
+    const identities=Object.values(review.presentation.cardsByOption).map(quizCardMarkup);
+    if(new Set(identities).size!==identities.length) review.unavailable=true;
+  }
+  return review;
+}
+
+function weeklyReviewPrepare(quest,task) {
+  if(task.cases?.slice(weeklyReviewCursor(task)).some(question=>question.evidence)) {
+    task.cases=task.cases.map((question,index)=>index<weeklyReviewCursor(task)?question:weeklyReviewLegacyCase(question));
+  }
+  if(!task.cases) {
+    const deck=weeklyReviewDeck(quest.period+task.title);
+    const preferred=weeklyReviewPool(quest,task.section,deck);
+    const fallback=weeklyReviewPool(quest,task.section==='mechanics'?'synthesis':'mechanics',[]);
+    task.cases=[...preferred,...fallback].slice(0,task.target);
+  }
+  task.openedAt??=Date.now();
+  save();
+}
+
+function weeklyReviewValidate(token,task,question,selected) {
+  const index=weeklyReviewCursor(task);
+  if(task.cases[index]!==question||questAction(token)?.task!==task||checkBinderStorage()) return null;
+  if(!question.unavailable && (!selected.length||new Set(selected).size!==selected.length||
+    selected.some(option=>!Number.isInteger(option)||option<0||option>=question.options.length)||
+    (question.mode==='single'&&selected.length!==1)||(question.mode==='order'&&selected.length!==question.options.length))) return null;
+  const chosen=selected.map(option=>question.options[option]);
+  const correct=chosen.length===question.answer.length&&question.answer.every((answer,rank)=>
+    question.mode==='order'?answer===chosen[rank]:chosen.includes(answer));
+  const outcome=question.unavailable?'unavailable':correct?'correct':'wrong';
+  const previous={...task};
+  const knowledge=structuredClone(state.binderKnowledgeHistory);
+  if(!question.unavailable) {
+    // Older cases used one ordinal per attempt. Keep the existing knowledge history append-only.
+    knowledgeTaskAnswer(task,question,index,correct,{retry:task.retried===true,finished:index+1===task.target});
+  } else if(index+1===task.target) {
+    knowledgeFinish(task.knowledgeSession);
+  }
+  task.reviewResults={...task.reviewResults,[index]:{selected,outcome,at:new Date().toISOString()}};
+  task.reviewCursor=index+1;
+  if(correct&&!question.unavailable) task.progress++;
+  delete task.reviewSelection;
+  try {
+    save();
+  } catch(error) {
+    for(const key of Object.keys(task)) if(!Object.hasOwn(previous,key)) delete task[key];
+    Object.assign(task,previous);
+    if(knowledge===undefined) delete state.binderKnowledgeHistory;
+    else state.binderKnowledgeHistory=knowledge;
+    throw error;
+  }
+  return outcome;
+}
+
+const weeklyReviewSources={...masterySources,achievements:'Exploits',knowledge:'Connaissances'};
+
+function weeklyReviewOpen(token,quest,task) {
+  weeklyReviewPrepare(quest,task);
+  const dialog=document.createElement('dialog');
+  dialog.className='rpg-modal binder-quiz-dialog weekly-review';
+  dialog.setAttribute('aria-labelledby','weekly-review-title');
+  dialog.innerHTML='<div class="weekly-review-head"><div><small data-review-count></small>'+
+    '<h2 id="weekly-review-title">'+esc(task.title)+'</h2></div>'+
+    '<button type="button" aria-label="Fermer" data-review-close autofocus>×</button></div>'+
+    '<div class="weekly-review-body"></div><div class="weekly-review-footer">'+
+    '<p role="status" data-review-feedback></p><button type="button" class="primary" data-review-validate>Valider</button></div>';
+  const content=dialog.querySelector('.weekly-review-body');
+  const feedback=dialog.querySelector('[data-review-feedback]');
+  const validate=dialog.querySelector('[data-review-validate]');
+  dialog.querySelector('[data-review-close]').onclick=()=>dialog.close();
+  dialog.addEventListener('close',()=>{dialog.remove();render();rpgResume()});
+
+  function showCase() {
+    const cursor=weeklyReviewCursor(task);
+    const question=task.cases[cursor];
+    const {mode,source,unavailable}=question;
+    const hint=mode==='order'?'Sélectionnez les cartes dans l’ordre souhaité. Touchez une carte sélectionnée pour la retirer de l’ordre.':
+      mode==='selection'?'Sélectionnez toutes les cartes qui correspondent.':'Sélectionnez une réponse.';
+    dialog.querySelector('[data-review-count]').textContent='Cas '+(cursor+1)+' / '+task.target;
+    content.innerHTML='<p class="weekly-review-prompt">'+esc(question.text)+'</p>'+
+      (question.anchor?'<p class="binder-quiz-subject">'+quizCardMarkup(question.anchor)+'</p>':'')+quizSubject(question)+
+      (source?'<button type="button" data-review-source>Ouvrir '+esc(weeklyReviewSources[source])+'</button>':'')+
+      (unavailable?'<p>Ce cas ne peut plus être vérifié à partir de la collection.</p>':
+        '<p class="weekly-review-hint">'+hint+'</p>'+quizAnswerButtons(question,'data-review-option'));
+    content.scrollTop=0;
+    feedback.textContent='';
+    if(source) content.querySelector('[data-review-source]').onclick=()=>{
+      if(source==='stats'||source==='knowledge') statsSection=source==='knowledge'?'knowledge':'';
+      page=source==='knowledge'?'stats':source;
+      dialog.close();
+    };
+    const buttons=[...content.querySelectorAll('[data-review-option]')];
+    let selected=task.reviewSelection?.index===cursor?task.reviewSelection.options:[];
+    const sync=()=>{
+      buttons.forEach((button,index)=>{
+        const rank=selected.indexOf(index);
+        button.setAttribute('aria-pressed',String(rank>=0));
+        const badge=button.querySelector('[data-review-rank]');
+        if(badge) badge.textContent=rank<0?'':String(rank+1);
+      });
+      validate.disabled=!unavailable&&(mode==='order'?selected.length!==buttons.length:!selected.length);
+    };
+    for(const [index,button] of buttons.entries()) {
+      if(mode==='order') button.insertAdjacentHTML('beforeend','<b data-review-rank></b>');
+      button.onclick=()=>{
+        if(questAction(token)?.task!==task||checkBinderStorage()) return dialog.close();
+        const previous=task.reviewSelection;
+        const options=selected.includes(index)?selected.filter(item=>item!==index):mode==='single'?[index]:[...selected,index];
+        task.reviewSelection={index:cursor,options};
+        try {
+          save();
+          selected=options;
+          feedback.textContent='';
+          sync();
+        } catch {
+          if(previous) task.reviewSelection=previous;
+          else delete task.reviewSelection;
+          feedback.textContent='La sélection n’a pas pu être enregistrée.';
+        }
+      };
+    }
+    validate.textContent=unavailable?'Continuer':'Valider définitivement';
+    validate.onclick=()=>{
+      if(!dialog.open||validate.disabled) return;
+      let outcome;
+      try {
+        outcome=weeklyReviewValidate(token,task,question,selected);
+      } catch {
+        feedback.textContent='La validation n’a pas pu être enregistrée.';
+        return;
+      }
+      if(!outcome) return dialog.close();
+      for(const button of buttons) button.disabled=true;
+      const more=weeklyReviewCursor(task)<task.target;
+      feedback.textContent={correct:'Réponse correcte.',wrong:'Réponse incorrecte. Ce cas est terminé.',unavailable:'Cas devenu invérifiable.'}[outcome];
+      validate.textContent=more?'Cas suivant':'Terminer';
+      validate.onclick=()=>{
+        if(!more) return dialog.close();
+        if(questAction(token)?.task!==task) return dialog.close();
+        showCase();
+        dialog.querySelector('[data-review-close]').focus();
+      };
+      if(outcome!=='unavailable') questPlayerFeedback(outcome==='correct');
+    };
+    sync();
+  }
+  showCase();
   document.body.append(dialog);
   dialog.showModal();
 }
