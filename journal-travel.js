@@ -75,7 +75,7 @@ function travelSeal(exploration) {
 
 function chronicleDuration(durationInMinutes) {
  const minutes=Math.floor(durationInMinutes);
- return minutes>=60?`${Math.floor(minutes/60)}h${String(minutes%60).padStart(2,'0')}`:`${minutes} min`;
+ return minutes>=60?`${Math.floor(minutes/60)}h${String(minutes%60).padStart(2,'0')}`:`${minutes}\u00a0min`;
 }
 
 function travelDuration(duration) {

@@ -196,11 +196,24 @@
 .treasure-category-counts { margin:8px 0; padding:0; list-style:none; display:flex; flex-wrap:wrap; gap:5px; }
 .treasure-category-counts li { display:flex; align-items:center; gap:4px; font-size:.72rem; color:#ead6be; background:#3a261c; border-radius:9px; padding:4px 6px; }
 .treasure-category-counts svg { width:.95rem; height:.95rem; }
-.treasure-reflection-item { border:1px solid var(--treasure-line); border-radius:11px; padding:9px; margin:8px 0; min-width:0; overflow-wrap:anywhere; }
+.treasures-gallery :is(.treasure-reflection-item,.treasure-convergence-item) {
+ position:relative; width:100%; min-width:0; text-align:left; overflow-wrap:anywhere; cursor:pointer;
+ padding-inline-end:30px;
+}
+.treasures-gallery .treasure-reflection-item {
+ display:block; border:1px solid var(--treasure-line); border-radius:11px; padding:9px 30px 9px 9px;
+ margin:8px 0; background:#1b1416; color:inherit;
+}
 .treasure-reflection-head { display:flex; align-items:center; justify-content:space-between; gap:8px; color:#f9dfb9; }
 .treasure-reflection-head > strong { min-width:0; }
-.treasure-reflection-item dl { margin:6px 0; }
-.treasure-reflection-item dl > div { display:flex; flex-wrap:wrap; align-items:baseline; border-top:1px solid #ffffff17; padding:5px 0; gap:3px 8px; }
-.treasure-reflection-item dt { display:inline-flex; align-items:center; font-size:.72rem; gap:4px; color:#efc579; }
-.treasure-reflection-item dt svg { width:1rem; height:1rem; }
-.treasure-reflection-item dd { margin:0; min-width:0; color:#ead6be; font-size:.75rem; }
+.treasures-gallery .treasure-reflection-fact {
+ display:flex; flex-wrap:wrap; align-items:baseline; gap:3px 8px; border-top:1px solid #ffffff17;
+ padding:5px 0; color:#ead6be; font-size:.75rem;
+}
+.treasure-reflection-fact > span:first-child { display:inline-flex; align-items:center; gap:4px; color:#efc579; }
+.treasure-reflection-fact svg { width:1rem; height:1rem; }
+.treasure-reflection-fact > span:last-child { min-width:0; }
+.treasures-gallery .treasure-item-arrow { position:absolute; inset-inline-end:6px; top:50%; transform:translateY(-50%); color:var(--treasure-gold); }
+.treasures-gallery :is(.treasure-reflection-item,.treasure-convergence-item):focus-visible {
+ outline:2px solid var(--treasure-gold); outline-offset:-2px;
+}

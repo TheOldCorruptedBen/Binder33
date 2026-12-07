@@ -314,7 +314,8 @@ function chronicleComparableSessions(rows){
 function chroniclePreview(context){
  const model=chroniclePeriodModel(context);
  return [atlasPlural(model.closed.length,'exploration clôturée','explorations clôturées'),
-  !model.shopEvidence?(model.shops.length?atlasPlural(model.shops.length,'échoppe documentée'):'Échoppes indéterminées'):
-   atlasPlural(model.shops.length,model.monthly?'échoppe fréquentée':'échoppe représentée'),
+  !model.shopEvidence?(model.shops.length?atlasPlural(model.shops.length,'Échoppe documentée','Échoppes documentées'):'Échoppes indéterminées'):
+   atlasPlural(model.shops.length,model.monthly?'Échoppe fréquentée':'Échoppe représentée',
+    model.monthly?'Échoppes fréquentées':'Échoppes représentées'),
   atlasPlural(model.rhythm.days,'jour actif','jours actifs')];
 }

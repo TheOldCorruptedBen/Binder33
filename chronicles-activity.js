@@ -64,7 +64,7 @@ function chronicleRhythmMarkup(model){
  return `<div class="chronicle-metric-grid">${data.map(([label,value,prior,format,unit])=>`<div class="atlas-metric">
   <strong>${format(value)}</strong><span>${label}</span>${monthly?chronicleChange(value,prior,p.acquisitionComparable,unit):''}</div>`).join('')}</div>
   <p class="chronicle-note">${r.first?`Suivi pris en compte du ${chronicleRecordDate(r.first)} au ${chronicleRecordDate(r.last)}.`:'Aucune durée de suivi établie.'}
-  ${r.observable===null?'Journées observables indéterminées.':atlasPlural(r.observable,'journée civile observable')+'.'}</p>
+  ${r.observable===null?'Journées observables indéterminées.':atlasPlural(r.observable,'journée civile observable','journées civiles observables')+'.'}</p>
   <p class="chronicle-note">La cadence compte les jours civils depuis le début du suivi dans la période. Le taux utilise les journées observables, journée en cours comprise.</p>
   ${(!monthly||model.window.fraction<1)?chronicleFacts([['Série en cours',r.uncertainVolume&&!r.runs.current?'Indéterminée':chronicleSeries(r.runs.current)]]):''}
   <h4>Plus longue série documentée</h4>
@@ -179,7 +179,7 @@ function chronicleHeatMarkup(model){
    <li><i class="heat-future" aria-hidden="true"></i>Jour futur</li>
    <li><i class="today" aria-hidden="true"></i>Aujourd’hui</li>
    <li class="chronicle-heat-intensity"><span aria-hidden="true">${levels.map((_,i)=>`<i class="heat-active level-${i+1}"></i>`).join('')}</span>
-    ${days.some(row=>row.rows.length)?levels.join(' / ')+' cartes par jour':'Aucune acquisition documentée'}</li>
+    ${days.some(row=>row.rows.length)?levels.join(' / ')+(levels.length===1&&levels[0]==='1'?' carte par jour':' cartes par jour'):'Aucune acquisition documentée'}</li>
   </ul>
   <div class="chronicle-heat-report" data-chronicle-day-report aria-live="polite">${chosen?chronicleHeatReport(model,chosen.day):''}</div>`;
 

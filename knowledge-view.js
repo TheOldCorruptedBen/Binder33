@@ -47,7 +47,7 @@ function knowledgeBilan(model){
    selection.coverage!=='covered'||selection.answers.uncertain.length?'Seules les validations datées disponibles sont affichées. La couverture du mois est partielle.':
    !metrics.total?'Aucune réponse évaluée pendant la période documentée.':''}</p>`:
    `<p class="knowledge-note">${knowledgeSample(model.source.undated)} sans date exploitable, incluses dans le total global.</p>
-    <p class="knowledge-note">Quiz libre historique · ${atlasPlural(knowledgeCount(state.binderQuizRuns),'partie lancée')} · record officiel
+    <p class="knowledge-note">Quiz libre historique · ${atlasPlural(knowledgeCount(state.binderQuizRuns),'partie lancée','parties lancées')} · record officiel
      ${state.binderQuizRecord==null?'indisponible':knowledgeCount(state.binderQuizRecord)}.
      Le score officiel peut inclure des aides.</p>`}
   ${model.source.since===null?'<p class="knowledge-note">Le suivi détaillé commence à la prochaine partie enregistrée.</p>':
@@ -172,9 +172,9 @@ function knowledgeActivity(model){
  return `<div class="b33-knowledge-kpis knowledge-balanced">${stats.map(([label,value,delta])=>knowledgeFact(label,value+(delta||''))).join('')}</div>
   <p class="knowledge-note">Les réponses suivent leur date de validation. Une session figure au mois de sa clôture et ses moyennes portent sur les sessions entièrement documentées.
    Base des moyennes · ${atlasPlural(averages.length,'session')}.</p>
-  ${open?`<p class="knowledge-note">${atlasPlural(open,'session sans clôture enregistrée')}. Les réponses déjà évaluées restent visibles.</p>`:''}
+  ${open?`<p class="knowledge-note">${atlasPlural(open,'session sans clôture enregistrée','sessions sans clôture enregistrée')}. Les réponses déjà évaluées restent visibles.</p>`:''}
   ${detail?knowledgeFold('session-list','Sessions documentées récentes',`<ul class="knowledge-leaders">${detail}</ul>`):''}
-  ${monthly||!model.source.store?'':`<p class="knowledge-note">${atlasPlural(model.source.sessions.filter(session=>session.abandoned).length,'session close avant la fin')}. Une question laissée ouverte est hors taux de réussite.</p>`}`;
+  ${monthly||!model.source.store?'':`<p class="knowledge-note">${atlasPlural(model.source.sessions.filter(session=>session.abandoned).length,'session close avant la fin','sessions closes avant la fin')}. Une question laissée ouverte est hors taux de réussite.</p>`}`;
 }
 
 function knowledgeRecords(model){

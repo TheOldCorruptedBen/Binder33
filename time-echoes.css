@@ -320,7 +320,7 @@
  .time-echoes :is(.echo-hand,.echo-star) { animation: none !important; }
 }
 .time-echoes .echo-note { color: var(--echo-muted); font-size: .82rem; line-height: 1.45; }
-.time-echoes .echo-age-summary { margin-top: .75rem; }
+.time-echoes .echo-age-summary { margin: .9rem 0; }
 .time-echoes .echo-mode { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; margin-bottom: .65rem; }
 .time-echoes .echo-mode select { width: auto; margin: 0; color: var(--echo-bronze); }
 .time-echoes .echo-columns button small { font-size: .58rem; line-height: 1.2; color: var(--echo-muted); }
@@ -347,6 +347,8 @@
 }
 .echo-age-summary .stat-metric-glyph { color:var(--echo-bronze); width:1.45rem; height:1.45rem; }
 .echo-age-summary .echo-age-value { display:flex; justify-content:center; flex-wrap:wrap; align-items:baseline; gap:2px 4px; }
-.echo-age-value > strong { color:#ffe0bb; font-size:clamp(1.04rem,5.2vw,1.65rem); font-variant-numeric:tabular-nums; }
+.echo-age-value > strong { display:flex; flex-wrap:wrap; justify-content:center; align-items:baseline; gap:0 4px; color:#ffe0bb; font-size:clamp(1.04rem,5.2vw,1.65rem); font-variant-numeric:tabular-nums; }
+.echo-age-value > strong > span { white-space:nowrap; }
+.echo-age-connector { color:var(--echo-bronze); font-size:.72em; font-weight:normal; }
 .echo-age-value > small { color:var(--echo-bronze); }
 .echo-age-title { color:#efcdaa; font-size:.77rem; }

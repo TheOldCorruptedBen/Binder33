@@ -8,7 +8,7 @@ function readStatsTemporalSelection(){
 }
 
 let statsTemporalSelection=readStatsTemporalSelection();
-let statsTemporalDisplayedDay='';
+let statsTemporalDisplayedDay='',statsTemporalDisplayedMonth='';
 
 function statsTemporalAccessible(){
  return ['stats','sky','shop-map'].includes(page)&&!rpgSanctionActive('stats');
@@ -42,9 +42,11 @@ function bindStatsTemporalSelector(root){
   <div class="prism-controls">
    ${mode('global','Vue globale')}${step(1,'earlier','Mois précédent')}
    <div class="prism-period">
-    <strong class="prism-global">L’intégralité de l’Expédition</strong>
-    <button type="button" data-prism-choose aria-expanded="false" hidden><strong data-prism-month></strong><span aria-hidden="true">⌄</span></button>
-    <small data-prism-status>Vue globale</small>
+    <div class="prism-global"><strong>L’intégralité de l’Expédition</strong><small>Vue globale</small></div>
+    <button type="button" data-prism-choose aria-expanded="false" hidden>
+     <span class="prism-month-caption"><strong data-prism-month></strong><span aria-hidden="true">⌄</span></span>
+     <small data-prism-status></small>
+    </button>
    </div>
    ${step(-1,'later','Mois suivant')}${mode('monthly','Vue mensuelle')}
   </div>
@@ -131,6 +133,7 @@ function refreshStatsTemporalSelectors(){
  if(!roots.length)return;
  const context=statsTemporalContext();
  statsTemporalDisplayedDay=statsParisDay(context.asOf);
+ statsTemporalDisplayedMonth=context.month;
  roots.forEach(root=>updateStatsTemporalSelector(root,context));
  refreshStatsHomePeriod(context);
  refreshWorldsAtlas(context);
@@ -163,7 +166,7 @@ function updateStatsTemporalSelector(root,context){
  const status=root.querySelector('[data-prism-status]');
  root.querySelector('progress').hidden=toggle.hidden=!monthly;
  for(const step of steps)step.hidden=!monthly;
- status.textContent=monthly?(context.period.fraction<1?'Période en cours':'Période terminée'):'Vue globale';
+ status.textContent=monthly?(context.period.fraction<1?'Période en cours':'Période terminée'):'';
  note.hidden=true;
  if(!monthly){closeStatsPrismPicker(root);return;}
  const title=statMonth(context.month);
@@ -205,7 +208,7 @@ setInterval(()=>{
  const now=Date.now();
  if(statsParisDay(now)!==statsTemporalDisplayedDay){refreshStatsTemporalSelectors();return;}
  if(statsTemporalSelection.mode!=='monthly')return;
- const {period}=statsPeriodWindows(statsTemporalContext().month,now);
+ const {period}=statsPeriodWindows(statsTemporalDisplayedMonth,now);
  for(const root of document.querySelectorAll('[data-prism-mode="monthly"]:not([hidden])')){
   updateStatsPrismProgress(root,period.fraction);
  }

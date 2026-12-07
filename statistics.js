@@ -75,16 +75,16 @@ function statSpectrum(rows, palette, filter=false, {bar=true,showShares=false}={
   const total = rows.reduce((sum,[,value])=>sum+value,0);
   const swatch = name => name==='Sans' ? 'viz-uncolored' : '';
   const shade = name => Object.hasOwn(palette,name) && cardColorHex.test(palette[name]) ? palette[name] : '#85818a';
-  return `<div class="viz-spectrum" data-viz-animate="spectrum">
+  return `<div class="viz-spectrum${filter?' viz-spectrum-interactive':''}" data-viz-animate="spectrum">
     ${bar?`<div class="viz-spectrum-bar" aria-hidden="true">${rows.map(([name,value])=>
       `<i class="${swatch(name)}" style="--share:${value/total};--swatch:${shade(name)}"></i>`).join('')}</div>`:''}
     <div class="viz-spectrum-legend">${rows.map(([name,value])=>{
       const tag = filter?'button':'div';
       const attrs = filter?` type="button" data-stat-key="color" data-stat-value="${esc(name)}"`:'';
       return `<${tag}${attrs}><i class="${swatch(name)}" style="--swatch:${shade(name)}"></i>
-        <span>${esc(name)}</span><strong>${statCountFormat.format(value)}${showShares?' · '+statPercent(value/total):''}</strong></${tag}>`;
+        <span>${esc(name)}</span><strong>${statCountFormat.format(value)}${showShares?` · <span class="viz-spectrum-share">${statPercent(value/total)}</span>`:''}</strong></${tag}>`;
     }).join('')}</div>
-    <small>${statCountFormat.format(total)} attributions · Les cartes multicolores comptent dans chacune de leurs couleurs.</small>
+    <small>${statCountFormat.format(total)} attribution${total===1?'':'s'} · Les cartes multicolores comptent dans chacune de leurs couleurs.</small>
   </div>`;
 }
 

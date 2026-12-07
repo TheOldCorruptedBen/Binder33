@@ -24,8 +24,11 @@ function echoHistoricalTimeline(members) {
 function echoAgeLabel(range){
  if(!range)return '<strong aria-label="Âge indisponible">—</strong>';
  const [min,max]=range.map(age=>echoAgeNumber.format(age));
- const value=min===max?`${range[0]===range[1]?'':'≈ '}${min}`:`${min} à ${max}`;
- return `<strong>${value}</strong><small>ans</small>`;
+ const approximated=range[0]===range[1]?'':'≈ ';
+ const value=min===max?`<span>${approximated}${min}</span>`:
+  `<span>${min}</span> <span class="echo-age-connector">à</span> <span>${max}</span>`;
+ const unit=min===max&&range[1]<2?'an':'ans';
+ return `<strong>${value}</strong><small>${unit}</small>`;
 }
 
 function echoComparison(value,prior,eligible,unit=''){

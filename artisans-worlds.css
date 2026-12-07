@@ -162,3 +162,23 @@
 .artisans-worlds .artisan-profile-editions li { padding:6px 8px; background:#cbb8ab0c; border:1px solid #cbb8ab45; border-radius:9px; min-width:0; }
 .artisans-worlds .artisan-profile-editions .stat-metric-track { margin-top:6px; --stat-series:var(--artisan-ivory); }
 .artisans-worlds .artisan-profile-editions small { color:var(--artisan-muted); }
+
+.artisans-worlds .artisan-guild-door {
+ display:grid; grid-template-columns:clamp(54px,19%,112px) minmax(0,1fr) 18px; align-items:center; gap:9px;
+ width:100%; min-width:0; padding:9px; margin:14px 0 4px; text-align:start; overflow-wrap:anywhere;
+ border:1px solid #947b62; border-radius:12px; color:var(--artisan-ivory);
+ background:radial-gradient(ellipse at 2% 20%,#b6946740,transparent 70%),#231a17;
+}
+.artisans-worlds .artisan-guild-door:focus-visible { outline:2px solid var(--artisan-ivory); outline-offset:-2px; }
+.artisans-worlds .artisan-guild-door .artisan-engraving,.artisans-worlds .artisan-registry-head .artisan-engraving { width:100%; height:auto; margin:0; }
+.artisan-guild-door strong,.artisan-guild-door small,.artisan-guild-invitation { display:block; min-width:0; }
+.artisan-guild-door strong { font-size:clamp(.95rem,4vw,1.3rem); }
+.artisan-guild-door small { margin-top:4px; color:#dac6b2; }
+.artisan-guild-invitation { color:#f9e3be; font-size:.74rem; margin-top:7px; }
+.artisan-registry-head {
+ display:grid; grid-template-columns:clamp(58px,19%,112px) minmax(0,1fr); align-items:center;
+ gap:12px; padding:7px 10px 12px; color:var(--artisan-ivory); border-bottom:1px solid #947b6260;
+}
+.artisan-registry-head h2 { margin:0; overflow-wrap:anywhere; }
+[data-artisan-guild-registry] > .artisan-module { border-top:0; }
+.artisan-guild-door > svg:last-child { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.55; }

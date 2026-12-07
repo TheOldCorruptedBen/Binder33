@@ -112,7 +112,7 @@ function chronicleAcquisitions(model){
   <h4>Prestige par origine</h4>
   ${model.monthly&&prestige.complete?`<p class="chronicle-note">${esc(prestige.note)}</p>`:''}
   ${chroniclePrestigeOrigins(rows,prestigeFor,prestige.total)}
-  ${tournament?`<p class="muted">${atlasPlural(tournament,'booster remporté en tournoi','boosters remportés en tournoi')}, inclus dans les boosters.</p>`:''}`;
+  ${tournament?`<p class="muted">${atlasPlural(tournament,'booster remporté en tournoi','boosters remportés en tournoi')}, inclus dans le total des boosters.</p>`:''}`;
 }
 
 function chronicleShopPodium(model){
@@ -187,7 +187,7 @@ function chronicleJourneyRecords(rows){
   ['La plus productive',row=>row.duration>0?statsMeasures.proportion(row.count,row.duration/chronicleHourMillis):null,
    (row,value)=>`${chronicleFormat(value)} cartes/h · ${chronicleTime(row.duration)} · ${statCardCount(row.count)}`],
   ['La plus révélatrice',row=>row.firstWorlds,row=>atlasPlural(row.firstWorlds,'nouveau TCG','nouveaux TCG')+
-   (Number.isFinite(row.firstSets)?' · '+atlasPlural(row.firstSets,'nouvelle édition'):'')]
+   (Number.isFinite(row.firstSets)?' · '+atlasPlural(row.firstSets,'nouvelle édition','nouvelles éditions'):'')]
  ];
  return `<div class="chronicle-journey-records">${records.map(([label,score,display])=>{
   const winners=statsMeasures.rank(rows,score).filter(({rank,value})=>rank===1&&value>0);

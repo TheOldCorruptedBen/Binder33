@@ -28,7 +28,7 @@ const artisanState={
  guildSort:'cards',artistSort:'cards',guildQuery:'',artistQuery:''
 };
 const artisanSeen=new Set();
-let artisanObserver,artisanProfileKey='',artisanTrail=[],artisanCollectionReturn=null;
+let artisanObserver,artisanProfileKey='',artisanGuildRegistry=false,artisanTrail=[],artisanCollectionReturn=null;
 
 function artisanArt(kind){
  return `<svg class="artisan-engraving" viewBox="0 0 160 122" aria-hidden="true">${artisanArtPaths[kind]}</svg>`;
@@ -142,7 +142,7 @@ function artisanRegister(rows,sort,query){
   `<li><button type="button" ${artisanAction(row)} aria-label="${esc(row.name)} · ${artisanHasProfile(row)?'Ouvrir la fiche':'Consulter les cartes'}">
     <strong>${esc(row.name)}</strong><span class="artisan-row-values">${metrics.map(key=>
      `<span><b>${artisanMetric(row[key],key)}</b> ${artisanFigures[key]}${artisanSample(row,key)}</span>`).join('')}
-     ${row.discovery?`<small>${artisanDiscoveryLabel(row)}</small>`:''}</span>
+     ${row.discovery&&(!guild||row.discovery!=='undetermined')?`<small>${artisanDiscoveryLabel(row)}</small>`:''}</span>
     ${artisanHasProfile(row)?artisanArrow:artisanCollectionIcon}
    </button></li>`).join('')}</ul>`:`<p class="muted">${query?'Aucun résultat.':'Aucune entrée enregistrée.'}</p>`;
 }
@@ -150,12 +150,22 @@ function artisanRegister(rows,sort,query){
 function artisanRegistryMarkup(group,kind){
  const guild=kind==='guild',sort=group+'Sort',query=group+'Query';
  const metrics=['name',...artisanAxes[group]];
- return `<div class="artisan-module"><h4>Registre ${guild?'des Guildes':'des Artistes'}</h4>
+ return `<div class="artisan-module">${guild?'':'<h4>Registre des Artistes</h4>'}
   ${guild?'':artisanCategory('registerKind')}
   <div class="artisan-tools">
    <label>Rechercher<input type="search" data-artisan-setting="${query}" value="${esc(artisanState[query])}" placeholder="${guild?'Nom de la Guilde':'Nom de l’artiste'}"></label>
    <label>Trier par<select data-artisan-setting="${sort}">${artisanOptions(metrics)}</select></label>
   </div><div data-artisan-register="${group}"></div></div>`;
+}
+
+function artisanGuildDoor(count,partial){
+ const label=partial?(count?'≥ '+atlasPlural(count,'Guilde représentée','Guildes représentées'):'Nombre de Guildes indisponible'):
+  atlasPlural(count,'Guilde représentée','Guildes représentées');
+ return `<button type="button" class="artisan-guild-door" data-artisan-open-registry>
+  ${artisanArt('guild')}
+  <span><strong>Registre des Guildes</strong><small>${label}</small><span class="artisan-guild-invitation">Voir les Guildes</span></span>
+  ${artisanArrow}
+ </button>`;
 }
 
 function artisanSpotlight(rows){
@@ -254,7 +264,7 @@ function artisanOverview(context){
   <section class="stat-panel atlas-section"><h3>Les Guildes de l’Expédition</h3>
    <div class="artisan-hero" data-atlas-animate="guild-hero">${hero('guild')}</div>
    <div class="artisan-module"><h4>Podium des Guildes</h4>${mode('guild')}<div data-artisan-podium="guild"></div></div>
-   ${artisanRegistryMarkup('guild','guild')}
+   ${artisanGuildDoor(roster.groups.guild.length,partial)}
    ${independent?`<ul class="artisan-list"><li><button type="button" data-artisan-filter="publisher" data-artisan-value="__independent__"><strong>Sans éditeur renseigné</strong><small>${statCardCount(independent)}</small>${artisanCollectionIcon}</button></li></ul>`:''}
   </section>
   <section class="stat-panel atlas-section"><h3>Les Arts de l’Expédition</h3>
@@ -265,7 +275,7 @@ function artisanOverview(context){
   </section>
   ${artisanSignatures(cards,monthly)}
   ${artisanPatrimony(model)}
- </div><div data-artisan-detail hidden></div></div>`;
+ </div><section data-artisan-guild-registry hidden></section><div data-artisan-detail hidden></div></div>`;
 }
 
 function artisanBreakdown(rows,noun,strip){
@@ -416,16 +426,28 @@ function artisanProfileMarkup(row,model){
 
 function resetArtisanVisit(){
  artisanProfileKey='';
+ artisanGuildRegistry=false;
  artisanTrail=[];
  artisanCollectionReturn=null;
  artisanSeen.clear();
  document.querySelectorAll('.artisans-worlds .atlas-enter').forEach(node=>node.classList.remove('atlas-enter'));
 }
+function artisanScope(panel){
+ return panel.querySelector(artisanProfileKey?'[data-artisan-detail]':artisanGuildRegistry?'[data-artisan-guild-registry]':'[data-artisan-overview]');
+}
+
+function drawArtisanRegister(panel,roster,group){
+ const target=panel.querySelector(`[data-artisan-register="${group}"]`);
+ if(!target)return;
+ const kind=group==='guild'?'guild':artisanState.registerKind;
+ target.innerHTML=artisanRegister(roster.groups[kind],group+'Sort',artisanState[group+'Query']);
+}
+
 function watchArtisans(panel){
  artisanObserver?.disconnect();
  if(!panel||panel.hidden||typeof IntersectionObserver!=='function')return;
- const view=artisanProfileKey;
- const scope=panel.querySelector(view?'[data-artisan-detail]':'[data-artisan-overview]');
+ const view=artisanProfileKey||(artisanGuildRegistry?'guild-register':'');
+ const scope=artisanScope(panel);
  artisanObserver=new IntersectionObserver(entries=>{
   for(const {target,isIntersecting} of entries){
    if(!isIntersecting||!target.isConnected)continue;
@@ -441,41 +463,52 @@ function watchArtisans(panel){
 function artisanShowProfile(panel){
  const overview=panel.querySelector('[data-artisan-overview]');
  const detail=panel.querySelector('[data-artisan-detail]');
+ const registry=panel.querySelector('[data-artisan-guild-registry]');
  const model=artisanPeriodModel(),{roster,permanent}=model;
  const identity=permanent.byKey.get(artisanProfileKey);
  const row=roster.byKey.get(artisanProfileKey)??(identity?{...identity,members:[],cards:0,tcgs:0,sets:0,works:0,
   artisans:0,prestige:0,average:null,sample:0,depth:null,gallery:new Map(),unidentified:[]}:null);
- if(!row||!artisanHasProfile(row)){
+ if(artisanProfileKey&&(!row||!artisanHasProfile(row))){
+  const position=artisanTrail.pop();
   artisanProfileKey='';
-  artisanTrail=[];
+  artisanGuildRegistry=!!position?.registry;
  }
- const active=!!artisanProfileKey;
- overview.hidden=panel.querySelector('.stat-chapter').hidden=active;
- detail.hidden=!active;
- detail.innerHTML=active?artisanProfileMarkup(row,model):'';
- panel.querySelector('[data-stats-back]').textContent=active?'‹ '+(artisanTrail.at(-1)?.label||'Artisans des Mondes'):'‹ Statistiques';
+ const profile=!!artisanProfileKey,showRegistry=!profile&&artisanGuildRegistry;
+ overview.hidden=panel.querySelector('.stat-chapter').hidden=profile||showRegistry;
+ detail.hidden=!profile;
+ registry.hidden=!showRegistry;
+ detail.innerHTML=profile?artisanProfileMarkup(row,model):'';
+ if(showRegistry&&!registry.firstElementChild){
+  registry.innerHTML=`<header class="artisan-registry-head">${artisanArt('guild')}<h2 tabindex="-1">Registre des Guildes</h2></header>
+   ${artisanRegistryMarkup('guild','guild')}`;
+  registry.querySelector('[data-artisan-setting="guildSort"]').value=artisanState.guildSort;
+  drawArtisanRegister(panel,roster,'guild');
+ }else if(!artisanGuildRegistry)registry.replaceChildren();
+ const label=profile?artisanTrail.at(-1)?.label||'Artisans des Mondes':showRegistry?'Artisans des Mondes':'Statistiques';
+ panel.querySelector('[data-stats-back]').textContent='‹ '+label;
  watchArtisans(panel);
 }
 function artisanPosition(button){
- const panel=button.closest('.artisans-worlds'),scope=button.closest('[data-artisan-detail],[data-artisan-overview]');
- const controls=[...scope.querySelectorAll('[data-artisan-profile],[data-artisan-filter],[data-artisan-ids]')];
+ const panel=button.closest('.artisans-worlds'),scope=artisanScope(panel);
+ const controls=[...scope.querySelectorAll('[data-artisan-profile],[data-artisan-filter],[data-artisan-ids],[data-artisan-open-registry]')];
  const carousels=[...panel.querySelectorAll('[data-podium-carousel]')].map(node=>Number(node.dataset.index));
  const data=button.dataset;
- return {key:artisanProfileKey,label:scope.querySelector('h2')?.textContent,
+ return {key:artisanProfileKey,registry:artisanGuildRegistry,label:scope.querySelector('h2')?.textContent,
   top:$('main').scrollTop,index:controls.indexOf(button),profile:data.artisanProfile,filter:data.artisanFilter,
-  value:data.artisanValue,ids:data.artisanIds,podium:button.closest('[data-artisan-podium]')?.dataset.artisanPodium,carousels,
+  value:data.artisanValue,ids:data.artisanIds,door:button.hasAttribute('data-artisan-open-registry'),podium:button.closest('[data-artisan-podium]')?.dataset.artisanPodium,carousels,
   openGallery:[...scope.querySelectorAll('.artisan-gallery details')].map(node=>node.open)};
 }
 function artisanRestorePosition(panel,position){
- const scope=panel.querySelector(artisanProfileKey?'[data-artisan-detail]':'[data-artisan-overview]');
+ const scope=artisanScope(panel);
  for(const [i,node] of [...panel.querySelectorAll('[data-podium-carousel]')].entries()){
   const current=Number(node.dataset.index),target=position.carousels[i];
   if(Number.isInteger(target)&&current!==target&&target<node.querySelectorAll('.podium-slide').length)movePodium(node,target-current);
  }
  scope.querySelectorAll('.artisan-gallery details').forEach((node,i)=>node.open=!!position.openGallery[i]);
- const controls=[...scope.querySelectorAll('[data-artisan-profile],[data-artisan-filter],[data-artisan-ids]')];
+ const controls=[...scope.querySelectorAll('[data-artisan-profile],[data-artisan-filter],[data-artisan-ids],[data-artisan-open-registry]')];
  const matches=button=>button.dataset.artisanProfile===position.profile&&button.dataset.artisanFilter===position.filter&&
-  button.dataset.artisanValue===position.value&&button.dataset.artisanIds===position.ids&&button.closest('[data-artisan-podium]')?.dataset.artisanPodium===position.podium;
+  button.dataset.artisanValue===position.value&&button.dataset.artisanIds===position.ids&&
+  button.hasAttribute('data-artisan-open-registry')===position.door&&button.closest('[data-artisan-podium]')?.dataset.artisanPodium===position.podium;
  const original=controls[position.index];
  const target=original&&matches(original)?original:controls.find(button=>matches(button)&&!button.closest('[inert]'));
  (target||scope.querySelector('h2')||panel.querySelector('.stat-chapter'))?.focus({preventScroll:true});
@@ -484,6 +517,7 @@ function artisanRestorePosition(panel,position){
 function artisanBack(){
  const panel=$('.artisans-worlds'),position=artisanTrail.pop();
  artisanProfileKey=position?.key||'';
+ artisanGuildRegistry=!!position?.registry;
  artisanShowProfile(panel);
  if(position)artisanRestorePosition(panel,position);
 }
@@ -492,6 +526,7 @@ function artisanReturnFromCollection(){
  atlasRestoreCollectionPreferences();
  artisanCollectionReturn=null;
  artisanProfileKey=position.key;
+ artisanGuildRegistry=position.registry;
  page='stats';
  statsSection='artisans';
  render();
@@ -504,15 +539,9 @@ function bindArtisans(panel){
   panel.querySelector(`[data-artisan-podium="${group}"]`).innerHTML=artisanPodium(
    roster.groups[kind],artisanState[group+'Mode'],group+'-podium');
  };
- const drawRegister=group=>{
-  const kind=group==='guild'?'guild':artisanState.registerKind;
-  panel.querySelector(`[data-artisan-register="${group}"]`).innerHTML=artisanRegister(
-   roster.groups[kind],group+'Sort',artisanState[group+'Query']);
- };
- for(const group of ['guild','artist']){
-  drawPodium(group);
-  drawRegister(group);
- }
+ const drawRegister=group=>drawArtisanRegister(panel,roster,group);
+ for(const group of ['guild','artist'])drawPodium(group);
+ drawRegister('artist');
  panel.querySelectorAll('select[data-artisan-setting]').forEach(node=>node.value=artisanState[node.dataset.artisanSetting]);
  panel.onchange=event=>{
   const node=event.target;
@@ -533,7 +562,14 @@ function bindArtisans(panel){
   const button=event.target.closest('button');
   if(!button)return;
   const {artisanChoice,artisanSetting,artisanCard,artisanProfile,artisanFilter,artisanValue,artisanIds}=button.dataset;
-  if(artisanChoice){
+  if(button.hasAttribute('data-artisan-open-registry')){
+   if(rpgSanctionScreen('stats'))return;
+   artisanTrail.push(artisanPosition(button));
+   artisanGuildRegistry=true;
+   artisanShowProfile(panel);
+   artisanScope(panel).querySelector('h2')?.focus({preventScroll:true});
+   $('main').scrollTop=0;
+  }else if(artisanChoice){
    artisanState[artisanSetting]=artisanChoice;
    panel.querySelectorAll(`[data-artisan-setting="${artisanSetting}"]`).forEach(tab=>
     tab.setAttribute('aria-pressed',String(tab===button)));

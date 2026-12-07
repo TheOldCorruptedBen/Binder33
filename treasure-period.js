@@ -268,9 +268,12 @@ function treasureShare(n,total){
  return value===null?'Indisponible':statPercent(value);
 }
 
+function treasureScopeAttributes(ids,label,month=''){
+ return `data-treasure-ids="${esc(JSON.stringify(ids))}" data-treasure-label="${esc(label)}" data-treasure-month="${esc(month)}"`;
+}
+
 function treasureScopeLink(ids,label,month=''){
- return ids.length?`<button type="button" class="treasure-scope-link" data-treasure-ids="${esc(JSON.stringify(ids))}"
-  data-treasure-label="${esc(label)}" data-treasure-month="${esc(month)}">${esc(label)}</button>`:'';
+ return ids.length?`<button type="button" class="treasure-scope-link" ${treasureScopeAttributes(ids,label,month)}>${esc(label)}</button>`:'';
 }
 
 function treasureOverview(model){
@@ -289,7 +292,8 @@ function treasureOverview(model){
   <div class="atlas-summary-main">${metric(tallies[0],0)}</div>
   <div class="atlas-metric-row">${tallies.slice(1,4).map((n,i)=>metric(n,i+1)).join('')}</div>
   <div class="atlas-metric-row">${tallies.slice(4).map((n,i)=>metric(n,i+4)).join('')}</div>
- </section>${monthly?`<p class="treasure-period-note">${metrics.constitutions} constitutions · ${metrics.recognitions} reconnaissances · ${metrics.sublimations} sublimations · ${metrics.enrichments} trésors enrichis<br>${atlasPlural(metrics.touched,'Trésor distinct')} · ${atlasPlural(metrics.cards,'acquisition distincte')} · ${atlasPlural(metrics.eventCount,'événement documenté')}
+ </section>${monthly?`<p class="treasure-period-note">${atlasPlural(metrics.constitutions,'constitution')} · ${atlasPlural(metrics.recognitions,'reconnaissance')} ·
+  ${atlasPlural(metrics.sublimations,'sublimation')} · ${atlasPlural(metrics.enrichments,'Trésor enrichi','Trésors enrichis')}<br>${atlasPlural(metrics.touched,'Trésor distinct','Trésors distincts')} · ${atlasPlural(metrics.cards,'acquisition distincte','acquisitions distinctes')} · ${atlasPlural(metrics.eventCount,'événement documenté','événements documentés')}
   ${history.complete?'':' · Bilan documentaire partiel'}</p>`:''}`;
 }
 
@@ -438,7 +442,7 @@ function treasureMonthlyEvents(model,kind){
  const month=model.context.month,acquired=new Set(model.cards.map(card=>String(card.id)));
  const summarize=rows=>{
   const unique=new Set(rows.map(event=>event.key));
-  return atlasPlural(unique.size,'Trésor distinct')+' · '+atlasPlural(rows.length,'événement');
+  return atlasPlural(unique.size,'Trésor distinct','Trésors distincts')+' · '+atlasPlural(rows.length,'événement');
  };
  return Object.entries(treasureEventLabels).map(([type,title])=>{
   const rows=events.filter(event=>event.event===type);
@@ -446,7 +450,7 @@ function treasureMonthlyEvents(model,kind){
   const added=[...new Set(rows.flatMap(event=>event.added))];
   return `<details data-stat-fold="treasure-event-${kind}-${type}">
    <summary>${title} · ${summarize(rows)}</summary>
-   <div><p>${atlasPlural(added.length,'acquisition distincte établie')}</p>
+   <div><p>${atlasPlural(added.length,'acquisition distincte établie','acquisitions distinctes établies')}</p>
    ${rows.map(event=>{
     const historical=event.ids.filter(id=>!acquired.has(id));
     const earlierInMonth=event.before.filter(id=>acquired.has(id));
@@ -532,8 +536,9 @@ function treasurePreview(context){
 
 let treasureReturn=null;
 function treasureOpenScope(button){
+ if(rpgSanctionScreen('collection'))return;
  const {treasureIds,treasureLabel,treasureMonth}=button.dataset;
- treasureReturn={top:$('main').scrollTop,label:treasureLabel,preferences:{filters,query,sort,currentPage}};
+ treasureReturn={top:$('main').scrollTop,label:treasureLabel,ids:treasureIds,fold:button.closest('[data-stat-fold]')?.dataset.statFold,preferences:{filters,query,sort,currentPage}};
  atlasCollectionScope={ids:new Set(JSON.parse(treasureIds)),label:treasureLabel,month:treasureMonth||null,treasure:true};
  filters={};query='';currentPage=1;page='collection';render();$('main').scrollTop=0;
 }

@@ -102,8 +102,7 @@
  background: #251b18;
 }
 #shop-map-content .chronicle-map-credits { color: #b7adad; font-size: .73rem; font-style: italic; line-height: 1.5; }
-.chronicles-view .chronicle-modes { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 3px; margin: 8px 0; }
-.chronicles-view .chronicle-modes button { min-width: 0; font-size: clamp(.6rem,2.65vw,.8rem); padding: 7px 2px; min-height: 38px; }
+.chronicles-view .chronicle-modes { margin: 8px 0; }
 .chronicles-view .chronicle-modes button[aria-pressed="true"] { border-color: #af7959; color: var(--chronicle-copper); background: #2c201d; }
 .chronicles-view .chronicle-podium {
  min-height: 186px;
