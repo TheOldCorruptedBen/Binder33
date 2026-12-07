@@ -1,5 +1,9 @@
 #cards .binder-card-entry {
  position:relative;
+ display:grid;
+ grid-template-columns:minmax(0,1fr) auto;
+ align-items:start;
+ gap:0 8px;
  min-width:0;
  margin:7px 0;
  padding:8px 9px 7px;
@@ -19,38 +23,31 @@
  background:var(--binder-card-ink,#47414a);
  pointer-events:none;
 }
-.binder-card-head {
- display:grid;
- grid-template-columns:minmax(0,1fr) auto;
- align-items:start;
- gap:6px;
-}
+.binder-card-main { min-width:0; }
+.binder-card-main > :first-child { margin-block-start:0; }
 #cards .binder-card-open {
- display:flex;
- align-items:baseline;
- flex-wrap:wrap;
- justify-content:flex-start;
- gap:5px;
- min-width:0;
- min-height:27px;
+ display:block;
+ max-width:100%;
+ min-height:0;
  margin:0;
  padding:0;
  border:0;
  background:none;
  color:inherit;
+ font-size:.8rem;
+ line-height:1.28;
  text-align:start;
  white-space:normal;
+ overflow-wrap:anywhere;
 }
 .binder-card-open strong {
- min-width:0;
  font-size:clamp(.97rem,3.8vw,1.15rem);
- line-height:1.26;
- overflow-wrap:anywhere;
+ font-weight:750;
 }
 .binder-card-open .binder-card-translation,.binder-card-open .card-name-detail {
  color:#c7bac4;
  font-size:.84em;
- font-weight:550;
+ font-weight:400;
 }
 .binder-card-entry svg { display:inline-block; flex:none; width:14px; height:14px; vertical-align:middle; }
 .binder-card-order {
@@ -70,39 +67,35 @@
  font-size:.74rem;
  line-height:1.3;
 }
-.binder-card-world { color:#d8cbd3; }
-.binder-card-world > span { min-width:0; }
+.binder-card-game { margin-block-start:0; color:#e6d9e1; }
+.binder-card-set { color:#d5c6cf; }
 .binder-card-ref {
- font-size:.8rem;
- font-weight:700;
- color:#fff1f4;
+ color:#e2d3dc;
+ font-weight:400;
  font-variant-numeric:tabular-nums;
 }
-.binder-card-world .binder-card-date,.binder-card-acquisition-date,.binder-card-acquisition-mode {
- display:inline-flex;
+.binder-card-date,.binder-card-acquisition-date,.binder-card-acquisition-mode {
+ flex-wrap:nowrap;
  align-items:center;
  gap:4px;
  min-width:0;
 }
+.binder-card-acquisition-date,.binder-card-acquisition-mode { display:inline-flex; }
 .binder-card-date svg,.binder-card-acquisition-date svg { color:#ad8d9f; }
-.binder-card-badges {
- display:flex;
- align-items:center;
- justify-content:space-between;
- flex-wrap:wrap;
- gap:2px 8px;
- margin:3px 0 0;
-}
-.binder-card-traits,.binder-card-tools {
- display:flex;
- align-items:center;
- flex-wrap:wrap;
- gap:4px;
+.binder-card-traits { align-items:center; gap:4px; }
+.binder-card-tools {
+ display:grid;
+ justify-items:center;
+ gap:3px;
  min-width:0;
 }
-.binder-card-traits { flex:1 1 105px; }
-.binder-card-tools { margin-inline-start:auto; }
-.binder-card-rarity,.binder-card-unavailable {
+.binder-card-flag { font-size:1rem; line-height:1.1; }
+#cards button.binder-card-order {
+ padding:0;
+ border:0;
+ background:none;
+}
+.binder-card-rarity {
  min-width:0;
  border:1px solid #596069;
  border-radius:4px;
@@ -113,7 +106,6 @@
  font-weight:650;
  line-height:1.22;
 }
-.binder-card-unavailable { color:#cbbcc6; background:transparent; border-color:transparent; font-weight:500; }
 .binder-card-entry .finish-badge {
  min-width:0;
  padding:2px 5px;
@@ -123,19 +115,16 @@
  font-size:.72rem;
  line-height:1.22;
 }
-.binder-card-entry .finish-shine {
- background:linear-gradient(112deg,transparent 28%,#ffffff22 50%,transparent 72%),color-mix(in srgb,var(--finish) 14%,#131313);
-}
-.binder-card-entry .finish-shine::before { content:none; }
 #cards .binder-card-tools :is(.prestige-badge,.google-search) {
  display:inline-flex;
  align-items:center;
  justify-content:center;
  min-height:34px;
+ min-width:36px;
  margin:0;
  border-radius:6px;
 }
-#cards .binder-card-tools .google-search { min-width:36px; border:1px solid #4e3e47; color:#cfbfc8; }
+#cards .binder-card-tools .google-search { border:1px solid #4e3e47; color:#cfbfc8; }
 .binder-card-entry :is(button,a):focus-visible { outline:2px solid #f1c891; outline-offset:2px; }
 #cards .binder-card-entry .collection-credit {
  display:inline-flex;
@@ -147,7 +136,7 @@
  font-size:inherit;
 }
 .binder-card-credits svg { align-self:center; color:#ad8d9f; }
-.binder-card-entry :is(.binder-card-acquisition,.binder-card-distinctions) { color:#cdbdc7; }
+.binder-card-entry .binder-card-distinctions { color:#cdbdc7; }
 .binder-card-acquisition .binder-origin { color:#c8a9b5; }
 .binder-card-distinction {
  display:inline-flex;
