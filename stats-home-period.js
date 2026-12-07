@@ -110,7 +110,7 @@ function statsHomeMonthPrestige(window,openMonth){
  const mixed=new Set(values.map(card=>JSON.stringify([card.scale,card.rarityBasis]))).size>1;
  const complete=window.coverage!=='unknown'&&!uncertain.length&&cards.every(Boolean)&&!mixed;
  const total=complete?statsMeasures.sum(values.map(card=>card.prestige)):null;
- const jewel=complete?prestigeRanked(values,card=>card.prestige)[0]:null;
+ const jewel=complete?prestigeJewelRanking(values,card=>card.prestige)[0]:null;
  return {total,count:included.length,known:values.length,average:statsMeasures.proportion(total,values.length),
   jewel:jewel?prestigeCardSnapshot(jewel.card,jewel.value):null,cards:values,basis,complete,capsule,
   mixed};

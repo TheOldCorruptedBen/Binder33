@@ -172,3 +172,74 @@
 #editor .binder-card-location-details { margin:8px 0 0; color:#d5c1cc; }
 #editor .binder-card-acquisition { margin:5px 0 12px; color:#d5c1cc; }
 #editor .binder-card-acquisition svg { width:14px; height:14px; vertical-align:middle; }
+
+#cards .binder-card-entry[data-binder-jewel] {
+ --jewel-base:#19161a;
+ --jewel-tint:18%;
+ --jewel-first:color-mix(in srgb,var(--binder-jewel-first) var(--jewel-tint),var(--jewel-base));
+ --jewel-last:color-mix(in srgb,var(--binder-jewel-last) var(--jewel-tint),var(--jewel-base));
+ isolation:isolate;
+ border-color:color-mix(in srgb,color-mix(in srgb,var(--binder-jewel-first),var(--binder-jewel-last)) 48%,#4a404a);
+ background:
+  linear-gradient(170deg,#07050a24,transparent 58%,#07050a8f),
+  linear-gradient(116deg,var(--jewel-first),var(--jewel-base) 58%,var(--jewel-last));
+ box-shadow:inset 0 0 15px #07050966;
+}
+.binder-card-entry[data-binder-jewel]::after {
+ content:"";
+ position:absolute;
+ inset:0;
+ z-index:-1;
+ pointer-events:none;
+ border-radius:inherit;
+ background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 130'%3E%3Cpath d='M32 130 77 43l55-29 37 36-18 80M77 43l18 87 37-116 19 116m-56 0 74-80M0 26l36-19 31 16-9 44L0 92M36 7l22 60M0 57l67-34' fill='none' stroke='%23fff' stroke-opacity='.23'/%3E%3Cpath d='m77 43 18 87 37-116Z' fill='%23fff' fill-opacity='.12'/%3E%3C/svg%3E") right bottom / auto 100% no-repeat;
+ opacity:.24;
+}
+#cards .binder-card-entry[data-binder-jewel="binder"] {
+ --jewel-tint:26%;
+ border-color:#c39a55;
+ box-shadow:inset 0 0 0 1px #e6bd732b,inset 0 0 18px #09060c83;
+}
+.binder-card-entry[data-binder-jewel="binder"]::after {
+ background:
+  radial-gradient(circle at 17% 25%,#ffe8b7b3 0 1px,transparent 2.5px),
+  radial-gradient(circle at 71% 67%,#fff5d4ba 0 1px,transparent 3px),
+  radial-gradient(circle at 88% 18%,#fff1c780 0 1px,transparent 2.5px),
+  radial-gradient(circle at 42% 85%,#ffdb9570 0 1px,transparent 2.5px),
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 130'%3E%3Cpath d='M10 130 50 55l36-8 22 32-17 51m-41-75 9 75 27-83-6 83 28-51M93 130l29-99 39-24 29 38-25 85m-43-99 10 99L161 7l4 123m-33 0 58-85M0 21l26-13 13 19-16 31L0 68m26-60-3 50m-23-14 39-17' fill='none' stroke='%23fff0d3' stroke-opacity='.23'/%3E%3Cpath d='m122 31 10 99L161 7Zm-72 24 9 75 27-83Z' fill='%23fff0d3' fill-opacity='.13'/%3E%3C/svg%3E") right bottom / auto 100% no-repeat;
+ opacity:.65;
+}
+.binder-jewel-glint {
+ position:absolute;
+ z-index:-1;
+ inset:0;
+ border-radius:inherit;
+ overflow:hidden;
+ pointer-events:none;
+ --jewel-corner:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M1 15V7a6 6 0 0 1 6-6h8M3 11V8a5 5 0 0 1 5-5h3' fill='none' stroke='%23f2cc82'/%3E%3Cpath d='m4 7 3-3 2 2-3 3z' fill='%23f2cc82'/%3E%3C/svg%3E");
+ background:var(--jewel-corner) 1px 1px / 15px no-repeat,
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cg transform='rotate(90 8 8)'%3E%3Cpath d='M1 15V7a6 6 0 0 1 6-6h8M3 11V8a5 5 0 0 1 5-5h3' fill='none' stroke='%23f2cc82'/%3E%3Cpath d='m4 7 3-3 2 2-3 3z' fill='%23f2cc82'/%3E%3C/g%3E%3C/svg%3E") calc(100% - 1px) 1px / 15px no-repeat,
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cg transform='rotate(180 8 8)'%3E%3Cpath d='M1 15V7a6 6 0 0 1 6-6h8M3 11V8a5 5 0 0 1 5-5h3' fill='none' stroke='%23f2cc82'/%3E%3Cpath d='m4 7 3-3 2 2-3 3z' fill='%23f2cc82'/%3E%3C/g%3E%3C/svg%3E") calc(100% - 1px) calc(100% - 1px) / 15px no-repeat,
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cg transform='rotate(-90 8 8)'%3E%3Cpath d='M1 15V7a6 6 0 0 1 6-6h8M3 11V8a5 5 0 0 1 5-5h3' fill='none' stroke='%23f2cc82'/%3E%3Cpath d='m4 7 3-3 2 2-3 3z' fill='%23f2cc82'/%3E%3C/g%3E%3C/svg%3E") 1px calc(100% - 1px) / 15px no-repeat;
+}
+.binder-jewel-glint::after {
+ content:"";
+ position:absolute;
+ inset:0 auto 0 0;
+ width:48%;
+ background:linear-gradient(112deg,transparent 20%,#fff0c20c 43%,#fff0c21d 49%,#fff0c20c 57%,transparent 78%);
+ opacity:0;
+}
+@media (prefers-reduced-motion:no-preference) {
+ .binder-card-entry[data-binder-jewel="binder"]::after { animation:binder-jewel-twinkle 6s ease-in-out infinite alternate; }
+ .binder-jewel-glint::after { animation:binder-jewel-sweep 12s ease-in-out infinite; }
+}
+@keyframes binder-jewel-twinkle {
+ from { opacity:.48; }
+ to { opacity:.72; }
+}
+@keyframes binder-jewel-sweep {
+ 0%,35% { transform:translateX(-105%); opacity:0; }
+ 45%,62% { opacity:1; }
+ 75%,100% { transform:translateX(215%); opacity:0; }
+}

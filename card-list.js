@@ -14,6 +14,15 @@ function binderCardEvidence(){
  return binderCardListEvidence;
 }
 
+function binderCardJewels(month){
+ const context=statsTemporalContext(month?{mode:'monthly',month}:{mode:'global'});
+ if(month&&context.month!==month)return new Map();
+ const {best,worlds}=treasureJewelModel(context);
+ const statuses=new Map([...worlds.values()].map(({card})=>[String(card.id),'world']));
+ if(!month&&best)statuses.set(String(best.card.id),'binder');
+ return statuses;
+}
+
 const binderCardIcons={
  date:'<rect x="4" y="6" width="16" height="14" rx="2"/><path d="M8 3v5m8-5v5M4 10h16"/>',
  search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/>',
@@ -44,11 +53,12 @@ function binderCardColor(card,unavailable){
  const colors=cardColors(card),palette=cardPalette();
  if(!colors.length||unavailable){
   const colorUnavailable=unavailable||!Array.isArray(card.colors)||card.colors.length>0;
-  return {ink:colorUnavailable?'#47414a':'#77727b',label:colorUnavailable?'Couleur indisponible':'Sans couleur'};
+  return {ink:colorUnavailable?'#47414a':'#77727b',label:colorUnavailable?'Couleur indisponible':'Sans couleur',
+   shades:[colorUnavailable?'#696273':'#b8c5d6']};
  }
  const hex=colors.map(name=>palette[name]);
  const ink=hex.length===1?hex[0]:`linear-gradient(90deg,${hex[0]} 0 50%,${hex[1]} 50% 100%)`;
- return {ink,label:colors.join(' / ')};
+ return {ink,label:colors.join(' / '),shades:hex};
 }
 
 function binderCardRarity(card,unavailable){
@@ -104,9 +114,9 @@ function binderCardLocationDetails(card){
   ${acquisition?`<div class="binder-card-line binder-card-acquisition">${acquisition}</div>`:''}`;
 }
 
-function binderCardEntry(card,{position,trio,evidence}){
+function binderCardEntry(card,{position,trio,evidence,jewel}){
  const unavailable=new Set(integrityUnavailable(card));
- const {ink,label:color}=binderCardColor(card,unavailable.has('colors'));
+ const {ink,label:color,shades}=binderCardColor(card,unavailable.has('colors'));
  const visibleText=key=>unavailable.has(key)?'':String(card[key]??'').trim();
  const name=visibleText('name'),reference=visibleText('ref'),tcg=visibleText('tcg');
  const set=visibleText('set');
@@ -124,7 +134,8 @@ function binderCardEntry(card,{position,trio,evidence}){
  const searchName=String(card.name??'').trim()||'Carte';
  const editName=name+(card.cardDetail?' ['+card.cardDetail+']':'')||reference||'la carte';
  const order='#'+atlasCount(position),orderLabel='Numéro d’ordre '+position;
- return `<article class="binder-card-entry" data-id="${Number(card.id)}" style="--binder-card-ink:${ink}">
+ const jewelColors=jewel?`;--binder-jewel-first:${shades[0]};--binder-jewel-last:${shades.at(-1)}`:'';
+ return `<article class="binder-card-entry" data-id="${Number(card.id)}"${jewel?` data-binder-jewel="${jewel}"`:''} style="--binder-card-ink:${ink}${jewelColors}">${jewel==='binder'?'<span class="binder-jewel-glint" aria-hidden="true"></span>':''}
   <div class="binder-card-main" aria-label="Couleur : ${esc(color)}">
    ${title||reference?`<button type="button" class="binder-card-open" aria-label="Modifier ${esc(editName)}">${title}${reference?
     ` <span class="binder-card-ref"><bdi>${esc(reference)}</bdi></span>`:''}</button>`:''}

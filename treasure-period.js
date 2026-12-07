@@ -272,20 +272,41 @@ function treasureConcentration(ranked,total){
  }));
 }
 
+let treasureGlobalJewels,treasureMonthlyJewels;
+function treasureJewelModel(context){
+ const sources=statsPeriodSources(),monthly=context.mode==='monthly';
+ const key=monthly?statsHomePeriodKey(context):'global';
+ const cached=monthly?treasureMonthlyJewels:treasureGlobalJewels;
+ if(cached?.sources===sources&&cached.key===key)return cached.model;
+ const prestige=statsPeriodPrestigeModel(context);
+ const cards=monthly?context.period.acquisitions.included.map(statsScopedCard):context.collection;
+ const ranked=prestige.complete?prestigeJewelRanking(cards.filter(card=>prestige.byId.has(String(card.id))),
+  card=>prestige.byId.get(String(card.id))):[];
+ const worlds=new Map();
+ for(const row of ranked){
+  const key=tcgCanonical(row.card.tcg);
+  if(key&&!worlds.has(key))worlds.set(key,row);
+ }
+ const model={cards,prestige,ranked,best:ranked[0],worlds};
+ const memo={sources,key,model};
+ if(monthly)treasureMonthlyJewels=memo;
+ else treasureGlobalJewels=memo;
+ return model;
+}
+
 let treasurePeriodMemo;
 function treasurePeriodModel(context=statsTemporalContext()){
  const sources=statsPeriodSources(),key=statsHomePeriodKey(context);
  if(treasurePeriodMemo?.sources===sources&&treasurePeriodMemo.key===key)return treasurePeriodMemo.model;
- const monthly=context.mode==='monthly',prestige=statsPeriodPrestigeModel(context);
- const cards=monthly?context.period.acquisitions.included.map(statsScopedCard):context.collection;
- const ranked=prestige.complete?prestigeRanked(cards.filter(card=>prestige.byId.has(String(card.id))),card=>prestige.byId.get(String(card.id))):[];
+ const monthly=context.mode==='monthly';
+ const jewels=treasureJewelModel(context),{prestige,cards,ranked}=jewels;
  const groups=monthly?null:treasureGroups(cards);
  const history=monthly?treasureHistoricalWindow(context.period,context,sources):null;
  const comparable=monthly&&history.complete&&statsMeasureEligibility(context,'acquisitions').eligible&&
   context.previous.start>=statsExactTime(treasureTrail()?.at);
  const prior=monthly?(comparable?treasureHistoricalWindow(context.previous,context,sources):{events:[],complete:false}):null;
  const inventory=monthly?history.rows:treasureCompact(treasureInventory(groups));
- const model={context,monthly,groups,cards,prestige,ranked,history,prior,inventory,footprint:treasureFootprint(inventory,cards,prestige)};
+ const model={context,monthly,groups,cards,prestige,ranked,jewels,history,prior,inventory,footprint:treasureFootprint(inventory,cards,prestige)};
  treasurePeriodMemo={sources,key,model};
  return model;
 }
