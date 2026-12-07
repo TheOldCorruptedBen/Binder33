@@ -6,7 +6,7 @@ function binderCardEvidence(){
  const dates=new Map(sources.acquisitions.filter(row=>row.id!=null&&!row.uncertain&&row.time)
   .map(row=>[row.id,row.time.day]));
  const archives=new Set((sources.archives.cards||[]).map(card=>String(card.id)));
- const {ordinary,multiverse}=refletGroups(state.cards,treasureOriginalNameKey);
+ const {ordinary,multiverse}=refletGroups(state.cards);
  const memberIds=groups=>new Set(groups.flatMap(cards=>cards.map(card=>card.id)));
  binderCardListEvidence={dates,archives,reflets:memberIds(ordinary),multiverse:memberIds(multiverse),
   convergences:memberIds(convergenceGroups(multiverse).map(group=>group.cards))};

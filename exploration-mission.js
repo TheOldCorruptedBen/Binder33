@@ -89,18 +89,17 @@ function explorationMissionTreasures(cards,acquired) {
  const trioSize=new Map(before.trios.map(({id,cards})=>[id,cards.length]));
  const trios=after.trios.filter(row=>touches(row.cards)&&(trioSize.get(row.id)||0)<3&&row.cards.length===3);
  const sublimed=after.trios.filter(row=>touches(row.cards)&&(trioSize.get(row.id)||0)<4&&row.cards.length>=4);
- const discoveries=(oldGroups,newGroups,key)=>{
-  const prior=new Set(oldGroups.map(key));
-  return newGroups.filter(members=>touches(members)&&!prior.has(key(members)));
+ const discoveries=(oldGroups,newGroups)=>{
+  const prior=new Set(oldGroups.flat());
+  return newGroups.filter(members=>touches(members)&&!members.some(card=>prior.has(card)));
  };
- const name=members=>refletKey(members[0].name);
  const names=groups=>exUnique(groups.flatMap(members=>members.slice(0,1).map(card=>card.name)));
  return [
   ['Trio',trios.map(row=>row.cards[0].name)],
   ['Trio sublimé',sublimed.map(row=>row.cards[0].name)],
-  ['Reflet',names(discoveries(before.ordinary,after.ordinary,members=>name(members)+'|'+tcgCanonical(members[0].tcg)))],
-  ['Reflet multiversel',names(discoveries(before.multiverse,after.multiverse,name))],
-  ['Convergence des Mondes',names(discoveries(before.convergences.map(group=>group.cards),after.convergences.map(group=>group.cards),name))]
+  ['Reflet',names(discoveries(before.ordinary,after.ordinary))],
+  ['Reflet multiversel',names(discoveries(before.multiverse,after.multiverse))],
+  ['Convergence des Mondes',names(discoveries(before.convergences.map(group=>group.cards),after.convergences.map(group=>group.cards)))]
  ];
 }
 

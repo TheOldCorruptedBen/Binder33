@@ -40,6 +40,11 @@ function treasureTransitions(before,after,operation){
  const prior=new Map(before.map(row=>[row.key,row])),events=[];
  for(const current of after){
   let old=prior.get(current.key);
+  if(!old&&(current.kind==='reflet'||current.kind==='convergence')){
+   const matches=before.filter(row=>row.kind===current.kind&&row.form===current.form&&
+    row.ids.some(id=>current.ids.includes(id)));
+   if(matches.length===1)old=matches[0];
+  }
   if(!old&&current.kind==='trio')old=before.find(row=>row.kind==='trio'&&row.ids.filter(id=>current.ids.includes(id)).length>=3);
   const manual=current.kind==='vestige'||current.kind==='relic';
   if(operation.kind!=='acquisition'){
@@ -65,7 +70,7 @@ function treasureTransitions(before,after,operation){
 
 let treasureTrackingBinder,treasureTrackingKey,treasurePendingOperation,treasureTrackingRows;
 function treasureTrackingSignature(){
- return JSON.stringify([state.cards.map(card=>[card.id,card.name,card.ref,card.tcg,card.set,card.relic,card.vestige]),
+ return JSON.stringify([state.cards.map(card=>[card.id,card.name,card.cardDetail,card.ref,card.tcg,card.set,card.relic,card.vestige]),
   state.trioReviews,state.tcgIdentities,state.referenceAliases?.tcg,state.setFamilies,state.setRegistry]);
 }
 
@@ -104,7 +109,6 @@ function treasureCaptureSave(){
   treasureTrackingBinder=state;
   treasureTrackingRows=log?treasureTrackedRows(log):null;
   treasureTrackingKey=key;
-  if(!operation)return;
  }else if(!operation&&key===treasureTrackingKey)return;
  const before=treasureTrackingRows||operation?.baseline;
  if(!before)return;
@@ -141,27 +145,36 @@ function treasureLegacyGroups(cards,reviews){
 
 function treasureLegacyHistory(window,sources,cutoff,archives){
  const before=statsPeriodSelection(sources.acquisitions,{start:-Infinity,end:window.start});
- const within=statsPeriodSelection(sources.acquisitions,{start:window.start,end:Math.min(window.end,cutoff)});
- const base=(archives.cards||[]).map(card=>treasureHistoricalCard(card,card.id));
+ const within=statsPeriodSelection(sources.acquisitions,{start:window.start,end:Math.min(window.end,cutoff),
+  observedDay:window.end<=cutoff?window.observedDay:undefined});
  const live=new Map(sources.cards.map(card=>[String(card.id),card]));
  const verified=card=>{
   const current=live.get(String(card.id));
-  return current&&refletKey(current.name)===refletKey(card.name)&&norm(current.ref)===norm(card.ref)&&tcgCanonical(current.tcg)===tcgCanonical(card.tcg);
+  return current&&refletSameRecordedName(card,current)&&norm(current.ref)===norm(card.ref)&&tcgCanonical(current.tcg)===tcgCanonical(card.tcg);
  };
+ const historical=(card,id)=>{
+  const stored=treasureHistoricalCard(card,id),current=live.get(String(id));
+  // Restore a documented alias on the very same print without replacing its
+  // other historical fields or mutating the recorded acquisition.
+  if(!verified(stored)||refletNameIdentity(stored).alias)return stored;
+  const identity=refletNameIdentity(current);
+  return identity.alias?{...stored,name:current.name,cardDetail:current.cardDetail}:stored;
+ };
+ const base=(archives.cards||[]).map(card=>historical(card,card.id));
  const valid=card=>card?.name&&card?.tcg&&card?.ref&&Number.isSafeInteger(card.id);
  const reviews=new Set((state.trioReviews||[]).flatMap(row=>[...row.members,...row.excluded.map(card=>card.id)]).map(String));
- const past=before.included.map(row=>treasureHistoricalCard(row.fields,row.id));
+ const past=before.included.map(row=>historical(row.fields,row.id));
  const cards=new Map([...base,...past].filter(valid).map(card=>[String(card.id),card]));
  const events=[];
  const groups=()=>treasureLegacyGroups([...cards.values()],reviews);
- let previous=groups(),indeterminate=within.uncertain.length>0;
+ let previous=groups(),indeterminate=within.uncertain.length>0,reflectionsUncertain=indeterminate;
  const basis=archives.complete&&!before.uncertain.length&&[...base,...past].every(valid);
  const rows=within.included.filter(row=>row.time.start<cutoff);
  const orders=new Map(rows.map((row,index)=>[row.id,index]));
  const dates=new Map(rows.map(row=>[row.id,row]));
  for(const row of rows){
-  const card=treasureHistoricalCard(row.fields,row.id);
-  if(!valid(card)){indeterminate=true;continue;}
+  const card=historical(row.fields,row.id);
+  if(!valid(card)){indeterminate=reflectionsUncertain=true;continue;}
   cards.set(row.id,card);
   const next=groups();
   if(basis)for(const event of treasureTransitions(previous,next,{kind:'acquisition',ids:[row.id]})){
@@ -171,11 +184,15 @@ function treasureLegacyHistory(window,sources,cutoff,archives){
     return !earlier||earlier===row||orders.get(id)<orders.get(row.id)&&statsAcquisitionOrderKnown(earlier,row);
    });
    if(event.added.length===1&&attributable)events.push({...event,time:row.time});
-   else indeterminate=true;
+   else{
+    indeterminate=true;
+    if(event.kind==='reflet'||event.kind==='convergence')reflectionsUncertain=true;
+   }
   }
   previous=next;
  }
- return {rows:previous,events,complete:false,uncertain:!basis||indeterminate||reviews.size>0};
+ return {rows:previous,events,complete:false,uncertain:!basis||indeterminate||reviews.size>0,
+  reflectionsComplete:basis&&window.coverage!=='unknown'&&!reflectionsUncertain&&[...cards.values()].every(verified)};
 }
 
 function treasureHistoricalWindow(window,context,sources){
@@ -183,13 +200,23 @@ function treasureHistoricalWindow(window,context,sources){
  const tracking=window.end>start;
  const legacy=window.start<start?treasureLegacyHistory(window,sources,start,context.archives):null;
  const rows=new Map((tracking?log.initial:legacy?.rows||[]).map(row=>[row.key,row]));
- const events=[...(legacy?.events||[])];
+ let events=[...(legacy?.events||[])];
  if(tracking)for(const change of log.changes){
   const at=statsExactTime(change.at);
   if(!Number.isFinite(at)||at>=window.end)continue;
   for(const key of change.removed)rows.delete(key);
   for(const row of change.upsert)rows.set(row.key,row);
   if(at>=window.start)for(const event of change.events)events.push({...event,time:statsDocumentedTime(change.at)});
+ }
+ if(tracking){
+  const reconstructed=treasureLegacyHistory(window,sources,Infinity,context.archives);
+  if(reconstructed.reflectionsComplete){
+   const reflection=row=>row.kind==='reflet'||row.kind==='convergence';
+   for(const [key,row] of rows)if(reflection(row))rows.delete(key);
+   for(const row of reconstructed.rows.filter(reflection))rows.set(row.key,row);
+   events=[...events.filter(row=>!reflection(row)),...reconstructed.events.filter(reflection)]
+    .sort((a,b)=>a.time.start-b.time.start);
+  }
  }
  const seen=new Set(events.filter(event=>event.event==='recognition').map(event=>event.key));
  for(const entry of sources.activities){
@@ -252,7 +279,7 @@ function treasurePeriodModel(context=statsTemporalContext()){
  const monthly=context.mode==='monthly',prestige=statsPeriodPrestigeModel(context);
  const cards=monthly?context.period.acquisitions.included.map(statsScopedCard):context.collection;
  const ranked=prestige.complete?prestigeRanked(cards.filter(card=>prestige.byId.has(String(card.id))),card=>prestige.byId.get(String(card.id))):[];
- const groups=monthly?null:treasureGroups(cards,treasureOriginalNameKey);
+ const groups=monthly?null:treasureGroups(cards);
  const history=monthly?treasureHistoricalWindow(context.period,context,sources):null;
  const comparable=monthly&&history.complete&&statsMeasureEligibility(context,'acquisitions').eligible&&
   context.previous.start>=statsExactTime(treasureTrail()?.at);

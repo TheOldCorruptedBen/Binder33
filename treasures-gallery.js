@@ -1,11 +1,9 @@
 let treasureObserver;
 const treasureSeen=new Set();
 
-const treasureOriginalNameKey=value=>refletKey(binderCardNameParts(value).name);
-
-function treasureGroups(cards,keyForName){
+function treasureGroups(cards){
  const trios=trioRows(cards,state.trioReviews||[],cards).filter(row=>row.cards.length>=3);
- const {ordinary,multiverse}=refletGroups(cards,keyForName);
+ const {ordinary,multiverse}=refletGroups(cards);
  return {trios,ordinary,multiverse,convergences:convergenceGroups(multiverse),
   relics:cards.filter(card=>card.relic),vestiges:cards.filter(card=>card.vestige===true)};
 }
@@ -28,7 +26,8 @@ function treasureBaseline(capsule=statsPreviousCapsule(),roster=statsCapsuleMemb
   const card=cards.get(entry.id);
   if(!card)return entry.id==null; // Legacy rows were reconciled by acquisition identity.
   if(typeof entry[key]!=='string')return false;
-  const normalize=key==='tcg'?tcgCanonical:key==='ref'?norm:refletKey;
+  if(key==='name')return refletSameRecordedName(entry,card);
+  const normalize=key==='tcg'?tcgCanonical:norm;
   return normalize(entry[key])===normalize(card[key]);
  });
  const historical=state.cards.filter(card=>cards.has(card.id));

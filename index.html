@@ -580,8 +580,8 @@ body>nav [data-page="player"]>svg.quest-feedback-error{animation:quest-player-sh
 #shop-location button{margin-top:8px}
 </style><link rel="stylesheet" href="artifacts.css"><link rel="stylesheet" href="prestige.css"><link rel="stylesheet" href="statistics.css"><link rel="stylesheet" href="stats-home.css"><link rel="stylesheet" href="system.css"><link rel="stylesheet" href="annual.css"><link rel="stylesheet" href="expedition-view.css"><link rel="stylesheet" href="worlds-atlas.css"><link rel="stylesheet" href="companion-route.css"><link rel="stylesheet" href="treasures-gallery.css"><link rel="stylesheet" href="artisans-worlds.css"><link rel="stylesheet" href="time-echoes.css"><link rel="stylesheet" href="chronicles.css"><link rel="stylesheet" href="achievements.css"><link rel="stylesheet" href="journal-view.css"><link rel="stylesheet" href="journal-chronicles.css"><link rel="stylesheet" href="journal-travel.css"><link rel="stylesheet" href="journal-time.css"><link rel="stylesheet" href="journal-heritage.css"><link rel="stylesheet" href="binder-integrity.css"><link rel="stylesheet" href="card-list.css"></head><body><div id="stats-period-header" hidden></div><main><header>BINDER<em>33/</em> <span class="app-version"></span><div id="collector-title" hidden></div></header><section id="binder-storage-notice" hidden><p role="status">Le Binder a été modifié dans un autre onglet.</p><button type="button" id="binder-storage-refresh">Charger la dernière sauvegarde</button></section><div id="view"></div></main><nav><button data-page="collection"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M8 9h8M8 13h8"/></svg><span>Collection</span></button><button data-page="stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10h4v10M10 20V4h4v16M16 20v-7h4v7"/></svg><span>Stats</span></button><button data-page="achievements"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h8v7a4 4 0 0 1-8 0zM8 5H4v3a4 4 0 0 0 4 4M16 5h4v3a4 4 0 0 1-4 4M12 14v6M8 21h8"/></svg><span>Exploits</span></button><button data-page="journal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6C9 3 5 3 2 5v15c4-2 7-1 10 1 3-2 6-3 10-1V5c-3-2-7-2-10 1v15"/></svg><span>Journal</span></button><button data-page="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/><circle cx="12" cy="12" r="7"/></svg><span>Réglages</span></button></nav><dialog id="editor"></dialog><dialog id="trio-review" class="trio-review" aria-labelledby="trio-review-title"></dialog><dialog id="companion-erasure" aria-labelledby="erasure-title"></dialog><dialog id="deleteConfirm" aria-labelledby="deleteTitle"></dialog><dialog id="memory-dialog" class="memory-dialog" aria-label="Le Souvenir oublié"></dialog><script src="artifacts.js"></script><script src="prestige.js"></script><script src="seasons.js"></script><script src="annual-recap.js"></script><script src="annual-view.js"></script><script src="podiums.js"></script><script src="statistics.js"></script><script src="stats-period.js"></script><script src="knowledge-period.js"></script><script src="knowledge-view.js"></script><script src="stats-measures.js"></script><script src="stats-period-selector.js"></script><script src="stats-home.js"></script><script src="stats-home-period.js"></script><script src="worlds-atlas.js"></script><script src="worlds-period.js"></script><script src="companion-influence.js"></script><script src="companion-route.js"></script><script src="companion-period.js"></script><script src="treasures-gallery.js"></script><script src="treasure-period.js"></script><script src="artisans-worlds.js"></script><script src="artisans-period.js"></script><script src="time-echoes.js"></script><script src="time-echoes-period.js"></script><script src="shop-renown.js"></script><script src="chronicles.js"></script><script src="chronicles-period.js"></script><script src="chronicles-activity.js"></script><script src="portrait-view.js"></script><script src="quest-campaigns.js"></script><script src="achievement-art.js"></script><script src="achievements-view.js"></script><script src="achievements-notice.js"></script><script src="set-reference.js"></script><script src="progression-notice.js"></script><script src="journal-view.js"></script><script src="journal-chronicles.js"></script><script src="binder-folds.js"></script><script src="journal-travel.js"></script><script src="journal-time.js"></script><script src="journal-capsules.js"></script><script src="journal-heritage.js"></script><script src="journal-discoveries.js"></script><script src="exploration-mission.js"></script><script src="system-fragments.js"></script><script src="binder-integrity.js"></script><script src="card-list.js"></script><script>
 // Single public version after the System awakening.
-const binderRelease = '3.8.52';
-const binderDevelopmentCount = 419;
+const binderRelease = '3.8.53';
+const binderDevelopmentCount = 420;
 const binderEra = 'L’Ère du Prestige';
 function binderVersion() { return binderRelease; }
 const fields={ref:'Référence',name:'Nom',rarity:'Rareté',type:'Type',tcg:'TCG',publisher:'Éditeur',illustrator:'Illustrateur',set:'Set',lang:'Langue',notes:'Notes'}, keys=['tcg','set','rarity','type','lang','publisher','illustrator'];const optionalCardLists=new Set(['publisher','illustrator']);let state,page='collection',query='',sort='binder',filters={},currentPage=1,pageSize=33;const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])), norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim(), ordered=a=>[...new Set(a)].sort((a,b)=>a.localeCompare(b,'fr',{numeric:true,sensitivity:'base'}));const binderStorageKey='binder33-v1';
@@ -1767,12 +1767,77 @@ function showTrioReview(selectedId){
 }
 
 function refletKey(value){return String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().replace(/\s+/g,' ').toLocaleLowerCase('fr');}
-function refletGroups(cards,keyForName=refletKey){
- const names=new Map();
- for(const card of cards){const name=keyForName(card.name),tcg=tcgCanonical(card.tcg),ref=refletKey(card.ref);if(!name||!tcg||!ref)continue;
- if(!names.has(name))names.set(name,[]);names.get(name).push(card);}
+function refletNameKey(value){
+ return String(value??'').normalize('NFD').replace(/(\p{Script=Latin})\p{M}+/gu,'$1').normalize('NFC')
+  .trim().replace(/\s+/gu,' ').toLocaleLowerCase('fr');
+}
+function refletNameIdentity(card){
+ const {name,translation}=binderCardNameParts(card.name);
+ const original=refletNameKey(name);
+ const nonLatin=Array.from(original).some(char=>/\p{L}/u.test(char)&&!/\p{Script=Latin}/u.test(char));
+ // Latin titles can contain meaningful brackets. Only the existing non-Latin
+ // naming convention treats a suffix or the detail field as a translation.
+ if(!nonLatin)return {original};
+ const labels=[...translation.matchAll(/\[([^\[\]]+)\]/gu)].map(match=>match[1]);
+ const detail=typeof card.cardDetail==='string'&&!/[\[\]]/u.test(card.cardDetail)?card.cardDetail:'';
+ const alias=refletNameKey(labels.length===1?labels[0]:labels.length===0?detail:'');
+ return {original,alias:alias!==original&&/\p{L}/u.test(alias)?alias:'',explicit:labels.length===1};
+}
+function refletSameRecordedName(a,b){
+ const previous=refletNameIdentity(a),current=refletNameIdentity(b);
+ return Boolean(previous.original&&(previous.original===current.original||
+  previous.original===current.alias||current.original===previous.alias));
+}
+function refletScript(name){
+ if(/[\p{Script=Hiragana}\p{Script=Katakana}]/u.test(name))return 'japanese';
+ if(/\p{Script=Hangul}/u.test(name))return 'hangul';
+ if(/\p{Script=Han}/u.test(name))return 'han';
+ if(/\p{Script=Cyrillic}/u.test(name))return 'cyrillic';
+ if(/\p{Script=Greek}/u.test(name))return 'greek';
+ if(/\p{Script=Arabic}/u.test(name))return 'arabic';
+ return /\p{Script=Latin}/u.test(name)?'latin':'other';
+}
+function refletIdentityGroups(cards){
+ const originals=new Map(),claims=new Map(),positions=new Map(cards.map((card,index)=>[card,index]));
+ for(const card of cards){
+  const {original,alias,explicit}=refletNameIdentity(card);
+  if(!original||!tcgCanonical(card.tcg)||!refletKey(card.ref))continue;
+  if(!originals.has(original))originals.set(original,{name:original,cards:[],aliases:new Map()});
+  const group=originals.get(original);
+  group.cards.push(card);
+  if(alias)group.aliases.set(alias,explicit||group.aliases.get(alias)||false);
+ }
+ for(const group of originals.values()){
+  const anchored=[...group.aliases].filter(([alias])=>originals.has(alias));
+  const alternatives=anchored.length?anchored:[...group.aliases];
+  if(alternatives.length!==1)continue;
+  const [[alias,explicit]]=alternatives;
+  if(!claims.has(alias))claims.set(alias,[]);
+  claims.get(alias).push({group,explicit});
+ }
+ const candidates=new Map();
+ for(const [alias,claimants] of claims){
+  const anchor=originals.get(alias);
+  const groups=[...(anchor?[anchor]:[]),...claimants.map(row=>row.group)];
+  if(groups.length<2||!anchor&&!claimants.every(row=>row.explicit))continue;
+  if(new Set(groups.map(group=>refletScript(group.name))).size!==groups.length)continue;
+  const signature=JSON.stringify(groups.map(group=>group.name).sort());
+  candidates.set(signature,groups);
+ }
+ // Discard overlapping proposals instead of following chains of aliases.
+ const usage=new Map();
+ for(const groups of candidates.values())for(const group of groups)usage.set(group,(usage.get(group)||0)+1);
+ const merged=new Map();
+ for(const groups of candidates.values()){
+  if(groups.some(group=>usage.get(group)>1))continue;
+  const members=groups.flatMap(group=>group.cards).sort((a,b)=>positions.get(a)-positions.get(b));
+  for(const group of groups)merged.set(group,members);
+ }
+ return [...new Set([...originals.values()].map(group=>merged.get(group)||group.cards))];
+}
+function refletGroups(cards){
  const ordinary=[],multiverse=[];
- for(const group of names.values()){
+ for(const group of refletIdentityGroups(cards)){
   const byTcg=new Map();
   for(const card of group){const k=tcgCanonical(card.tcg);if(!byTcg.has(k))byTcg.set(k,[]);byTcg.get(k).push(card);}
   for(const tcgCards of byTcg.values()){
@@ -3437,8 +3502,9 @@ const refletAchievements=[
  ['reflet-multi-three','Les frontières effacées',4,3,'Découvrir trois Reflets Multiversels.',C=>refletGroups(C).multiverse.length,true]
 ];
 for(const [id,name,t,goal,desc,check,secret] of refletAchievements){achievements.push({id,name,t,goal,desc,secret,hideSecretProgress:secret});achievementChecks.push(check);}
+const refletAchievementIds=new Set(refletAchievements.map(([id])=>id));
 function reconcileJournal(entries,cards){const ids=new Map(cards.map(c=>[String(c.id),c]));const fields=['name','ref','tcg','set','lang','type'];let removed=0,repaired=0,uncertain=0;const cleaned=entries.map(e=>{if(e.kind!=='acquisitions')return e;return {...e,cards:(e.cards||[]).flatMap(c=>{if(c.id!=null&&ids.has(String(c.id)))return [{...c,id:ids.get(String(c.id)).id}];if(c.id!=null){removed++;return []}const matches=cards.filter(x=>fields.every(k=>cardFieldKey(x,k)===cardFieldKey(c,k)));if(matches.length===1){repaired++;return [{...c,id:matches[0].id}]}uncertain++;return [c]})}}).filter(e=>e.kind!=='acquisitions'||e.cards.length||e.note);return {cleaned,removed,repaired,uncertain}}
-function auditAchievements(){const old=state.journal.entries;const {cleaned,removed,repaired,uncertain}=reconcileJournal(old,state.cards);let valid;try{state.journal.entries=cleaned;valid=achievements.filter((a,i)=>achievementChecks[i](state.cards)>=a.goal)}finally{state.journal.entries=old}const set=new Set(valid.map(a=>a.id)),lost=achievements.filter(a=>state.achievements.includes(a.id)&&!set.has(a.id)),titles=lost.filter(a=>Object.prototype.hasOwnProperty.call(collectorTitles,a.id));const d=document.createElement('dialog');d.innerHTML=`<h2>Vérification des exploits</h2><p>Exploits valides : ${valid.length}</p><p>Exploits à reverrouiller : ${lost.length}</p><p>Titres concernés : ${titles.length}</p><p>Acquisitions supprimées à retirer du journal : ${removed}</p><p>Anciennes acquisitions à relier : ${repaired}</p><p>Acquisitions incertaines conservées : ${uncertain}</p><p class="muted">Les cartes ne seront pas modifiées. Les acquisitions identifiées de cartes absentes seront retirées du journal. Les anciennes entrées sans identifiant seront reliées si la correspondance est unique, sinon conservées. Les souvenirs scellés restent inchangés.</p><div class="row"><button id="auditCancel">Annuler</button><button id="auditApply" style="background:#15803d;color:white">Appliquer</button></div>`;document.body.append(d);d.addEventListener('close',()=>d.remove());d.querySelector('#auditCancel').onclick=()=>d.close();d.querySelector('#auditApply').onclick=()=>{state.journal.entries=cleaned;state.achievements=valid.map(a=>a.id);if(!set.has(state.collectorTitle))state.collectorTitle='';achievementQueue=achievementQueue.filter(a=>set.has(a.id));save();d.close();render()};d.showModal()}
+function auditAchievements(){const old=state.journal.entries;const {cleaned,removed,repaired,uncertain}=reconcileJournal(old,state.cards);let valid;try{state.journal.entries=cleaned;valid=achievements.filter((a,i)=>refletAchievementIds.has(a.id)&&state.achievements.includes(a.id)||achievementChecks[i](state.cards)>=a.goal)}finally{state.journal.entries=old}const set=new Set(valid.map(a=>a.id)),lost=achievements.filter(a=>state.achievements.includes(a.id)&&!set.has(a.id)),titles=lost.filter(a=>Object.prototype.hasOwnProperty.call(collectorTitles,a.id));const d=document.createElement('dialog');d.innerHTML=`<h2>Vérification des exploits</h2><p>Exploits valides : ${valid.length}</p><p>Exploits à reverrouiller : ${lost.length}</p><p>Titres concernés : ${titles.length}</p><p>Acquisitions supprimées à retirer du journal : ${removed}</p><p>Anciennes acquisitions à relier : ${repaired}</p><p>Acquisitions incertaines conservées : ${uncertain}</p><p class="muted">Les cartes ne seront pas modifiées. Les acquisitions identifiées de cartes absentes seront retirées du journal. Les anciennes entrées sans identifiant seront reliées si la correspondance est unique, sinon conservées. Les souvenirs scellés restent inchangés.</p><div class="row"><button id="auditCancel">Annuler</button><button id="auditApply" style="background:#15803d;color:white">Appliquer</button></div>`;document.body.append(d);d.addEventListener('close',()=>d.remove());d.querySelector('#auditCancel').onclick=()=>d.close();d.querySelector('#auditApply').onclick=()=>{state.journal.entries=cleaned;state.achievements=valid.map(a=>a.id);if(!set.has(state.collectorTitle))state.collectorTitle='';achievementQueue=achievementQueue.filter(a=>set.has(a.id));save();d.close();render()};d.showModal()}
 // Exploits des Échoppes, dont trois secrets à progression masquée.
 const shopAchievements=[
  ['shop-first','Le Premier Comptoir',0,1,'Obtenir une carte provenant d’une Échoppe.',C=>shopRows(C).length,false],
