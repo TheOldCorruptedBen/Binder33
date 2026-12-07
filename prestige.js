@@ -175,9 +175,16 @@ function prestigeDetail(card, scale = prestigeScaleVersion, collection = state.c
 
 const prestigeValue = card => prestigeDetail(card).total;
 const prestigeTotal = cards => cards.reduce((sum,card) => sum+prestigeValue(card),0);
-function prestigeRanked(cards, value = prestigeValue) {
+function prestigeRanked(cards, value = prestigeValue, byOrder = (a,b) => a.id-b.id) {
   return cards.map(card => ({card,value:value(card)}))
-    .sort((a,b) => b.value-a.value || a.card.id-b.card.id);
+    .sort((a,b) => b.value-a.value || byOrder(a.card,b.card));
+}
+
+function prestigeJewelRanking(cards, value) {
+  // The collection array is in physical Binder.Page.Case order.
+  const positions = new Map(state.cards.map((card,index)=>[String(card.id),index]));
+  const position = card => positions.get(String(card.id)) ?? Infinity;
+  return prestigeRanked(cards,value,(a,b)=>position(a)-position(b));
 }
 function prestigeHonor(total) {
   let index = prestigeHonors.length-1;
@@ -235,7 +242,7 @@ function prestigeSnapshot(cards, scale = prestigeScaleVersion, editionScale = sc
   const value = card => details.get(card).total;
   const total = cards.reduce((sum,card)=>sum+value(card),0);
   const {roman,title} = prestigeHonor(total);
-  const best = prestigeRanked(cards,value)[0];
+  const best = prestigeJewelRanking(cards,value)[0];
   return {total,count:cards.length,average:cards.length ? total/cards.length : 0,
     level:roman,title,tcgs:prestigeWorlds(cards,'prestige',value),companions:prestigePeople(cards,'gift',value),
     jewel:best ? prestigeCardSnapshot(best.card,best.value) : null,scale,

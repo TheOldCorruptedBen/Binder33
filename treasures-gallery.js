@@ -85,16 +85,7 @@ function treasureCardButton({card,value},rank,variant=''){
 }
 let treasureWorld='';
 function treasureJewels(model){
- const rows=model.ranked;
- const worlds=new Map();
- for(const row of rows){
-  const key=tcgCanonical(row.card.tcg);
-  if(!key)continue;
-  if(!worlds.has(key))worlds.set(key,[]);
-  const leaders=worlds.get(key);
-  if(!leaders.length||leaders[0].value===row.value)leaders.push(row);
- }
- const best=rows[0];
+ const {ranked:rows,worlds,best}=model.jewels;
  return `<section class="stat-panel atlas-section treasure-jewels">
   <h3>${model.monthly?'Les Joyaux du mois':'Les Joyaux du Binder'}</h3>${best?`<button class="treasure-jewel" type="button" data-treasure-card="${Number(best.card.id)}" data-treasure-animate="jewel">
    <span class="treasure-diamond" aria-hidden="true">${prestigeDiamond}</span>
@@ -106,10 +97,10 @@ function treasureJewels(model){
 `:
   '<span class="treasure-empty-diamond" aria-hidden="true">'+prestigeDiamond+'</span><p class="treasure-empty">'+(model.prestige.complete?'Aucune carte éligible.':'Prestige du périmètre indisponible.')+'</p>'}
   <div class="treasure-worlds"><h4>Joyaux des univers</h4>
-   ${worlds.size?`<label class="treasure-universe-picker">Univers<select data-treasure-universe>${[...worlds].map(([key,[leader]])=>
+   ${worlds.size?`<label class="treasure-universe-picker">Univers<select data-treasure-universe>${[...worlds].map(([key,leader])=>
     `<option value="${esc(key)}"${key===treasureWorld?' selected':''}>${esc(tcgLabel(key,leader.card.tcg))}</option>`).join('')}</select></label>
-    ${[...worlds].map(([key,leaders])=>`<div class="treasure-world" data-treasure-universe-panel="${esc(key)}"
-     ${key===(worlds.has(treasureWorld)?treasureWorld:worlds.keys().next().value)?'':'hidden'}>${leaders.map(row=>treasureCardButton(row)).join('')}</div>`).join('')}`:
+    ${[...worlds].map(([key,leader])=>`<div class="treasure-world" data-treasure-universe-panel="${esc(key)}"
+     ${key===(worlds.has(treasureWorld)?treasureWorld:worlds.keys().next().value)?'':'hidden'}>${treasureCardButton(leader)}</div>`).join('')}`:
     '<p class="treasure-empty">Aucun Joyau par univers sur ce périmètre.</p>'}
   </div>
   ${treasureConcentrationMarkup(model)}
