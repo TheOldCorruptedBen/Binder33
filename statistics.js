@@ -36,7 +36,7 @@ function statRanking(rows, renderRow, limit=5, start=0) {
     <div class="viz-ranking-extra" hidden>${rows.slice(limit).map((row,i)=>renderRow(row,limit+i)).join('')}</div>`;
 }
 
-function statRing(id, rows, {total, categoryLabel='catégories', missingLabel='Non renseigné', colors=[], limit=6, center}={}) {
+function statRing(id, rows, {total, categoryLabel='catégories', missingLabel='Non renseigné', colors=[], limit=6, center, showShares=false}={}) {
   const values = rows.filter(([,value])=>value>0);
   const known = values.reduce((sum,[,value])=>sum+value,0);
   total ??= known;
@@ -54,7 +54,7 @@ function statRing(id, rows, {total, categoryLabel='catégories', missingLabel='N
     const start = offset, size = 100*value/total;
     offset += size;
     const color = colors[i] || (i===visible.length-1 && total>known ? '#888' : 'var(--viz-ring-'+(i%7)+')');
-    return {label,value,start,size,color};
+    return {label,value,start,size,color,share:esc(statPercent(value/total))};
   });
   return `<div class="viz-ring" data-viz-animate="ring-${id}">
     <div class="viz-ring-face"><svg viewBox="0 0 120 120" aria-hidden="true">
@@ -63,10 +63,14 @@ function statRing(id, rows, {total, categoryLabel='catégories', missingLabel='N
         `<circle class="viz-ring-segment" cx="60" cy="60" r="48" pathLength="100" stroke="${color}"
             stroke-dasharray="${size} 100" stroke-dashoffset="${-start}" data-viz-segment="${i}"/>`).join('')}</g>
     </svg><div class="viz-ring-center" aria-live="polite">${global}</div><template>${global}</template></div>
-    <div class="viz-ring-legend">${segments.map(({label,value,color},i)=>
-      `<button type="button" aria-pressed="false" data-viz-segment="${i}" data-viz-share="${esc(statPercent(value/total))}">
-        <i style="--swatch:${color}"></i><span>${esc(label)}</span><strong>${statCountFormat.format(value)}</strong>
-      </button>`).join('')}</div>
+    <div class="viz-ring-legend">${segments.map(({label,value,color,share},i)=>{
+      const amount = `<strong>${statCountFormat.format(value)}</strong>`;
+      return `<button type="button" aria-pressed="false" data-viz-segment="${i}" data-viz-share="${share}">
+        <i style="--swatch:${color}"></i><span>${esc(label)}</span>${showShares
+          ? `<span class="viz-ring-amount">${amount} <small>· ${share}</small></span>`
+          : amount}
+      </button>`;
+    }).join('')}</div>
   </div>`;
 }
 

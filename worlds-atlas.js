@@ -132,10 +132,8 @@ function atlasFinish(type) {
 }
 
 function atlasTypes(cards,rows) {
- const shown=Math.min(4,rows.length);
- const preview=shown?`<div class="atlas-type-preview" data-atlas-animate="types">
-  <small>${shown===1?'Type représenté':rows.length>=4?'Les 4 types les plus représentés':`Les ${shown} types représentés`}</small>
-  <div class="atlas-miniatures">${rows.slice(0,shown).map(([type,n])=>
+ const preview=rows.length?`<div class="atlas-type-preview" data-atlas-animate="types">
+  <div class="atlas-miniatures">${rows.map(([type,n])=>
   `<div class="atlas-miniature" data-finish="${atlasFinish(type)}" style="--atlas-finish:${finishColor(type)}">
    <button type="button" class="atlas-miniature-card" aria-label="Faire pivoter la carte ${esc(type)}"><svg viewBox="0 0 36 45" aria-hidden="true"><rect x="3" y="3" width="30" height="39" rx="4"/><path d="m18 10 8 8-8 9-8-9zM10 33h16m-11 4h6"/></svg></button>
    <small>${esc(type)}</small><strong aria-label="${atlasPlural(n,'carte')}">${atlasCount(n)}</strong>

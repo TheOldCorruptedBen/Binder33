@@ -207,27 +207,26 @@
 .worlds-atlas .atlas-set-entry small { display: block; color: var(--atlas-soft); }
 .worlds-atlas .atlas-set-entry .atlas-set-code { display: inline; color: #ffa7ab; }
 
-.worlds-atlas .atlas-rarities .atlas-fold { margin-top: 10px; padding-top: 8px; }
 .worlds-atlas .atlas-rarity-ring .viz-ring { margin: 0; }
 .worlds-atlas .atlas-rarity-ring .viz-ring-legend { max-height: 180px; overflow: auto; }
+.worlds-atlas .atlas-rarity-ring .viz-ring-amount { white-space: nowrap; }
+.worlds-atlas .atlas-rarity-ring .viz-ring-amount small { color: var(--atlas-soft); font-size: .73rem; }
 .worlds-atlas .viz-ring-face circle { stroke-width: 22; }
 .worlds-atlas .viz-ring-center { inset: 20%; gap: 1px; }
 .worlds-atlas .viz-ring-center strong { color: var(--atlas-red); font-size: clamp(1.34rem,6.8vw,1.9rem); font-weight: 800; line-height: 1; }
 .worlds-atlas .viz-ring-center small { font-size: .68rem; }
 .worlds-atlas .viz-ring-center span { font-size: .66rem; }
-.worlds-atlas .atlas-rarity-swatch { display: inline-block; vertical-align: middle; width: 8px; height: 8px; border-radius: 50%; background: var(--atlas-swatch); margin-right: 6px; }
-
-.worlds-atlas .atlas-type-preview { flex: 0 0 100%; }
-.worlds-atlas .atlas-type-preview > small { color: var(--atlas-soft); font-size: .73rem; }
+.worlds-atlas .atlas-type-preview { flex: 0 0 100%; min-width: 0; }
 .worlds-atlas .atlas-miniatures {
  display: flex;
- justify-content: center;
+ flex-wrap: nowrap;
  gap: 8px;
- padding: 5px 0 2px;
+ overflow-x: auto;
+ overscroll-behavior-x: contain;
+ padding: 6px 5px 4px;
 }
 .worlds-atlas .atlas-miniature {
- flex: 0 1 25%;
- max-width: 85px;
+ flex: 0 0 76px;
  min-width: 0;
  display: grid;
  justify-items: center;

@@ -192,27 +192,12 @@ function atlasRarities(model){
  const mode=atlasRarityMode,rows=atlasRanking(model,'rarity',mode);
  const prestige=mode==='prestige'?atlasPrestigeModel(model):null;
  const total=prestige?prestige.total:model.cards.length;
- const value=group=>prestige?atlasGroupPrestige(group,prestige).total:group.cards.length;
  const colors=rows.map((_,i)=>`hsl(${(i*137.508+355)%360} 62% 65%)`);
  const values=rows.map(row=>[row.label,row.value]);
  const ring=statRing('atlas-rarity-'+mode,values,{
-  total:Math.max(total??0,statsMeasures.sum(values.map(row=>row[1]))),colors,limit:Infinity,center:atlasRingCenter(rows.length,'Raretés')
+  total:Math.max(total??0,statsMeasures.sum(values.map(row=>row[1]))),colors,limit:Infinity,
+  center:atlasRingCenter(rows.length,'Raretés'),showShares:true
  });
- const display=n=>atlasDisplayShare(prestige?prestigeMark(n):atlasCount(n),n,total);
- const distribution=rows.map(({key,label,cards,value:n},i)=>{
-  const family=rarityFamilies().find(f=>f.id===key);
-  const swatch=`<i class="atlas-rarity-swatch" style="--atlas-swatch:${colors[i]}" aria-hidden="true"></i>`;
-  const prefix=abbr=>swatch+`<span class="stat-rank-abbr">${esc(abbr)}</span>`;
-  if(!family)return stats220Row(label,display(n),null,{filter:'rarityFamily',value:key,prefix:prefix(rarityShort(label))});
-  const groupLink=stats220Row('Toutes les cartes du groupe',display(n),null,{filter:'rarityFamily',value:key});
-  const children=family.members.map(member=>({member,cards:cards.filter(card=>resolveReference('rarity',card.rarity)===member)}))
-   .filter(child=>child.cards.length).map(child=>stats220Row(child.member,display(value(child)),null,
-    {filter:'rarity',value:child.member,prefix:prefix(rarityShort(child.member))})).join('');
-  return `<details data-stat-fold="rarity-${esc(key)}" ${openStatSections.has('rarity-'+key)?'open':''}>
-   ${stats220Row(family.name,display(n),null,{fold:true,prefix:prefix((family.name.match(/\p{Lu}/gu)||[]).join(''))})}
-   <div class="stat-rank-children">${groupLink}${children}</div>
-  </details>`;
- }).join('');
  const missing=model.distributions.rarity.missing.length;
  return `<section class="stat-panel atlas-section atlas-rarities">
   <h3>Raretés</h3><div class="ex-tabs prestige-tabs" role="group" aria-label="Lecture des raretés">
@@ -222,7 +207,6 @@ function atlasRarities(model){
   ${prestige?atlasPrestigeNote(model):''}
   <div class="atlas-rarity-ring" data-atlas-animate="rarity-ring">${ring||statEmpty}</div>
   ${missing?`<p class="atlas-missing">${atlasPlural(missing,'carte sans rareté documentée','cartes sans rareté documentée')}</p>`:''}
-  ${distribution?atlasFold('rarity','Répartition des raretés',atlasPlural(rows.length,'catégorie'),distribution):''}
  </section>`;
 }
 
