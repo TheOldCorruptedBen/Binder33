@@ -580,8 +580,8 @@ body>nav [data-page="player"]>svg.quest-feedback-error{animation:quest-player-sh
 #shop-location button{margin-top:8px}
 </style><link rel="stylesheet" href="artifacts.css"><link rel="stylesheet" href="prestige.css"><link rel="stylesheet" href="statistics.css"><link rel="stylesheet" href="stats-home.css"><link rel="stylesheet" href="system.css"><link rel="stylesheet" href="annual.css"><link rel="stylesheet" href="expedition-view.css"><link rel="stylesheet" href="worlds-atlas.css"><link rel="stylesheet" href="companion-route.css"><link rel="stylesheet" href="treasures-gallery.css"><link rel="stylesheet" href="artisans-worlds.css"><link rel="stylesheet" href="time-echoes.css"><link rel="stylesheet" href="chronicles.css"><link rel="stylesheet" href="achievements.css"><link rel="stylesheet" href="journal-view.css"><link rel="stylesheet" href="journal-chronicles.css"><link rel="stylesheet" href="journal-travel.css"><link rel="stylesheet" href="journal-time.css"><link rel="stylesheet" href="journal-heritage.css"><link rel="stylesheet" href="binder-integrity.css"><link rel="stylesheet" href="card-list.css"></head><body><div id="stats-period-header" hidden></div><main><header>BINDER<em>33/</em> <span class="app-version"></span><div id="collector-title" hidden></div></header><section id="binder-storage-notice" hidden><p role="status">Le Binder a été modifié dans un autre onglet.</p><button type="button" id="binder-storage-refresh">Charger la dernière sauvegarde</button></section><div id="view"></div></main><nav><button data-page="collection"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M8 9h8M8 13h8"/></svg><span>Collection</span></button><button data-page="stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10h4v10M10 20V4h4v16M16 20v-7h4v7"/></svg><span>Stats</span></button><button data-page="achievements"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h8v7a4 4 0 0 1-8 0zM8 5H4v3a4 4 0 0 0 4 4M16 5h4v3a4 4 0 0 1-4 4M12 14v6M8 21h8"/></svg><span>Exploits</span></button><button data-page="journal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6C9 3 5 3 2 5v15c4-2 7-1 10 1 3-2 6-3 10-1V5c-3-2-7-2-10 1v15"/></svg><span>Journal</span></button><button data-page="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/><circle cx="12" cy="12" r="7"/></svg><span>Réglages</span></button></nav><dialog id="editor"></dialog><dialog id="trio-review" class="trio-review" aria-labelledby="trio-review-title"></dialog><dialog id="companion-erasure" aria-labelledby="erasure-title"></dialog><dialog id="deleteConfirm" aria-labelledby="deleteTitle"></dialog><dialog id="memory-dialog" class="memory-dialog" aria-label="Le Souvenir oublié"></dialog><script src="artifacts.js"></script><script src="prestige.js"></script><script src="seasons.js"></script><script src="annual-recap.js"></script><script src="annual-view.js"></script><script src="podiums.js"></script><script src="statistics.js"></script><script src="stats-period.js"></script><script src="knowledge-period.js"></script><script src="knowledge-view.js"></script><script src="stats-measures.js"></script><script src="stats-period-selector.js"></script><script src="stats-home.js"></script><script src="stats-home-period.js"></script><script src="worlds-atlas.js"></script><script src="worlds-period.js"></script><script src="companion-influence.js"></script><script src="companion-route.js"></script><script src="companion-period.js"></script><script src="treasures-gallery.js"></script><script src="treasure-period.js"></script><script src="artisans-worlds.js"></script><script src="artisans-period.js"></script><script src="time-echoes.js"></script><script src="time-echoes-period.js"></script><script src="shop-renown.js"></script><script src="chronicles.js"></script><script src="chronicles-period.js"></script><script src="chronicles-activity.js"></script><script src="portrait-view.js"></script><script src="quest-campaigns.js"></script><script src="achievement-art.js"></script><script src="achievements-view.js"></script><script src="achievements-notice.js"></script><script src="set-reference.js"></script><script src="progression-notice.js"></script><script src="journal-view.js"></script><script src="journal-chronicles.js"></script><script src="binder-folds.js"></script><script src="journal-travel.js"></script><script src="journal-time.js"></script><script src="journal-capsules.js"></script><script src="journal-heritage.js"></script><script src="journal-discoveries.js"></script><script src="exploration-mission.js"></script><script src="system-fragments.js"></script><script src="binder-integrity.js"></script><script src="card-list.js"></script><script>
 // Single public version after the System awakening.
-const binderRelease = '3.8.58';
-const binderDevelopmentCount = 425;
+const binderRelease = '3.8.59';
+const binderDevelopmentCount = 426;
 const binderEra = 'L’Ère du Prestige';
 function binderVersion() { return binderRelease; }
 const fields={ref:'Référence',name:'Nom',rarity:'Rareté',type:'Type',tcg:'TCG',publisher:'Éditeur',illustrator:'Illustrateur',set:'Set',lang:'Langue',notes:'Notes'}, keys=['tcg','set','rarity','type','lang','publisher','illustrator'];const optionalCardLists=new Set(['publisher','illustrator']);let state,page='collection',query='',sort='binder',filters={},currentPage=1,pageSize=33;const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])), norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim(), ordered=a=>[...new Set(a)].sort((a,b)=>a.localeCompare(b,'fr',{numeric:true,sensitivity:'base'}));const binderStorageKey='binder33-v1';
@@ -5404,6 +5404,7 @@ setInterval(()=>{if(!state?.rpg?.awake||document.hidden)return;rpgSanctionRefres
 function rpgSanctionRefresh(){const s=state.rpg?.urgent?.sanction;if(!s)return;const clock=document.querySelector('#rpg-sanction-clock');const remaining=Math.max(0,s.until-Date.now());if(!remaining){if(clock)render();return}if(!clock)return;clock.textContent=String(Math.floor(remaining/60000)).padStart(2,'0')+':'+String(Math.floor((remaining%60000)/1000)).padStart(2,'0')}
 function rpgUrgentSync(){
   const r=state.rpg;if(!r?.awake||checkBinderStorage())return;
+  rpgRepairUrgentIncident20261208(r);
   const now=Date.now(),period=rpgPeriod('daily',now);
   const nextNine=new Date(period+'T09:00:00');nextNine.setDate(nextNine.getDate()+1);
   const nextPeriod=rpgPeriod('daily',nextNine);
@@ -5458,10 +5459,48 @@ function rpgUrgentSync(){
 function rpgUrgentQuestionValid(q){
   return typeof q?.text==='string'&&Array.isArray(q.options)&&q.options.length>1&&q.options.includes(q.answer);
 }
+function rpgRepairUrgentIncident20261208(r){
+  const u=r.urgent;
+  const incident=Date.parse('2026-12-08T14:19:00+01:00');
+  const failedAt=Date.parse(u?.resolvedAt),acceptedAt=Date.parse(u?.decidedAt);
+  if(r.urgentIncident20261208Repaired||u?.status!=='failed'||u.period!=='2026-12-08'||
+    u.index!==0||u.failedQuestion!==0||u.sanction?.reason!=='failed'||
+    !(failedAt>=incident&&failedAt<incident+60000&&acceptedAt<=failedAt&&failedAt-acceptedAt<=5000)||
+    !(u.sanction.startedAt>=failedAt&&u.sanction.startedAt<incident+60000))return;
+
+  const store=knowledgeStore();
+  const sessionId=u.knowledgeSession;
+  const session=store?.sessions[sessionId];
+  if(sessionId){
+    const answer=session?.answers?.[0],answeredAt=Date.parse(answer?.at);
+    if(session?.author!=='player'||session.mode!=='system'||session.status!=='completed'||
+      session.answers?.length!==1||answer?.index!==0||answer.outcome!=='wrong'||
+      !(answeredAt>=failedAt&&answeredAt-failedAt<=1000)||
+      (u.questions?.[0]&&answer.question!==knowledgeQuestionKey(u.questions[0])))return;
+  }
+  const next={status:'pending',period:u.period,presentedAt:u.presentedAt,triggerAt:u.triggerAt};
+  if(Array.isArray(u.questions)&&u.questions.length>=3&&u.questions.length<=5&&
+    u.questions.every(rpgUrgentQuestionValid)&&new Set(u.questions.map(q=>q.text)).size===u.questions.length){
+    next.questions=u.questions;
+  }
+  if(session)delete store.sessions[sessionId];
+  r.urgentIncident20261208Repaired=true;
+  try{
+    rpgUrgentSave(next);
+    if(session)knowledgeRevision++;
+  }catch(error){
+    if(session)store.sessions[sessionId]=session;
+    delete r.urgentIncident20261208Repaired;
+    console.error('Réparation de la quête urgente du 8 décembre',error);
+  }
+}
 function rpgUrgentQuizStart(d,u){
-  const required=3+Math.floor(Math.random()*3);
-  const questions=questShuffle(binderQuizBank().filter(rpgUrgentQuestionValid)).slice(0,required);
-  if(questions.length<required)throw new Error('Banque de questions insuffisante.');
+  let questions=u.questions;
+  if(!questions){
+    const required=3+Math.floor(Math.random()*3);
+    questions=questShuffle(binderQuizBank().filter(rpgUrgentQuestionValid)).slice(0,required);
+    if(questions.length<required)throw new Error('Banque de questions insuffisante.');
+  }
   const next={...u,status:'quiz',questions,index:0};
   rpgUrgentDisplay(d,next);
   if(!d.open||!d.querySelector('[data-urgent-answer]')?.getClientRects().length){
@@ -5532,7 +5571,15 @@ function rpgUrgentError(d,error){
 }
 function rpgUrgentDisplay(d,u){
   let body;
-  if(u.status==='pending'){
+  if(u.status==='loading'){
+    body=`${systemTransmissionLabel('Anomalie critique')}<div class="rpg-quest-interference" aria-hidden="true"><span></span><span></span></div>
+    <div class="binder-quiz-loading" role="status">
+      <h2>PRÉPARATION DE L’ÉPREUVE</h2>
+      <p>Le Système génère votre épreuve.</p>
+      <span class="binder-quiz-spinner" aria-hidden="true"></span>
+      <small>Synchronisation des données en cours…</small>
+    </div>`;
+  }else if(u.status==='pending'){
     body=systemTransmissionLabel('Anomalie critique')+'<h2>QUÊTE URGENTE</h2><p>Le Système exige une décision. Acceptez-vous une épreuve sans droit à l’erreur ?</p><div class="row"><button id="urgent-accept" class="primary">Accepter</button><button id="urgent-refuse">Refuser</button></div>';
   }else if(u.status==='quiz'){
     const q=u.questions?.[u.index];
@@ -5542,7 +5589,10 @@ function rpgUrgentDisplay(d,u){
     const won=u.status==='passed';
     body=`${systemTransmissionLabel('Verdict du Système')}<h2>${won?'ÉPREUVE RÉUSSIE':'ÉCHEC D’ÉPREUVE'}</h2><p>${won?'Les archives reconnaissent votre maîtrise. Aucune récompense en XP.':'Une réponse erronée a interrompu définitivement cette épreuve. Une restriction temporaire a été appliquée.'}</p><button id="urgent-result">Continuer</button>`;
   }
-  d.innerHTML=body+systemFooter('MOD_Q_URGENT');
+  const loading=u.status==='loading';
+  d.innerHTML=body+systemFooter(loading?'MOD_Q_URGENT/INIT':'MOD_Q_URGENT');
+  d.classList.toggle('rpg-urgent-loading',loading);
+  d.querySelectorAll('[data-urgent-answer]').forEach(button=>button.disabled=true);
   d.classList.toggle('system-transmission',u.status!=='quiz');
   d.classList.toggle('rpg-quest-complete',u.status==='passed');
   d.scrollTop=0;
@@ -5557,27 +5607,83 @@ function rpgUrgentPrompt(){
   if(!u||!['pending','quiz','passed','failed'].includes(u.status)||u.resultShown||document.querySelector('dialog[open]'))return;
   const d=document.createElement('dialog');
   d.className='rpg-modal rpg-emergency';
+  const answerSelector='[data-urgent-answer]';
+  let initializing=false,answersReadyAt=Infinity,press=null;
+  const eventTime=event=>event.timeStamp>performance.timeOrigin
+    ?event.timeStamp-performance.timeOrigin:event.timeStamp;
+  const lockAnswers=()=>{
+    answersReadyAt=Infinity;
+    press=null;
+    d.querySelectorAll(answerSelector).forEach(button=>button.disabled=true);
+  };
+  const afterPaint=callback=>requestAnimationFrame(()=>requestAnimationFrame(callback));
+  const enableAnswersAfterPaint=()=>{
+    const answers=[...d.querySelectorAll(answerSelector)];
+    if(!answers.length)return;
+    afterPaint(()=>setTimeout(()=>{
+      if(!d.open||!answers[0].isConnected)return;
+      answersReadyAt=performance.now();
+      answers.forEach(button=>button.disabled=false);
+    },500));
+  };
+  const ready=(button,event)=>button&&!button.disabled&&event.isTrusted&&eventTime(event)>=answersReadyAt;
+  d.addEventListener('pointerdown',event=>{
+    const button=event.target.closest(answerSelector);
+    press=event.isPrimary&&event.button===0&&ready(button,event)?{button,id:event.pointerId,released:false}:null;
+  },true);
+  d.addEventListener('pointerup',event=>{
+    if(press?.id===event.pointerId)press.released=event.target.closest(answerSelector)===press.button;
+  },true);
+  d.addEventListener('pointercancel',()=>{press=null},true);
   const display=urgent=>{
     try{rpgUrgentDisplay(d,urgent)}catch(error){
       d.innerHTML=`${systemTransmissionLabel('Anomalie critique')}<h2>QUÊTE URGENTE</h2><button id="urgent-retry" class="primary">Réessayer</button>${systemFooter('MOD_Q_URGENT')}`;
       d.classList.add('system-transmission');
+      d.classList.remove('rpg-urgent-loading');
       rpgUrgentError(d,error);
     }
   };
+  const start=current=>{
+    initializing=true;
+    lockAnswers();
+    d.querySelectorAll('button').forEach(button=>button.disabled=true);
+    display({status:'loading'});
+    // Let the modal paint before running the synchronous question generator.
+    afterPaint(()=>{
+      if(!d.open)return;
+      try{
+        if(state.rpg?.urgent!==current)throw new Error('La proposition de quête a changé.');
+        rpgUrgentQuizStart(d,current);
+      }catch(error){
+        display(state.rpg.urgent);
+        rpgUrgentError(d,error);
+      }finally{
+        initializing=false;
+        enableAnswersAfterPaint();
+      }
+    });
+  };
   display(u);
   d.addEventListener('click',event=>{
+    event.stopPropagation();
     const button=event.target.closest('button');
-    if(!button||!d.contains(button)||!d.open)return;
+    if(initializing||!button||button.disabled||!d.contains(button)||!d.open)return;
     const current=state.rpg?.urgent;
     try{
-      if(button.id==='urgent-retry')display(current);
-      else if(button.id==='urgent-accept'&&current.status==='pending')rpgUrgentQuizStart(d,current);
+      if(button.id==='urgent-retry'){
+        display(current);
+        enableAnswersAfterPaint();
+      }else if(button.id==='urgent-accept'&&current.status==='pending')start(current);
       else if(button.id==='urgent-refuse'&&current.status==='pending'){
         rpgUrgentSave({...current,status:'refused',decidedAt:new Date().toISOString(),sanction:rpgUrgentSanction('refused')});
         d.close();
         rpgNotice('DÉSOBÉISSANCE','Une restriction temporaire a été appliquée jusqu’à 9 h.');
       }else if(button.hasAttribute('data-urgent-answer')&&current.status==='quiz'){
+        const pointerActivation=event.detail>0||Boolean(event.pointerType);
+        if(!ready(button,event)||(pointerActivation&&(!press?.released||press.button!==button)))return;
+        lockAnswers();
         rpgUrgentAnswer(d,current,Number(button.dataset.urgentAnswer));
+        enableAnswersAfterPaint();
       }else if(button.id==='urgent-result'&&['passed','failed'].includes(current.status)){
         rpgUrgentSave({...current,resultShown:true});
         d.close();
@@ -5585,12 +5691,16 @@ function rpgUrgentPrompt(){
     }catch(error){
       display(state.rpg.urgent);
       rpgUrgentError(d,error);
+      enableAnswersAfterPaint();
     }
   });
   document.body.append(d);
   d.addEventListener('cancel',e=>e.preventDefault());
   d.addEventListener('close',()=>{d.remove();queueMicrotask(()=>{rpgUrgentPrompt();rpgNoticeDrain()})},{once:true});
-  try{d.showModal()}catch(error){
+  try{
+    d.showModal();
+    enableAnswersAfterPaint();
+  }catch(error){
     d.remove();
     console.error('Ouverture de la quête urgente',error);
   }

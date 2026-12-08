@@ -351,6 +351,21 @@
   --sys-grid: #ff829708;
   --sys-cyan: #ff9ca7;
 }
+.rpg-urgent-loading .binder-quiz-loading {
+  color: var(--sys-highlight);
+}
+.rpg-urgent-loading .binder-quiz-loading :is(h2, p) {
+  margin: 0;
+}
+.rpg-urgent-loading .binder-quiz-spinner {
+  border-color: var(--sys-line);
+  border-top-color: var(--sys-cyan);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rpg-urgent-loading > .system-signal {
+    animation: system-entry var(--sys-entry) ease-out both;
+  }
+}
 .binder33-day-header { border-color: var(--sys-line); }
 
 .quest-session { flex-wrap: wrap; gap: 10px; align-items: center; }
