@@ -216,7 +216,6 @@
 .worlds-atlas .viz-ring-center strong { color: var(--atlas-red); font-size: clamp(1.34rem,6.8vw,1.9rem); font-weight: 800; line-height: 1; }
 .worlds-atlas .viz-ring-center small { font-size: .68rem; }
 .worlds-atlas .viz-ring-center span { font-size: .66rem; }
-.worlds-atlas .atlas-type-preview { flex: 0 0 100%; min-width: 0; }
 .worlds-atlas .atlas-miniatures {
  display: flex;
  flex-wrap: nowrap;
@@ -226,7 +225,7 @@
  padding: 6px 5px 4px;
 }
 .worlds-atlas .atlas-miniature {
- flex: 0 0 76px;
+ flex: 0 0 90px;
  min-width: 0;
  display: grid;
  justify-items: center;
@@ -251,6 +250,7 @@
 .worlds-atlas .atlas-miniature svg { display: block; width: 100%; height: auto; fill: none; stroke: currentColor; stroke-width: 1.05; }
 .worlds-atlas .atlas-miniature small { font-size: .74rem; line-height: 1.12; color: var(--atlas-soft); overflow-wrap: anywhere; }
 .worlds-atlas .atlas-miniature strong { font-size: .96rem; font-variant-numeric: tabular-nums; line-height: 1; }
+.worlds-atlas .atlas-miniature-amount { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .worlds-atlas .atlas-miniature[data-finish="matte"] > .atlas-miniature-card { background: #281f22; }
 .worlds-atlas .atlas-miniature[data-finish="special"] > .atlas-miniature-card { background: repeating-linear-gradient(45deg,#251820 0 3px,#34232d 3px 4px); }
 .worlds-atlas .atlas-miniature:is([data-finish="shine"],[data-finish="holo"]) > .atlas-miniature-card::after {

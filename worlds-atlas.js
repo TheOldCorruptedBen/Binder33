@@ -132,22 +132,21 @@ function atlasFinish(type) {
 }
 
 function atlasTypes(cards,rows) {
- const preview=rows.length?`<div class="atlas-type-preview" data-atlas-animate="types">
-  <div class="atlas-miniatures">${rows.map(([type,n])=>
-  `<div class="atlas-miniature" data-finish="${atlasFinish(type)}" style="--atlas-finish:${finishColor(type)}">
-   <button type="button" class="atlas-miniature-card" aria-label="Faire pivoter la carte ${esc(type)}"><svg viewBox="0 0 36 45" aria-hidden="true"><rect x="3" y="3" width="30" height="39" rx="4"/><path d="m18 10 8 8-8 9-8-9zM10 33h16m-11 4h6"/></svg></button>
-   <small>${esc(type)}</small><strong aria-label="${atlasPlural(n,'carte')}">${atlasCount(n)}</strong>
-  </div>`).join('')}</div>
- </div>`:'';
  let known=0;
- const ranking=rows.map(([type,n,key],i)=>{
+ const items=rows.map(([type,n])=>{
   known+=n;
-  const prefix=`<span class="stat-type-dot" style="background:${finishColor(type)}"></span>`;
-  return stats220Row(type,`${atlasCount(n)} <small>· ${atlasPercent(n/cards.length)}</small>`,i+1,{filter:'type',value:key,prefix});
+  return `<div class="atlas-miniature" data-finish="${atlasFinish(type)}" style="--atlas-finish:${finishColor(type)}">
+   <button type="button" class="atlas-miniature-card" aria-label="Faire pivoter la carte ${esc(type)}"><svg viewBox="0 0 36 45" aria-hidden="true"><rect x="3" y="3" width="30" height="39" rx="4"/><path d="m18 10 8 8-8 9-8-9zM10 33h16m-11 4h6"/></svg></button>
+   <small>${esc(type)}</small>
+   <span class="atlas-miniature-amount"><strong aria-label="${atlasPlural(n,'carte')}">${atlasCount(n)}</strong> <small>· ${atlasPercent(n/cards.length)}</small></span>
+  </div>`;
  }).join('');
  const missing=cards.length-known;
- return atlasFold('type','Types',atlasPlural(rows.length,'type'),(ranking||statEmpty)+
-  (missing?`<p class="atlas-missing">${atlasPlural(missing,'carte sans type renseigné','cartes sans type renseigné')} · ${atlasPercent(missing/cards.length)}</p>`:''),preview);
+ return `<section class="stat-panel atlas-section" data-atlas-animate="types">
+  <h3>Types <small>${atlasPlural(rows.length,'type')}</small></h3>
+  ${items?`<div class="atlas-miniatures">${items}</div>`:statEmpty}
+  ${missing?`<p class="atlas-missing">${atlasPlural(missing,'carte sans type renseigné','cartes sans type renseigné')} · ${atlasPercent(missing/cards.length)}</p>`:''}
+ </section>`;
 }
 
 const atlasLanguageNames=new Intl.DisplayNames('fr',{type:'language',fallback:'none'});
