@@ -322,6 +322,7 @@ function refreshStatsHomePeriod(context){
  const key=statsHomePeriodKey(context);
  if(!home||home.dataset.homePeriod===key)return;
  const model=statsHomePeriodModel(context),previews=statsHomePeriodPreviews(model);
+ refreshCuriosityPeriod(home,context);
  replaceStatsHomeBlock(home.querySelector('.b33-collection-overview'),statsHomeCollectionMarkup(model));
  replaceStatsHomeBlock(home.querySelector('[data-home-prestige-panel]'),statsHomePrestigeMarkup(context));
  replaceStatsHomeBlock(home.querySelector('.b33-physical'),statsHomePhysicalMarkup(context));
