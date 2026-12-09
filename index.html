@@ -579,18 +579,18 @@ body>nav [data-page="player"]>svg.quest-feedback-error{animation:quest-player-sh
 #shop-location button{margin-top:8px}
 </style><link rel="stylesheet" href="artifacts.css"><link rel="stylesheet" href="prestige.css"><link rel="stylesheet" href="statistics.css"><link rel="stylesheet" href="stats-home.css"><link rel="stylesheet" href="stats-curiosities.css"><link rel="stylesheet" href="system.css"><link rel="stylesheet" href="annual.css"><link rel="stylesheet" href="expedition-view.css"><link rel="stylesheet" href="worlds-atlas.css"><link rel="stylesheet" href="companion-route.css"><link rel="stylesheet" href="treasures-gallery.css"><link rel="stylesheet" href="artisans-worlds.css"><link rel="stylesheet" href="time-echoes.css"><link rel="stylesheet" href="chronicles.css"><link rel="stylesheet" href="achievements.css"><link rel="stylesheet" href="journal-view.css"><link rel="stylesheet" href="journal-chronicles.css"><link rel="stylesheet" href="journal-travel.css"><link rel="stylesheet" href="journal-time.css"><link rel="stylesheet" href="journal-heritage.css"><link rel="stylesheet" href="binder-integrity.css"><link rel="stylesheet" href="card-list.css"></head><body><div id="stats-period-header" hidden></div><main><header>BINDER<em>33/</em> <span class="app-version"></span><div id="collector-title" hidden></div></header><section id="binder-storage-notice" hidden><p role="status">Le Binder a été modifié dans un autre onglet.</p><button type="button" id="binder-storage-refresh">Charger la dernière sauvegarde</button></section><div id="view"></div></main><nav><button data-page="collection"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M8 9h8M8 13h8"/></svg><span>Collection</span></button><button data-page="stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10h4v10M10 20V4h4v16M16 20v-7h4v7"/></svg><span>Stats</span></button><button data-page="achievements"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h8v7a4 4 0 0 1-8 0zM8 5H4v3a4 4 0 0 0 4 4M16 5h4v3a4 4 0 0 1-4 4M12 14v6M8 21h8"/></svg><span>Exploits</span></button><button data-page="journal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6C9 3 5 3 2 5v15c4-2 7-1 10 1 3-2 6-3 10-1V5c-3-2-7-2-10 1v15"/></svg><span>Journal</span></button><button data-page="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/><circle cx="12" cy="12" r="7"/></svg><span>Réglages</span></button></nav><dialog id="editor"></dialog><dialog id="trio-review" class="trio-review" aria-labelledby="trio-review-title"></dialog><dialog id="companion-erasure" aria-labelledby="erasure-title"></dialog><dialog id="deleteConfirm" aria-labelledby="deleteTitle"></dialog><dialog id="memory-dialog" class="memory-dialog" aria-label="Le Souvenir oublié"></dialog><script src="artifacts.js"></script><script src="prestige.js"></script><script src="seasons.js"></script><script src="annual-recap.js"></script><script src="annual-view.js"></script><script src="podiums.js"></script><script src="statistics.js"></script><script src="stats-period.js"></script><script src="knowledge-period.js"></script><script src="knowledge-view.js"></script><script src="stats-measures.js"></script><script src="stats-period-selector.js"></script><script src="stats-home.js"></script><script src="stats-home-period.js"></script><script src="stats-curiosities.js"></script><script src="worlds-atlas.js"></script><script src="worlds-period.js"></script><script src="companion-influence.js"></script><script src="companion-route.js"></script><script src="companion-period.js"></script><script src="treasures-gallery.js"></script><script src="treasure-period.js"></script><script src="artisans-worlds.js"></script><script src="artisans-period.js"></script><script src="time-echoes.js"></script><script src="time-echoes-period.js"></script><script src="shop-renown.js"></script><script src="chronicles.js"></script><script src="chronicles-period.js"></script><script src="chronicles-activity.js"></script><script src="portrait-view.js"></script><script src="quest-campaigns.js"></script><script src="achievement-art.js"></script><script src="achievements-view.js"></script><script src="achievements-notice.js"></script><script src="set-reference.js"></script><script src="progression-notice.js"></script><script src="journal-view.js"></script><script src="journal-chronicles.js"></script><script src="binder-folds.js"></script><script src="journal-travel.js"></script><script src="journal-time.js"></script><script src="journal-capsules.js"></script><script src="journal-heritage.js"></script><script src="journal-discoveries.js"></script><script src="exploration-mission.js"></script><script src="system-fragments.js"></script><script src="binder-integrity.js"></script><script src="card-list.js"></script><script>
 // Single public version after the System awakening.
-const binderRelease = '3.8.61';
-const binderDevelopmentCount = 428;
+const binderRelease = '3.8.62';
+const binderDevelopmentCount = 429;
 const binderEra = 'L’Ère du Prestige';
 function binderVersion() { return binderRelease; }
 const fields={ref:'Référence',name:'Nom',rarity:'Rareté',type:'Type',tcg:'TCG',publisher:'Éditeur',illustrator:'Illustrateur',set:'Set',lang:'Langue',notes:'Notes'}, keys=['tcg','set','rarity','type','lang','publisher','illustrator'];const optionalCardLists=new Set(['publisher','illustrator']);let state,page='collection',query='',sort='binder',filters={},currentPage=1,pageSize=33;const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])), norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim(), ordered=a=>[...new Set(a)].sort((a,b)=>a.localeCompare(b,'fr',{numeric:true,sensitivity:'base'}));const binderStorageKey='binder33-v1';
 let savedBinderState;
-function save(quietProgression=false){
+function save(quietProgression=false, preserveArchives=false){
  if(checkBinderStorage())throw new Error('La collection a changé dans un autre onglet.');
  const capsules=state.capsules;
  const rollbackKey=binderStorageKey+'-before-discoveries-v1';
  const hadRollback=localStorage.getItem(rollbackKey)!==null;
- journalDiscoveriesSync();
+ journalDiscoveriesSync(preserveArchives);
  const previousTreasureHistory=state.treasureHistory;
  treasureCaptureSave();
  let snapshot=JSON.stringify(state);
@@ -2134,9 +2134,10 @@ if(x.origin==='gift'&&!anonymousInput.checked){
  journalAcquisition(x,acquiredAt);
  prestigeAcquired(x,acquiredAt);
 }if(x.vestige&&!c?.vestige){journalInit();journalAdd('vestige',{cardId:x.id,name:x.name,ref:x.ref,tcg:x.tcg});}else if(c?.vestige&&!x.vestige){state.journal.entries=state.journal.entries.filter(e=>!(e.kind==='vestige'&&e.cardId===x.id));}if(c)for(const e of state.journal.entries)if(e.kind==='acquisitions')for(const j of e.cards||[])if(j.id===x.id){j.explorationId=x.explorationId??null;j.boosterChooser=x.boosterChooser;if(c.origin!==x.origin||norm(c.donor)!==norm(x.donor)){j.origin=x.origin;j.donor=x.donor}};if(x.boosterChooser){state.donorNames=donorNames();}companionArrivalSync();const arrivalName=companionArrivalName(x),arrivalNote=$('#f-arrival-note').value.trim();if(arrivalName&&arrivalNote&&!$('#arrival-note-wrap').hidden){const arrival=state.journal.entries.find(e=>e.kind==='companion-arrival'&&norm(e.name)===norm(arrivalName));if(arrival&&!arrival.note)arrival.note=arrivalNote;}state.binderOrderVersion=1;save();const physicalMilestone=!c?binderMilestone(priorOccupancy,binderOccupancy(state.cards),memoryLocation(state.cards.length).binder):null;if(!c)archivePending++;if(state.rpg?.awake){rpgWeeklySync();rpgMonthlySync(null)}render();if(more)edit(null,{...Object.fromEntries(keys.filter(k=>!optionalCardLists.has(k)).map(k=>[k,x[k]])),colors:x.colors});else d.close();if(!c){archiveAnimation(ultimate);playBinderCelebration(physicalMilestone)}}$('#form').onsubmit=e=>{e.preventDefault();commit(false)};if(c&&navigationIds?.includes(c.id)){const snapshot=()=>JSON.stringify({fields:[...d.querySelectorAll('#form input,#form select,#form textarea')].map(el=>[el.id,el.type==='checkbox'?el.checked:el.value]),colors:selected});const initial=snapshot();const move=delta=>{const i=navigationIds.indexOf(c.id),next=state.cards.find(card=>card.id===navigationIds[i+delta]);if(!next)return;const proceed=()=>{edit(next,{},navigationIds);d.scrollTop=0};if(snapshot()===initial){proceed();return}if(confirm('Des modifications ne sont pas enregistrées.\nOK : enregistrer avant de changer de carte.\nAnnuler : autres options.')){d.querySelector('#form').requestSubmit();if(!d.open)proceed();return}if(confirm('Ignorer les modifications et passer à la carte suivante ?\nOK : ignorer.\nAnnuler : rester sur cette carte.'))proceed()};const prev=d.querySelector('#card-prev'),next=d.querySelector('#card-next');if(prev)prev.onclick=()=>move(-1);if(next)next.onclick=()=>move(1)};if(c)$('#form').prepend(document.createRange().createContextualFragment(prestigeBadge(c)));if(c)$('#delete').onclick=()=>{let q=$('#deleteConfirm');q.innerHTML=`<h2 id="deleteTitle">Supprimer cette carte ?</h2><p>${esc(c.name)}</p><small>${esc(c.ref)} · ${esc(c.tcg)}</small><p>Cette action est définitive. Tes exploits déjà débloqués seront conservés.</p><div class="delete-actions"><button id="cancelDelete" autofocus>Annuler</button><button id="confirmDelete" class="confirm-danger">Supprimer</button></div>`;q.showModal();$('#cancelDelete').onclick=()=>q.close();$('#confirmDelete').onclick=()=>{treasureBeginOperation('correction');state.cards=state.cards.filter(x=>x.id!==c.id);save();q.close();d.close();render()}};else $('#more').onclick=()=>commit(true)}
-function updateCapsule(){
+function updateCapsule(quietProgression=false, preserveArchives=false){
  const month=journalDay().slice(0,7);
  state.capsules ||= {};
+ if(preserveArchives&&state.capsules[month]?.discoveries?.sealed){save(quietProgression,preserveArchives);return}
  const rarity=Object.create(null);
  for(const card of state.cards) if(card.rarity){
   const name=rarityLabel(rarityKey(card.rarity));
@@ -2156,17 +2157,70 @@ function updateCapsule(){
   languages:statFieldRows(state.cards,'lang'),
   types:statFieldRows(state.cards,'type'),origins:originRows(state.cards).filter(row=>row.n).map(row=>[row.label,row.n])
  };
- save();
+ save(quietProgression,preserveArchives);
 }
 function journalCapsules(){
  return Object.values(state.capsules||{}).filter(c=>/^\d{4}-(0[1-9]|1[0-2])$/.test(c?.month)).sort((a,b)=>b.month.localeCompare(a.month));
 }
 function donorSettings(){return `<section class="section"><h3>Compagnons</h3><select id="old-donor">${donorNames().map(n=>`<option>${esc(n)}</option>`).join('')}</select><label>Nouveau nom ou valeur à fusionner</label><input id="new-donor" value="${esc(donorNames()[0]||'')}"><label>Fusionner vers un compagnon existant</label><select id="target-donor"><option value="">Choisir une destination</option>${donorNames().map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('')}</select><div class="row"><button id="merge-donor">Renommer / fusionner</button><button id="remove-donor">Supprimer</button></div></section>`}
 // Confort de renommage : le nom existant est prêt à corriger.
-document.addEventListener('focusin',e=>{if(e.target.matches('#tcg-v2-rename,#sv-name,#rv-rename,#tv-name,#lv-name,#pv-name,#iv-name,#cv-name,#new-donor'))e.target.select()},true);
+document.addEventListener('focusin',e=>{if(e.target.matches('#tcg-v2-rename,#sv-name,#rv-rename,#tv-name,#lv-name,#pv-name,#iv-name,#cv-name,#shop-name,#new-donor'))e.target.select()},true);
 document.addEventListener('change',e=>{if(e.target.id==='old-donor'){const field=document.getElementById('new-donor');if(field)field.value=e.target.value}},true);
 const settingsOpen=new Set();function settingsAccordion(label,id,nodes){const d=document.createElement('details');d.className='settings-accordion';d.open=settingsOpen.has(id);const h=document.createElement('summary');h.textContent=label;d.append(h);const body=document.createElement('div');body.className='settings-body';d.append(body);nodes.forEach(n=>body.append(n));d.addEventListener('toggle',()=>{if(d.open)settingsOpen.add(id);else settingsOpen.delete(id)});return d}function organizeSettings(){const v=$('#view'),nodes=[...v.children],title=nodes[1],exp=nodes[2],imp=nodes[3],heading=nodes[4],sections=nodes.slice(5),byKey={};title.querySelector('h3')?.remove();heading.remove();keys.forEach((k,i)=>{byKey[k]=sections[i];byKey[k]?.querySelector('h3')?.remove()});const donor=sections[keys.length];donor?.querySelector('h3')?.remove();const panel=(name,id,items)=>settingsAccordion(name,id,items.filter(Boolean));const panes={tcg:panel('1. TCG','tcg',[byKey.tcg]),set:panel('2. Sets','set',[byKey.set]),rarity:panel('3. Raretés','rarity',[byKey.rarity]),type:panel('4. Types','type',[byKey.type]),lang:panel('5. Langues','lang',[byKey.lang]),illustrator:panel('6. Illustrateurs','illustrator',[byKey.illustrator]),donor:panel('7. Compagnons','donor',[donor]),progress:panel('8. Progression','progress',[title]),publisher:panel('9. Éditeurs','publisher',[byKey.publisher]),backup:panel('10. Sauvegarde et maintenance','backup',[exp,imp])};const audit=document.createElement('section');audit.innerHTML='<button id="auditAchievements">Vérifier les exploits</button>';panes.progress.querySelector('.settings-body').append(audit);v.append(...Object.values(panes));audit.querySelector('button').onclick=auditAchievements}
 function organizeExtraSettings(){const v=$('#view'),mapping={'Liaisons de raretés':'3. Raretés','Éditeurs : associations':'1. TCG','Dates de sortie : associations':'2. Sets','Sets : abréviations':'2. Sets'};for(const node of [...v.children]){if(!node.matches?.('details.settings-accordion'))continue;const label=mapping[node.querySelector(':scope > summary')?.textContent];if(!label)continue;const parent=[...v.children].find(e=>e.querySelector(':scope > summary')?.textContent===label);parent?.querySelector('.settings-body')?.append(node)}}
+function changeSettingsReference(buttonId, choiceId, value, merge, message, mutate, filterKeys=[], source){
+ const button=$('#'+buttonId);
+ if(button.disabled)return;
+ button.disabled=true;
+ try{
+  if(!confirm(message))return;
+  let previous;
+  const previousSave=savedBinderState;
+  const pane=button.closest('#view > details');
+  const section=button.closest('details').querySelector(':scope > summary').textContent;
+  try{
+   if(checkBinderStorage())throw new Error('La collection a changé dans un autre onglet. Recharge la dernière sauvegarde.');
+   previous=structuredClone(state);
+   mutate();
+   updateCapsule(true,true);
+  }catch(error){
+   if(savedBinderState===previousSave){
+    if(previous)state=previous;
+    invalidateSetIndex();
+    invalidateStatsPeriods();
+    console.error(error);
+    alert('Modification impossible. '+(error.name==='QuotaExceededError'?'Le stockage local est plein.':error.message));
+    return;
+   }
+   console.error(error);
+  }
+  for(const key of filterKeys)if(filters[key]===source)filters[key]=value;
+  if(filterKeys.includes('rarity')&&filters.rarityFamily==='raw:'+source)filters.rarityFamily=rarityKey(value);
+  try{
+   settingsV2();
+   const updatedPane=$('#'+pane.id);
+   updatedPane.open=true;
+   const choice=$('#'+choiceId);
+   choice.value=value;
+   choice.dispatchEvent(new Event('change'));
+   const fold=[...updatedPane.querySelectorAll('details')].find(item=>item.querySelector(':scope > summary')?.textContent===section);
+   if(fold)fold.open=true;
+   if(choiceId==='shop-choice')exBanner();
+  }catch(error){
+   console.error(error);
+   alert('Modification enregistrée. Recharge l’application pour actualiser les paramètres.');
+   return;
+  }
+  alert(merge?'Fusion enregistrée.':'Renommage enregistré.');
+ }finally{
+  button.disabled=false;
+ }
+}
+function settingsRenameCollision(key,names,source,target){
+ if(names.some(name=>name!==source&&norm(name)===norm(target)))return true;
+ return Object.keys(state.referenceAliases?.[key]||{}).some(alias=>
+  norm(alias)===norm(target)&&resolveReference(key,alias)!==source);
+}
 function settingsV2(){
  const v=$('#view');
  v.innerHTML='<h2>Paramètres</h2><p class="muted">Nouvelle gestion des paramètres · reconstruction section par section.</p><details class="settings-accordion" id="tcg-v2"><summary>TCG</summary><div class="settings-body"><label for="tcg-v2-choice">Choisir un TCG</label><select id="tcg-v2-choice"></select><label for="tcg-v2-rename">Renommer</label><input id="tcg-v2-rename" placeholder="Nouveau nom du TCG"><button id="tcg-v2-rename-btn">Renommer</button><label for="tcg-v2-merge">Fusionner avec</label><select id="tcg-v2-merge"></select><button id="tcg-v2-merge-btn">Fusionner</button><h3>Alias connus</h3><div id="tcg-v2-aliases"></div><label for="tcg-v2-alias-input">Ajouter un alias</label><input id="tcg-v2-alias-input" placeholder="Nom alternatif"><button id="tcg-v2-alias-add">Ajouter</button></div></details>';
@@ -2203,16 +2257,18 @@ function settingsV2(){
  function change(destination,isMerge){
    const source=choice.value;
    destination=destination.trim();
-   if(!source||!destination||norm(source)===norm(destination)){alert('Choisis deux noms différents.');return}
-   const existing=names().find(t=>norm(t)===norm(destination));
-   if(isMerge&&!existing){alert('Choisis un TCG existant pour la fusion.');return}
+   if(!source||!destination||source===destination){alert('Choisis deux noms différents.');return}
+   const existing=isMerge?names().find(t=>t===destination):names().find(t=>t!==source&&norm(t)===norm(destination));
+   if(isMerge&&(!existing||norm(existing)===norm(source))){alert('Choisis un TCG existant pour la fusion.');return}
    if(!isMerge&&existing){alert('Ce nom existe déjà. Utilise Fusionner.');return}
-   if(!isMerge&&((savedTcgId(destination)&&savedTcgId(destination)!==tcgCanonical(source))||Object.keys(state.referenceAliases?.tcg||{}).some(a=>norm(a)===norm(destination)&&tcgCanonical(a)!==tcgCanonical(source)))){alert('Ce nom est déjà utilisé comme alias.');return}
+   if(!isMerge&&((savedTcgId(destination)&&savedTcgId(destination)!==tcgCanonical(source))||Object.keys(state.referenceAliases?.tcg||{}).some(a=>norm(a)===norm(destination)&&tcgCanonical(resolveReference('tcg',a))!==tcgCanonical(source)))){alert('Ce nom est déjà utilisé comme alias.');return}
    const target=isMerge?existing:destination;
    const builtInTarget=builtInTcgIds.get(tcgKey(target));
    if(!isMerge&&builtInTarget&&builtInTarget!==tcgCanonical(source)){alert('Ce nom est associé à un autre TCG.');return}
-   const count=state.cards.filter(c=>c.tcg===source).length;
-   const cards=state.cards.map(c=>c.tcg===source?{...c,tcg:target}:c);
+   const sourceIdentity=tcgCanonical(source);
+   const belongs=record=>tcgCanonical(resolveReference('tcg',record.tcg))===sourceIdentity;
+   const count=state.cards.filter(belongs).length;
+   const cards=state.cards.map(c=>belongs(c)?{...c,tcg:target}:c);
    if(isMerge){
      const seen=new Set();
      const sourceId=tcgCanonical(source),targetId=tcgCanonical(target);
@@ -2224,38 +2280,33 @@ function settingsV2(){
        seen.add(signature);
      }
    }
-   if(!confirm((isMerge?'Fusionner':'Renommer')+' « '+source+' » vers « '+target+' » ?\n'+count+' carte(s) seront modifiée(s).'))return;
    if(isMerge&&setEntries().some(entry=>tcgCanonical(entry.tcg)===tcgCanonical(source)&&[entry.name,...entry.aliases].some(value=>setEntry(target,value,true)))){
      alert('Les deux TCG ont des sets ou alias homonymes. Renomme les sets concernés avant de fusionner ces TCG.');return;
    }
-   const priorAliases=aliasEntries(source);
-   const sourceId=registerTcg(source);
-   const targetId=isMerge?registerTcg(target):sourceId;
-   if(isMerge){
-     for(const label of Object.keys(state.tcgIdentities)){
-       if(savedTcgId(label)===sourceId)registerTcg(label,targetId);
+   changeSettingsReference(isMerge?'tcg-v2-merge-btn':'tcg-v2-rename-btn','tcg-v2-choice',target,isMerge,
+    (isMerge?'Fusionner':'Renommer')+' « '+source+' » vers « '+target+' » ?\n'+count+' carte(s) seront modifiée(s).',()=>{
+     const priorAliases=aliasEntries(source);
+     const relatedRules=[...(state.setAbbreviations||[]),...(state.setFamilies||[]),...setEntries(),
+      ...state.publisherRules,...state.yearRules].filter(belongs);
+     const sourceId=registerTcg(source,tcgCanonical(source));
+     const targetId=isMerge?registerTcg(target):sourceId;
+     if(isMerge){
+       for(const label of Object.keys(state.tcgIdentities)){
+         if(savedTcgId(label)===sourceId)registerTcg(label,targetId);
+       }
      }
-   }
-   if(state.sheetsExcludedTcgId===sourceId)state.sheetsExcludedTcgId=targetId;
-   registerTcg(target,targetId);
-   if(filters.tcg===source)filters.tcg=target;
-   if(constellationSelected===source)constellationSelected=target;
-   skyLayout=null;
-   state.cards=cards;
-   rememberReference('tcg',source,target);
-   const map=referenceAliases('tcg');
-   for(const alias of priorAliases)if(norm(alias)!==norm(target))map[alias]=target;
-   state.setAbbreviations=(state.setAbbreviations||[]).map(r=>({...r,tcg:r.tcg===source?target:r.tcg}));
-   state.setFamilies=(state.setFamilies||[]).map(r=>({...r,tcg:r.tcg===source?target:r.tcg}));
-   for(const entry of setEntries())if(entry.tcg===source)entry.tcg=target;
-   invalidateSetIndex();
-   renamePublisherRules('tcg',source,target);
-   renameTimeRules('tcg',source,target);
-   journalRenameTCG(source,target);
-   state.lists.tcg=ordered([...new Set(names().map(t=>t===source?target:t))]);
-   if(state.hiddenTcgSeedAliases?.[source]){state.hiddenTcgSeedAliases[target]=[...new Set([...(state.hiddenTcgSeedAliases[target]||[]),...state.hiddenTcgSeedAliases[source]])];delete state.hiddenTcgSeedAliases[source]}
-   save(true);render();
-   const selected=$('#tcg-v2-choice');if(selected){selected.value=target;selected.dispatchEvent(new Event('change'))}
+     if(state.sheetsExcludedTcgId===sourceId)state.sheetsExcludedTcgId=targetId;
+     registerTcg(target,targetId);
+     state.cards=cards;
+     for(const rule of relatedRules)rule.tcg=target;
+     rememberReference('tcg',source,target);
+     const map=referenceAliases('tcg');
+     for(const alias of priorAliases)if(norm(alias)!==norm(target))map[alias]=target;
+     invalidateSetIndex();
+     journalRenameTCG(source,target);
+     state.lists.tcg=ordered([...new Set(names().map(t=>t===source?target:t))]);
+     if(source!==target&&state.hiddenTcgSeedAliases?.[source]){state.hiddenTcgSeedAliases[target]=[...new Set([...(state.hiddenTcgSeedAliases[target]||[]),...state.hiddenTcgSeedAliases[source]])];delete state.hiddenTcgSeedAliases[source]}
+   },['tcg'],source);
  }
  $('#tcg-v2-rename-btn').onclick=()=>change(name.value,false);
  $('#tcg-v2-merge-btn').onclick=()=>change(merge.value,true);
@@ -2361,14 +2412,14 @@ function bindSetsV2(){
  function changeSet(dest,merge){
   const current=entry(),t=tcg(),src=selected();
   dest=dest.trim();
-  if(!current||!t||!dest||src===dest)return;
+  if(!current||!t||!dest||src===dest)return alert('Choisis deux noms différents.');
   const target=setEntry(t,dest,true);
   if(merge&&(!target||target===current)){alert('Choisis un autre set du même TCG.');return}
   if(!merge&&target&&target!==current){alert('Ce nom existe déjà pour ce TCG. Utilise Fusionner.');return}
   if(merge)dest=target.name;
   const sourceFamily=family(),targetFamily=setFamilyFor(t,dest);
   if(merge&&sourceFamily&&targetFamily&&sourceFamily!==targetFamily){alert('Les sets sont dans des regroupements distincts. Délie un regroupement avant de fusionner.');return}
-  const belongs=record=>tcgCanonical(record.tcg)===tcgCanonical(t)&&norm(record.set)===norm(src);
+  const belongs=record=>setEditionKey(record.tcg,record.set)===current.id;
   const affected=state.cards.filter(belongs);
   const proposed=state.cards.map(card=>belongs(card)?{...card,set:dest}:card);
   if(merge){
@@ -2379,23 +2430,25 @@ function bindSetsV2(){
     seen.add(key);
    }
   }
-  if(!confirm((merge?'Fusionner':'Renommer')+' « '+src+' » vers « '+dest+' » ?\n'+affected.length+' carte(s) seront modifiée(s).'))return;
-  state.cards=proposed;
-  for(const rules of [state.setAbbreviations,state.yearRules,state.publisherRules]){
-   for(const rule of [...(rules||[])]){
-    if(!belongs(rule))continue;
-    if(merge&&rules.some(other=>other!==rule&&tcgCanonical(other.tcg)===tcgCanonical(t)&&norm(other.set)===norm(dest)&&norm(other.lang)===norm(rule.lang))){
-     rules.splice(rules.indexOf(rule),1);
-    }else rule.set=dest;
-   }
-  }
-  if(sourceFamily)sourceFamily.members=[...new Set(sourceFamily.members.map(n=>norm(n)===norm(src)?dest:n))];
-  state.setFamilies=(state.setFamilies||[]).filter(f=>f.members.length>=2);
   const retained=merge?target:current;
-  retained.name=dest;
-  retained.aliases=[...new Set([...retained.aliases,...current.aliases,src])].filter(alias=>norm(alias)!==norm(dest));
-  if(merge)state.setRegistry=state.setRegistry.filter(item=>item!==current);
-  invalidateSetIndex();syncSetList();save(true);setSelect(retained.id);
+  changeSettingsReference(merge?'sv-merge-save':'sv-rename','sv-set',retained.id,merge,
+   (merge?'Fusionner':'Renommer')+' « '+src+' » vers « '+dest+' » ?\n'+affected.length+' carte(s) seront modifiée(s).',()=>{
+    state.cards=proposed;
+    for(const rules of [state.setAbbreviations,state.yearRules,state.publisherRules]){
+     for(const rule of [...(rules||[])]){
+      if(!belongs(rule))continue;
+      if(merge&&rules.some(other=>other!==rule&&tcgCanonical(other.tcg)===tcgCanonical(t)&&norm(other.set)===norm(dest)&&norm(other.lang)===norm(rule.lang))){
+       rules.splice(rules.indexOf(rule),1);
+      }else rule.set=dest;
+     }
+    }
+    if(sourceFamily)sourceFamily.members=[...new Set(sourceFamily.members.map(n=>norm(n)===norm(src)?dest:n))];
+    state.setFamilies=(state.setFamilies||[]).filter(f=>f.members.length>=2);
+    retained.name=dest;
+    retained.aliases=[...new Set([...retained.aliases,...current.aliases,src])].filter(alias=>norm(alias)!==norm(dest));
+    if(merge)state.setRegistry=state.setRegistry.filter(item=>item!==current);
+    invalidateSetIndex();syncSetList();
+  },['set','setGroup'],current.id);
  }
  el('rename').onclick=()=>changeSet(el('name').value,false);
  el('merge-save').onclick=()=>changeSet(el('merge').value,true);
@@ -2532,20 +2585,19 @@ function bindRaritiesV2(){
   if(!old||!dest||old===dest)return alert('Choisis deux noms différents.');
   const exists=options('rarity').includes(dest);
   if(merge&&!exists)return alert('Choisis une rareté de destination.');
-  if(!merge&&exists)return alert('Ce nom existe déjà. Utilise Fusionner.');
-  const aliasTarget=resolveReference('rarity',dest);
-  if(!merge&&aliasTarget!==dest&&aliasTarget!==old)return alert('Ce nom est déjà utilisé comme alias.');
+  if(!merge&&settingsRenameCollision('rarity',options('rarity'),old,dest))return alert('Ce nom existe déjà. Utilise Fusionner si nécessaire.');
   const count=state.cards.filter(c=>c.rarity===old).length;
-  if(!confirm((merge?'Fusionner':'Renommer')+' « '+old+' » vers « '+dest+' » ?\n'+count+' carte(s) seront modifiée(s).'))return;
-  prestigeRename('rarity',old,dest,merge);
-  state.cards.forEach(c=>{if(c.rarity===old)c.rarity=dest});
-  state.lists.rarity=ordered([...new Set(options('rarity').map(n=>n===old?dest:n))]);
-  renameRarityFamily(old,dest);
-  state.rarityAliases=state.rarityAliases||{};
-  if(!state.rarityAliases[dest]&&state.rarityAliases[old])state.rarityAliases[dest]=state.rarityAliases[old];
-  delete state.rarityAliases[old];
-  rememberReference('rarity',old,dest);
-  save();render();const p=document.querySelector('#rarities-v2');if(p){p.open=true;const c=p.querySelector('#rv-choice');c.value=dest;c.dispatchEvent(new Event('change'))}
+  changeSettingsReference(merge?'rv-merge-save':'rv-rename-save','rv-choice',dest,merge,
+   (merge?'Fusionner':'Renommer')+' « '+old+' » vers « '+dest+' » ?\n'+count+' carte(s) seront modifiée(s).',()=>{
+    prestigeRename('rarity',old,dest,merge);
+    state.cards.forEach(c=>{if(c.rarity===old)c.rarity=dest});
+    state.lists.rarity=ordered([...new Set(options('rarity').map(n=>n===old?dest:n))]);
+    renameRarityFamily(old,dest);
+    state.rarityAliases=state.rarityAliases||{};
+    if(!state.rarityAliases[dest]&&state.rarityAliases[old])state.rarityAliases[dest]=state.rarityAliases[old];
+    delete state.rarityAliases[old];
+    rememberReference('rarity',old,dest);
+  },['rarity'],old);
  }
  el('rv-rename-save').onclick=()=>change(false);
  el('rv-merge-save').onclick=()=>change(true);
@@ -2667,23 +2719,25 @@ function bindTypesV2(){
  el('tv-color-reset').onclick=()=>{const v=selected();if(!v||!confirm('Réinitialiser la couleur de « '+v+' » ?'))return;if(state.finishColors)delete state.finishColors[norm(v)];save();redraw(v)};
  el('tv-create').onclick=()=>{const n=el('tv-new').value.trim();if(!n)return alert('Indique un nom de type.');if(existing(n)||aliasExists(n))return alert('Ce type ou cet alias existe déjà.');state.lists.type=ordered([...options('type'),n]);save();redraw(n);el('tv-new').value=''};
  function change(merge){
-  const old=selected(),target=merge?el('tv-target').value:el('tv-name').value.trim();if(!old||!target||norm(old)===norm(target))return alert('Choisis deux types différents.');
+  const old=selected(),target=merge?el('tv-target').value:el('tv-name').value.trim();if(!old||!target||old===target)return alert('Choisis deux types différents.');
   if(merge&&!existing(target))return alert('Choisis un type de destination.');
-  if(!merge&&(existing(target)||aliasExists(target)))return alert('Ce nom existe déjà. Utilise Fusionner si nécessaire.');
+  if(!merge&&settingsRenameCollision('type',options('type'),old,target))return alert('Ce nom existe déjà. Utilise Fusionner si nécessaire.');
   const count=state.cards.filter(c=>c.type===old).length;
-  if(!confirm((merge?'Fusionner':'Renommer')+' « '+old+' » vers « '+target+' » ?\n'+count+' carte(s) seront modifiée(s).'))return;
-  state.cards.forEach(c=>{if(c.type===old)c.type=target});
-  state.lists.type=ordered([...new Set(options('type').map(n=>n===old?target:n))]);
-  state.finishColors=state.finishColors||{};
-  const oldColor=state.finishColors[norm(old)],newColor=state.finishColors[norm(target)];
-  if(oldColor&&(!merge||!newColor))state.finishColors[norm(target)]=oldColor;
-  if(norm(old)!==norm(target))delete state.finishColors[norm(old)];
-  if(finishShines(old))setFinishShine(target,true);
-  setFinishShine(old,false);
-  prestigeRename('type',old,target,merge);
-  rememberReference('type',old,target);
-  save();render();
-  const p=document.querySelector('#types-v2');if(p){p.open=true;const c=p.querySelector('#tv-choice');c.value=target;c.dispatchEvent(new Event('change'))}
+  changeSettingsReference(merge?'tv-merge':'tv-rename','tv-choice',target,merge,
+   (merge?'Fusionner':'Renommer')+' « '+old+' » vers « '+target+' » ?\n'+count+' carte(s) seront modifiée(s).',()=>{
+    state.cards.forEach(c=>{if(c.type===old)c.type=target});
+    state.lists.type=ordered([...new Set(options('type').map(n=>n===old?target:n))]);
+    state.finishColors=state.finishColors||{};
+    const oldColor=state.finishColors[norm(old)],newColor=state.finishColors[norm(target)];
+    if(oldColor&&(!merge||!newColor))state.finishColors[norm(target)]=oldColor;
+    if(norm(old)!==norm(target))delete state.finishColors[norm(old)];
+    if(norm(old)!==norm(target)){
+     if(finishShines(old))setFinishShine(target,true);
+     setFinishShine(old,false);
+    }
+    prestigeRename('type',old,target,merge);
+    rememberReference('type',old,target);
+  },['type'],old);
  }
  el('tv-rename').onclick=()=>change(false);
  el('tv-merge').onclick=()=>change(true);
@@ -2728,21 +2782,34 @@ function bindLanguagesV2(){
  el('lv-flag-reset').onclick=()=>{const v=selected();if(!v||!confirm('Réinitialiser le drapeau de « '+v+' » ?'))return;if(state.flags)delete state.flags[v];save();redraw(v)};
  el('lv-create').onclick=()=>{const n=el('lv-new').value.trim();if(!n)return alert('Indique une langue.');if(existing(n)||aliasExists(n))return alert('Cette langue ou cet alias existe déjà.');state.lists.lang=ordered([...options('lang'),n]);const symbol=el('lv-new-flag').value.trim();if(symbol){state.flags=state.flags||{};state.flags[n]=symbol}save();redraw(n);el('lv-new').value='';el('lv-new-flag').value=''};
  function change(merge){
-  const old=selected(),target=merge?el('lv-target').value:el('lv-name').value.trim();if(!old||!target||norm(old)===norm(target))return alert('Choisis deux langues différentes.');
+  const old=selected(),target=merge?el('lv-target').value:el('lv-name').value.trim();if(!old||!target||old===target)return alert('Choisis deux langues différentes.');
   if(merge&&!existing(target))return alert('Choisis une langue de destination.');
-  if(!merge&&(existing(target)||aliasExists(target)))return alert('Ce nom existe déjà. Utilise Fusionner si nécessaire.');
-  const cards=state.cards.map(c=>({...c,lang:c.lang===old?target:c.lang})),seen=new Set();
-  for(const c of cards){const key=JSON.stringify([...['tcg','set','ref','lang','type'].map(k=>norm(c[k])),c.firstEdition===true]);if(seen.has(key))return alert('Opération impossible : elle créerait des cartes en doublon.');seen.add(key)}
+  if(!merge&&settingsRenameCollision('lang',options('lang'),old,target))return alert('Ce nom existe déjà. Utilise Fusionner si nécessaire.');
+  const cards=state.cards.map(c=>c.lang===old?{...c,lang:target}:c);
+  if(merge){
+   const seen=new Set();
+   for(const c of cards.filter(card=>norm(card.lang)===norm(target))){
+    const key=JSON.stringify([tcgCanonical(c.tcg),setEditionKey(c.tcg,c.set),norm(c.ref),norm(c.type),c.firstEdition===true]);
+    if(seen.has(key))return alert('Opération impossible : elle créerait des cartes en doublon.');
+    seen.add(key);
+   }
+  }
   const count=state.cards.filter(c=>c.lang===old).length;
-  if(!confirm((merge?'Fusionner':'Renommer')+' « '+old+' » vers « '+target+' » ?\n'+count+' carte(s) seront modifiée(s).'))return;
-  state.cards=cards;
-  state.lists.lang=ordered([...new Set(options('lang').map(n=>n===old?target:n))]);
-  state.flags=state.flags||{};
-  if(state.flags[old]&&(!merge||!state.flags[target]))state.flags[target]=state.flags[old];
-  if(old!==target)delete state.flags[old];
-  prestigeRename('lang',old,target,merge);
-  rememberReference('lang',old,target);
-  save();render();const p=document.querySelector('#languages-v2');if(p){p.open=true;const c=p.querySelector('#lv-choice');c.value=target;c.dispatchEvent(new Event('change'))}
+  changeSettingsReference(merge?'lv-merge':'lv-rename','lv-choice',target,merge,
+   (merge?'Fusionner':'Renommer')+' « '+old+' » vers « '+target+' » ?\n'+count+' carte(s) seront modifiée(s).',()=>{
+    state.cards=cards;
+    state.lists.lang=ordered([...new Set(options('lang').map(n=>n===old?target:n))]);
+    state.flags=state.flags||{};
+    if(state.flags[old]&&(!merge||!state.flags[target]))state.flags[target]=state.flags[old];
+    if(old!==target)delete state.flags[old];
+    renameTimeRules('lang',old,target);
+    const exploration=exActive();
+    if(Array.isArray(exploration?.knownLanguages)){
+     exploration.knownLanguages=[...new Set(exploration.knownLanguages.map(name=>norm(name)===norm(old)?norm(target):name))];
+    }
+    prestigeRename('lang',old,target,merge);
+    rememberReference('lang',old,target);
+  },['lang'],old);
  }
  el('lv-rename').onclick=()=>change(false);
  el('lv-merge').onclick=()=>change(true);
@@ -2784,20 +2851,20 @@ function bindPublishersV2(){
  choice.onchange=()=>redraw();
  el('pv-create').onclick=()=>{const n=el('pv-new').value.trim();if(!n)return alert('Indique un nom d’éditeur.');if(existing(n)||aliasExists(n))return alert('Cet éditeur ou cet alias existe déjà.');state.lists.publisher=ordered([...options('publisher'),n]);save();redraw(n);el('pv-new').value=''};
  function change(merge){
-  const old=selected(),target=merge?el('pv-target').value:el('pv-name').value.trim();if(!old||!target||norm(old)===norm(target))return alert('Choisis deux noms différents.');
+  const old=selected(),target=merge?el('pv-target').value:el('pv-name').value.trim();if(!old||!target||old===target)return alert('Choisis deux noms différents.');
   if(merge&&!existing(target))return alert('Choisis un éditeur de destination.');
-  if(!merge&&(existing(target)||aliasExists(target)))return alert('Ce nom existe déjà. Utilise Fusionner si nécessaire.');
+  if(!merge&&settingsRenameCollision('publisher',options('publisher'),old,target))return alert('Ce nom existe déjà. Utilise Fusionner si nécessaire.');
   const count=state.cards.filter(c=>cardPublishers(c).includes(old)).length,ruleCount=(state.publisherRules||[]).filter(r=>r.publisher===old).length;
-  if(!confirm((merge?'Fusionner':'Renommer')+' « '+old+' » vers « '+target+' » ?\n'+count+' carte(s) et '+ruleCount+' association(s) seront mises à jour.'))return;
-  for(const card of state.cards){
-   const names=cardPublishers(card);
-   if(names.includes(old))setCardCredits(card,'publisher',names.map(name=>name===old?target:name));
-  }
-  renamePublisherRules('publisher',old,target);
-  state.lists.publisher=ordered([...new Set(options('publisher').map(n=>n===old?target:n))]);
-  rememberReference('publisher',old,target);
-  save();render();
-  const p=document.querySelector('#publishers-v2');if(p){p.open=true;const c=p.querySelector('#pv-choice');c.value=target;c.dispatchEvent(new Event('change'))}
+  changeSettingsReference(merge?'pv-merge':'pv-rename','pv-choice',target,merge,
+   (merge?'Fusionner':'Renommer')+' « '+old+' » vers « '+target+' » ?\n'+count+' carte(s) et '+ruleCount+' association(s) seront mises à jour.',()=>{
+    for(const card of state.cards){
+     const names=cardPublishers(card);
+     if(names.includes(old))setCardCredits(card,'publisher',names.map(name=>name===old?target:name));
+    }
+    renamePublisherRules('publisher',old,target);
+    state.lists.publisher=ordered([...new Set(options('publisher').map(n=>n===old?target:n))]);
+    rememberReference('publisher',old,target);
+  },['publisher'],old);
  }
  el('pv-rename').onclick=()=>change(false);
  el('pv-merge').onclick=()=>change(true);
@@ -2842,22 +2909,24 @@ function bindIllustratorsV2(){
  el('iv-studio').onchange=()=>{const name=selected();if(name){setIllustratorStudio(name,el('iv-studio').checked);save()}};
  el('iv-create').onclick=()=>{const n=el('iv-new').value.trim();if(!n)return alert('Indique un nom d’illustrateur.');if(forbidden(n))return alert('« Aucun crédit » est un statut, pas un illustrateur.');if(existing(n)||aliasExists(n))return alert('Cet illustrateur ou cet alias existe déjà.');state.lists.illustrator=ordered([...options('illustrator'),n]);save();redraw(n);el('iv-new').value=''};
  function change(merge){
-  const old=selected(),target=merge?el('iv-target').value:el('iv-name').value.trim();if(!old||!target||norm(old)===norm(target))return alert('Choisis deux noms différents.');
+  const old=selected(),target=merge?el('iv-target').value:el('iv-name').value.trim();if(!old||!target||old===target)return alert('Choisis deux noms différents.');
   if(forbidden(target))return alert('« Aucun crédit » est un statut, pas un illustrateur.');
   if(merge&&!existing(target))return alert('Choisis un illustrateur de destination.');
-  if(!merge&&(existing(target)||aliasExists(target)))return alert('Ce nom existe déjà. Utilise Fusionner si nécessaire.');
+  if(!merge&&settingsRenameCollision('illustrator',options('illustrator'),old,target))return alert('Ce nom existe déjà. Utilise Fusionner si nécessaire.');
   const count=state.cards.filter(c=>cardIllustrators(c).includes(old)).length;
-  if(!confirm((merge?'Fusionner':'Renommer')+' « '+old+' » vers « '+target+' » ?\n'+count+' carte(s) seront modifiée(s).'))return;
-  for(const card of state.cards){
-    const names=cardIllustrators(card);
-    if(names.includes(old))setCardIllustrators(card,names.map(name=>name===old?target:name));
-  }
-  if(!merge&&illustratorIsStudio(old))setIllustratorStudio(target,true);
-  setIllustratorStudio(old,false);
-  state.lists.illustrator=ordered([...new Set(options('illustrator').map(n=>n===old?target:n))]);
-  rememberReference('illustrator',old,target);
-  save();render();
-  const p=document.querySelector('#illustrators-v2');if(p){p.open=true;const c=p.querySelector('#iv-choice');c.value=target;c.dispatchEvent(new Event('change'))}
+  changeSettingsReference(merge?'iv-merge':'iv-rename','iv-choice',target,merge,
+   (merge?'Fusionner':'Renommer')+' « '+old+' » vers « '+target+' » ?\n'+count+' carte(s) seront modifiée(s).',()=>{
+    for(const card of state.cards){
+      const names=cardIllustrators(card);
+      if(names.includes(old))setCardIllustrators(card,names.map(name=>name===old?target:name));
+    }
+    if(norm(old)!==norm(target)){
+     if(!merge&&illustratorIsStudio(old))setIllustratorStudio(target,true);
+     setIllustratorStudio(old,false);
+    }
+    state.lists.illustrator=ordered([...new Set(options('illustrator').map(n=>n===old?target:n))]);
+    rememberReference('illustrator',old,target);
+  },['illustrator'],old);
  }
  el('iv-rename').onclick=()=>change(false);
  el('iv-merge').onclick=()=>change(true);
@@ -3005,20 +3074,20 @@ function bindCompanionsV2(){
  choice.onchange=()=>redraw();
  el('cv-create').onclick=()=>{const n=el('cv-new').value.trim();if(!n||reservedCompanion(n))return alert('Indiquez un nom de compagnon.');if(names().some(v=>norm(v)===norm(n)))return alert('Ce compagnon existe déjà.');state.donorNames=ordered([...(state.donorNames||[]),n]);save();redraw(n);el('cv-new').value=''};
  function change(merge){
-  const old=selected(),target=merge?el('cv-target').value:el('cv-name').value.trim();if(!old||!target||norm(old)===norm(target))return alert('Choisis deux noms différents.');
+  const old=selected(),target=merge?el('cv-target').value:el('cv-name').value.trim();if(!old||!target||old===target)return alert('Choisis deux noms différents.');
   if(merge&&!names().includes(target))return alert('Choisis un compagnon de destination.');
   if(!merge&&reservedCompanion(target))return alert('Indiquez un nom de compagnon.');
-  if(!merge&&names().some(v=>norm(v)===norm(target)))return alert('Ce nom existe déjà. Utilise Fusionner si nécessaire.');
-  if(!confirm((merge?'Fusionner':'Renommer')+' « '+old+' » vers « '+target+' » ?\nLes cartes, les hauts faits et les événements liés seront mis à jour.'))return;
-  state.cards.forEach(c=>{if(c.donor===old)c.donor=target;if(c.boosterChooser===old)c.boosterChooser=target});
-  for(const e of state.journal?.entries||[]){
-   if(e.kind==='acquisitions')for(const c of e.cards||[]){if(c.donor===old)c.donor=target;if(c.boosterChooser===old)c.boosterChooser=target}
-   if(e.kind==='companion-arrival'&&e.name===old)e.name=target;
-  }
-  companionRename(old,target);
-  state.donorNames=ordered([...(state.donorNames||[]).filter(n=>n!==old),target]);
-  save();render();
-  const p=document.querySelector('#companions-v2');if(p){p.open=true;const c=p.querySelector('#cv-choice');c.value=target;c.dispatchEvent(new Event('change'))}
+  if(!merge&&names().some(v=>v!==old&&norm(v)===norm(target)))return alert('Ce nom existe déjà. Utilise Fusionner si nécessaire.');
+  changeSettingsReference(merge?'cv-merge':'cv-rename','cv-choice',target,merge,
+   (merge?'Fusionner':'Renommer')+' « '+old+' » vers « '+target+' » ?\nLes cartes, les hauts faits et les événements liés seront mis à jour.',()=>{
+    state.cards.forEach(c=>{if(c.donor===old)c.donor=target;if(c.boosterChooser===old)c.boosterChooser=target});
+    for(const e of state.journal?.entries||[]){
+     if(e.kind==='acquisitions')for(const c of e.cards||[]){if(c.donor===old)c.donor=target;if(c.boosterChooser===old)c.boosterChooser=target}
+     if(e.kind==='companion-arrival'&&e.name===old)e.name=target;
+    }
+    companionRename(old,target,merge);
+    state.donorNames=ordered([...(state.donorNames||[]).filter(n=>n!==old),target]);
+  },['donor', 'boosterChooser'],old);
  }
  el('cv-rename').onclick=()=>change(false);
  el('cv-merge').onclick=()=>change(true);
@@ -3043,10 +3112,27 @@ function bindShopsV2(){
  pane.innerHTML='<summary>Échoppes</summary><div class="settings-body"><label for="shop-choice">Choisir une Échoppe</label><select id="shop-choice"></select><p id="shop-count" class="muted"></p><details class="settings-accordion settings-subaccordion" id="shop-location-panel"><summary>Adresse et repère</summary><div class="settings-body"><fieldset id="shop-location"><label for="shop-country">Pays</label><select id="shop-country"><option value="">Choisir un pays</option></select><label for="shop-city">Ville ou code postal</label><input id="shop-city" maxlength="100"><button type="button" id="shop-city-search" disabled>Rechercher la ville</button><div id="shop-city-matches" hidden><label for="shop-city-result">Ville à placer</label><select id="shop-city-result"></select></div><label for="shop-address">Adresse postale (facultative)</label><input id="shop-address" maxlength="250"><p id="shop-location-status" class="muted" role="status"></p><button type="button" id="shop-location-save">Enregistrer</button> <button type="button" id="shop-location-clear" hidden>Retirer la localisation</button></fieldset></div></details><details class="settings-accordion settings-subaccordion"><summary>Renommer</summary><div class="settings-body"><label for="shop-name">Nouveau nom</label><input id="shop-name"><button type="button" id="shop-rename">Renommer</button></div></details><details class="settings-accordion settings-subaccordion"><summary>Fusionner</summary><div class="settings-body"><label for="shop-target">Échoppe de destination</label><select id="shop-target"></select><button type="button" id="shop-merge">Fusionner</button></div></details><details class="settings-accordion settings-subaccordion"><summary>Supprimer</summary><div class="settings-body"><p class="muted">Les cartes seront conservées, seul le nom de l’Échoppe sera retiré.</p><button type="button" id="shop-delete">Supprimer cette Échoppe</button></div></details></div>';
  $('#view').append(pane);const q=id=>pane.querySelector('#'+id);
  function redraw(selected){const names=shopNames();q('shop-choice').innerHTML=names.map(n=>'<option value="'+esc(n)+'">'+esc(n)+'</option>').join('');if(selected&&names.includes(selected))q('shop-choice').value=selected;const name=q('shop-choice').value;q('shop-count').textContent=state.cards.filter(c=>norm(c.shop)===norm(name)&&['booster','bulk','purchase'].includes(c.origin)).length+' carte(s) associée(s)';q('shop-target').innerHTML=names.filter(n=>n!==name).map(n=>'<option value="'+esc(n)+'">'+esc(n)+'</option>').join('');q('shop-name').value=name}
- function rename(from,to){moveShopLocation(from,to);renownRenameShop(from,to);state.cards.forEach(c=>{if(norm(c.shop)===norm(from))c.shop=to});const trip=exActive();if(trip&&norm(trip.activeShop)===norm(from))trip.activeShop=to;state.shopNames=shopNames().filter(n=>norm(n)!==norm(from)&&norm(n)!==norm(to));if(to)state.shopNames.push(to);save();render();const p=document.querySelector('#shops-v2');if(p){p.open=true;p.querySelector('#shop-choice').value=to;p.querySelector('#shop-choice').dispatchEvent(new Event('change'))}}
+ function changeShop(merge){
+  const from=q('shop-choice').value,to=(merge?q('shop-target'):q('shop-name')).value.trim();
+  if(!from||!to||from===to)return alert('Choisis deux noms différents.');
+  if(!merge&&shopNames().some(name=>name!==from&&norm(name)===norm(to)))return alert('Cette Échoppe existe déjà. Utilise Fusionner.');
+  changeSettingsReference(merge?'shop-merge':'shop-rename','shop-choice',to,merge,
+   (merge?'Fusionner':'Renommer')+' « '+from+' » vers « '+to+' » ?',()=>{
+      const match=name=>norm(name)===norm(from);
+      moveShopLocation(from,to);
+      renownRenameShop(from,to);
+      for(const card of state.cards)if(match(card.shop))card.shop=to;
+      for(const trip of exList()){
+       if(match(trip.activeShop))trip.activeShop=to;
+       if(Array.isArray(trip.shops))trip.shops=exUnique(trip.shops.map(name=>match(name)?to:name));
+       if(Array.isArray(trip.knownShops))trip.knownShops=[...new Set(trip.knownShops.map(name=>match(name)?norm(to):name))];
+      }
+      state.shopNames=ordered([...shopNames().filter(name=>!match(name)&&norm(name)!==norm(to)),to]);
+   },['shop'],from);
+ }
  q('shop-choice').onchange=()=>redraw(q('shop-choice').value);
- q('shop-rename').onclick=()=>{const from=q('shop-choice').value,to=q('shop-name').value.trim();if(!from||!to)return alert('Renseigne un nom.');if(norm(from)!==norm(to)&&shopNames().some(n=>norm(n)===norm(to)))return alert('Cette Échoppe existe déjà. Utilise Fusionner.');rename(from,to)};
- q('shop-merge').onclick=()=>{const from=q('shop-choice').value,to=q('shop-target').value;if(!from||!to||from===to)return;if(confirm('Fusionner « '+from+' » dans « '+to+' » ?'))rename(from,to)};
+ q('shop-rename').onclick=()=>changeShop(false);
+ q('shop-merge').onclick=()=>changeShop(true);
  q('shop-delete').onclick=()=>{const from=q('shop-choice').value;if(!from||!confirm('Supprimer « '+from+' » ? Les cartes seront conservées mais leur Échoppe effacée.'))return;setShopLocation(from,null);const trip=exActive();if(trip&&norm(trip.activeShop)===norm(from))delete trip.activeShop;state.cards.forEach(c=>{if(norm(c.shop)===norm(from))c.shop=''});state.shopNames=shopNames().filter(n=>norm(n)!==norm(from));save();render();const p=document.querySelector('#shops-v2');if(p)p.open=true};
  redraw();
  bindShopLocation(pane);
@@ -3674,7 +3760,7 @@ function companionFeats(name,n,x){const cards=state.cards.filter(c=>c.origin==='
 {id:'secret1',name:'Le Porteur de légende',desc:'Offrir une relique légendaire.',secret:true,ok:cards.some(c=>c.relic)},
 {id:'secret2',name:'Le Passeur de mondes',desc:'Offrir des cartes de cinq TCG différents.',secret:true,ok:new Set(cards.map(c=>tcgCanonical(c.tcg))).size>=5},
 {id:'secret3',name:'Le Retour du roi',desc:'Reprendre le trône après un règne précédent.',secret:true,ok:x.leader===name&&x.reigns.some(r=>r.name===name)}];}
-function companionRename(o,n){
+function companionRename(o,n,merge){
  const match=v=>norm(v)===norm(o);
  for(const e of exList())if(Array.isArray(e.people))e.people=exUnique(e.people.map(v=>match(v)?n:v));
  for(const e of state.journal?.entries||[]){
@@ -3682,8 +3768,8 @@ function companionRename(o,n){
   if(e.kind==='arc'&&match(e.leader))e.leader=n;
   if(e.kind==='rivalry')for(const key of ['from','to'])if(match(e[key]))e[key]=n;
  }
- for(const capsule of Object.values(state.capsules||{})){
-  if(!capsule.donors?.some(([name])=>match(name)))continue;
+ for(const capsule of merge?Object.values(state.capsules||{}):[]){
+  if(capsule.discoveries?.sealed||!capsule.donors?.some(([name])=>match(name)))continue;
   const counts=new Map();
   for(const [name,count] of capsule.donors){
    const key=match(name)||norm(name)===norm(n)?n:name;
@@ -5762,6 +5848,7 @@ function exNarrative(e,cardCount){
 }
 function exReport(e){
  const cards=exCards(e),tcgs=tcgCounts(cards),people=e.people||[];
+ const knownWorlds=explorationKnownWorlds(e);
  const shops=exUnique([...(e.shops||[]),...cards.map(c=>c.shop)]);
  const minutes=exMinutes(e);
  const duration=chronicleDuration(minutes);
@@ -5769,7 +5856,7 @@ function exReport(e){
   '<p>'+duration+' · '+exCount(cards.length,'carte')+' · '+tcgs.length+' TCG · '+exCount(shops.length,'échoppe')+'</p>'+
   '<p><strong>Compagnons :</strong> '+esc(people.join(', ')||'En solitaire')+'</p>'+
   '<p><strong>Univers explorés</strong><br>'+(tcgs.map(([name,total])=>'<strong>'+esc(name)+'</strong> · '+exCount(total,'carte')+
-   (e.knownTCG&&!e.knownTCG.includes(norm(name))?' · <strong style="color:#e7b75c">Nouveau TCG</strong>':'')).join('<br>')||
+   (e.knownTCG&&!knownWorlds.has(tcgCanonical(name))?' · <strong style="color:#e7b75c">Nouveau TCG</strong>':'')).join('<br>')||
    'Aucun')+'</p>'+
   '<p><strong>Échoppes</strong><br>'+(shops.map(name=>'<strong>'+esc(name)+'</strong> · '+
    exCount(cards.filter(c=>norm(c.shop)===norm(name)).length,'carte')+

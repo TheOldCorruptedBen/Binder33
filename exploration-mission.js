@@ -124,13 +124,17 @@ function explorationMissionNarrative(exploration,report) {
  return opening;
 }
 
+function explorationKnownWorlds(exploration){
+ return new Set((exploration.knownTCG||[]).map(key=>
+  /^(?:tcg|local-tcg|legacy-tcg):/.test(key)?key:tcgCanonical(key)));
+}
+
 function explorationCaptureMission(exploration,rows) {
  const {cards,removed,all,ledger}=rows;
  const acquired=new Set(all.map(card=>String(card.id)));
  const prestige=prestigeExplorationSummary(cards,exploration,ledger);
  const worlds=tcgCounts(all);
- const knownWorlds=new Set((exploration.knownTCG||[]).map(key=>
-  /^(?:tcg|local-tcg|legacy-tcg):/.test(key)?key:tcgCanonical(key)));
+ const knownWorlds=explorationKnownWorlds(exploration);
  const knows=key=>Array.isArray(exploration[key]);
  const closed=Date.parse(exploration.end);
  const during=entry=>{

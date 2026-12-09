@@ -162,6 +162,18 @@ function statsSortAcquisitions(rows,time,location){
  });
 }
 
+function applyRenamedReferenceLabels(card){
+ if(card.tcg)card.tcg=tcgLabel(tcgCanonical(card.tcg),card.tcg);
+ if(card.set)card.set=resolveSetName(card.tcg,card.set);
+ for(const key of ['rarity','type','lang','publisher','illustrator']){
+  if(card[key])card[key]=resolveReference(key,card[key]);
+ }
+ for(const key of ['publisher','illustrator']){
+  const secondary=key+'Secondary';
+  if(card[secondary])card[secondary]=resolveReference(key,card[secondary]);
+ }
+}
+
 function statsScopedCard(row){
  // Use the journal for membership. The matching live print supplies
  // descriptive fields missing from the old journal and current credit flags.
@@ -175,6 +187,7 @@ function statsScopedCard(row){
   if(Object.hasOwn(current,field))card[field]=current[field];
   else if(['selfPublished','releaseDate','publisher','publisherSecondary','illustrator','illustratorSecondary','illustratorUncredited'].includes(field))delete card[field];
  }
+ applyRenamedReferenceLabels(card);
  return card;
 }
 

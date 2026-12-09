@@ -17,7 +17,7 @@ function journalCaptureDiscovery(record,card,value){
 
 function journalDiscoveryRecordId(record){
  if(record.id!=null)return record.id;
- const matches=state.cards.filter(card=>statsHistoricalPrintMatches(card,record)&&norm(card.type)===norm(record.type));
+ const matches=state.cards.filter(card=>statsHistoricalPrintMatches(card,record)&&norm(card.type)===norm(resolveReference('type',record.type)));
  return matches.length===1?matches[0].id:null;
 }
 
@@ -76,6 +76,12 @@ function journalDiscoveryCards(capsule,rows,livePolicy) {
  return rows.map(({record,current,id,day})=>{
   const saved=record.discovery??record;
   const card={...journalDiscoveryCard(saved),id,day};
+  if(livePolicy){
+   applyRenamedReferenceLabels(card);
+   for(const field of ['shop','donor','boosterChooser']){
+    if(Object.hasOwn(record,field))card[field]=record[field];
+   }
+  }
   // Legacy reference cards can fill descriptive blanks. Keep their source
   // separate from the archived data and from acquisition-time Prestige.
   const estimated=[];
@@ -195,7 +201,7 @@ function journalArchiveSnapshot(ledger) {
  return {version:1,sealed:true,cards:archives,summary:journalDiscoveryStats(archives)};
 }
 
-function journalDiscoveriesSync() {
+function journalDiscoveriesSync(preserveArchives=false) {
  const current=journalDay().slice(0,7),capsules=state.capsules;
  if(!capsules?.[current]||!Array.isArray(state.journal?.entries))return;
  const entries=state.journal.entries;
@@ -216,12 +222,12 @@ function journalDiscoveriesSync() {
  }
  const ledger=journalDiscoveryLedger();
  const updated={...capsules};
- if(!capsules[journalUndatedPeriod]?.discoveries){
+ if(!preserveArchives&&!capsules[journalUndatedPeriod]?.discoveries){
   const archive=journalArchiveSnapshot(ledger);
   if(archive)updated[journalUndatedPeriod]={discoveries:archive};
  }
  for(const capsule of journalCapsules()){
-  if(capsule.month>current)continue;
+  if(capsule.month>current||(preserveArchives&&capsule.month!==current))continue;
   const existing=capsule.discoveries;
   if(existing?.sealed)continue;
   if(capsule.month!==current&&existing){
@@ -241,7 +247,7 @@ function journalDiscoveriesSync() {
  }
  state.capsules=updated;
  journalDiscoveryBinder=state;
- journalDiscoveryKey=key;
+ journalDiscoveryKey=preserveArchives?'':key;
 }
 
 function journalDiscoveryPeriod(capsule) {
