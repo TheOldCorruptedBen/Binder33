@@ -1,6 +1,6 @@
 'use strict';
 // RELEASE START
-const RELEASE = 'e16b1cc9ccc0e524fa51';
+const RELEASE = '620f2198f6089cced537';
 const REQUIRED = {
  "achievement-art.js": "sha256-MYRQra9hsIymLjMka3k/1QczqQcMc/tVWr951YyM3O0=",
  "achievements-notice.js": "sha256-dnUHt0SWeljXeXERUIR/uIfJYzOBcKosHBcoJDB1Ndo=",
@@ -10,7 +10,7 @@ const REQUIRED = {
  "artifacts.js": "sha256-88TZvp+KGmHEmHZPcmIa9MN1Nsh7FueboEfe2WJIaKo=",
  "artisans-period.js": "sha256-XGbbkDOlwCKoLYPa0wlw4WfEiJzOb1BeavwIY1XSbEg=",
  "artisans-worlds.js": "sha256-XUNduBIK3k/lGxMT8nyYINoutTHCODvjRGWDfOvZUYw=",
- "binder-app.js": "sha256-6XpwAVCkEDwqT/taWaV6GuBi6MSPiJahbOU5T3YKEXk=",
+ "binder-app.js": "sha256-iMqheUZGL2EVYzhtMKfKXKXF8OuP8s4EL6W8gVswGyM=",
  "binder-folds.js": "sha256-daWH0IARdaQBnX//CNWi9VcwvdYGy5wI4aGKTLqW4z8=",
  "binder-integrity.js": "sha256-b5tYYPiqLvkXwv8MC7x5xKJuL24hPSsI0i3717Ncw4U=",
  "binder-navigation.js": "sha256-su7wt9qZkmkC/WC/brsBuzDQoWKpEx7jwT+MVAqQDOc=",
@@ -26,7 +26,7 @@ const REQUIRED = {
  "companion-route.js": "sha256-SErHMBKeBWEI2Mf7xKpyJSiN8SVzdlpkA3PnuP5qnwc=",
  "exploration-mission.js": "sha256-CD3bwLDgZhU0KU1QELqFVrvmK9PheBHbdWKkcIGx5u8=",
  "icon.png": "sha256-jN8mEjlVTNJTsdZ+46CqFL+381yp8oGy3AVFY6XLgqE=",
- "index.html": "sha256-jto1Zn7776zpJ3NKuskOaaJUYAqDz3ImNgE4Wn5Ofig=",
+ "index.html": "sha256-4rx2dHcG0RuN0sjEy9RL38V/dDLGQi3/Us3Zk0XIV7g=",
  "journal-capsules.js": "sha256-jtRE8lkN0u7Yfs/5ZQVr1frQH7ME6KSgvpEsHU4vyaM=",
  "journal-chronicles.js": "sha256-p2rc4Ntqp1akFjbWGxz5+958yqjt+toB6Zc3oruWkrE=",
  "journal-discoveries.js": "sha256-4Sfw0NKrtO5rPrfK23soj/CQRFHvjrEE2ME+PJp2P0g=",

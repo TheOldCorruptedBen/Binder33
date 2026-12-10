@@ -1,6 +1,6 @@
 // Single public version after the System awakening.
-const binderRelease = '3.9.0';
-const binderDevelopmentCount = 430;
+const binderRelease = '3.9.1';
+const binderDevelopmentCount = 431;
 const binderEra = 'L’Ère du Prestige';
 function binderVersion() { return binderRelease; }
 const fields={ref:'Référence',name:'Nom',rarity:'Rareté',type:'Type',tcg:'TCG',publisher:'Éditeur',illustrator:'Illustrateur',set:'Set',lang:'Langue',notes:'Notes'}, keys=['tcg','set','rarity','type','lang','publisher','illustrator'];const optionalCardLists=new Set(['publisher','illustrator']);let state,page='collection',query='',sort='binder',filters={},currentPage=1,pageSize=33;const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])), norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim(), ordered=a=>[...new Set(a)].sort((a,b)=>a.localeCompare(b,'fr',{numeric:true,sensitivity:'base'}));
@@ -473,6 +473,140 @@ function shopMapGeometry(countries,rows,boundaries,france,germanBoundaries){
  const departments=frenchLines(boundaries?.departments||[])+germanLines(germanBoundaries?.districts);
  return {paths,neighbors,regions,departments,paris:france?frenchLines(shopParisArrondissements):'',communeTiles,parisBounds,spanKm:600/(scale*factor)*111*Math.cos(47*Math.PI/180),points:rows.map(({location})=>place([location.lon,location.lat]).map(Number))};
 }
+const shopMapPinWidth=16,shopMapPinHeight=22,shopMapPinMargin=4,shopMapHitPadding=2;
+const shopMapPinSpacingX=shopMapPinWidth+shopMapPinMargin;
+const shopMapPinSpacingY=shopMapPinHeight+shopMapPinMargin;
+
+function shopMapMarkerLayout(points,scale){
+ const groups=[],seeds=new Map();
+ const cellKey=(col,row)=>col+','+row;
+ // Work in CSS pixels. A translation of the camera does not change the layout.
+ points.forEach(([px,py],index)=>{
+  const x=px*scale,y=py*scale;
+  const col=Math.floor(x/shopMapPinSpacingX),row=Math.floor(y/shopMapPinSpacingY);
+  let group;
+  for(let dy=-1;dy<=1;dy++){
+   for(let dx=-1;dx<=1;dx++){
+    for(const candidate of seeds.get(cellKey(col+dx,row+dy))||[]){
+     if(group&&group.indices[0]<candidate.indices[0])continue;
+     // Every pair of pins in a group must be close, even along a chain.
+     if(Math.max(candidate.right,x)-Math.min(candidate.left,x)>=shopMapPinSpacingX||
+        Math.max(candidate.bottom,y)-Math.min(candidate.top,y)>=shopMapPinSpacingY)continue;
+     group=candidate;
+    }
+   }
+  }
+  if(group){
+   group.left=Math.min(group.left,x);
+   group.right=Math.max(group.right,x);
+   group.top=Math.min(group.top,y);
+   group.bottom=Math.max(group.bottom,y);
+   group.indices.push(index);
+  }else{
+   group={left:x,right:x,top:y,bottom:y,indices:[index]};
+   groups.push(group);
+   const key=cellKey(col,row);
+   if(!seeds.has(key))seeds.set(key,[]);
+   seeds.get(key).push(group);
+  }
+ });
+
+ const pinHit={x:-shopMapPinWidth/2-shopMapHitPadding,y:-shopMapPinHeight-shopMapHitPadding,
+  width:shopMapPinSpacingX,height:shopMapPinSpacingY};
+ // Individual pins are obstacles. Use the same grid to look them up when placing a badge.
+ const badges=new Map(),badgeAnchors=new Map(),placed=[];
+ function visitCells(left,top,right,bottom,visit){
+  for(let row=Math.floor(top/shopMapPinSpacingY);row<=Math.floor(bottom/shopMapPinSpacingY);row++){
+   for(let col=Math.floor(left/shopMapPinSpacingX);col<=Math.floor(right/shopMapPinSpacingX);col++){
+    if(visit(cellKey(col,row)))return true;
+   }
+  }
+  return false;
+ }
+ function blocked(x,y,hit){
+  const left=x+hit.x,right=left+hit.width,top=y+hit.y,bottom=top+hit.height;
+  const rx=pinHit.width/2;
+  return visitCells(left,top,right,bottom,key=>badges.get(key)?.some(badge=>
+   left<badge.right&&right>badge.left&&top<badge.bottom&&bottom>badge.top))||
+   visitCells(left-rx,top-pinHit.y-pinHit.height,right+rx,bottom-pinHit.y,key=>
+    seeds.get(key)?.some(pin=>pin.indices.length===1&&
+     left<pin.left+rx&&right>pin.left-rx&&top<pin.top+pinHit.y+pinHit.height&&bottom>pin.top+pinHit.y));
+ }
+ const directions=[[0,1],[0,-1],[1,0],[-1,0],[1,1],[-1,1],[1,-1],[-1,-1]];
+ function freeSpot(centerX,centerY,hit,limit){
+  if(!blocked(centerX,centerY,hit))return [centerX,centerY];
+  for(let offset=4;offset<=limit;offset+=4){
+   for(const [dx,dy] of directions){
+    const distance=dx&&dy?offset*Math.SQRT1_2:offset;
+    const x=centerX+dx*distance,y=centerY+dy*distance;
+    if(!blocked(x,y,hit))return [x,y];
+   }
+  }
+  return null;
+ }
+ function badgeWidth(count){return Math.max(34,String(count).length*8+18)}
+ const pending=[];
+ let left=Infinity,top=Infinity,right=-Infinity,bottom=-Infinity;
+ for(const group of groups){
+  if(group.indices.length===1){
+   group.x=group.left;
+   group.y=group.top;
+   group.hit=pinHit;
+   placed.push(group);
+   continue;
+  }
+  group.centerX=(group.left+group.right)/2;
+  group.centerY=(group.top+group.bottom-shopMapPinHeight)/2;
+  left=Math.min(left,group.centerX);
+  top=Math.min(top,group.centerY);
+  right=Math.max(right,group.centerX);
+  bottom=Math.max(bottom,group.centerY);
+  pending.push(group);
+ }
+ // Place central badges first, where finding space is hardest in a dense view.
+ const midX=(left+right)/2,midY=(top+bottom)/2;
+ const distance=group=>Math.max(Math.abs(group.centerX-midX),Math.abs(group.centerY-midY));
+ pending.sort((a,b)=>distance(a)-distance(b));
+ for(const group of pending){
+  const capsuleWidth=badgeWidth(group.indices.length);
+  const halfWidth=capsuleWidth/2+0.7+shopMapHitPadding,halfHeight=10+0.7+shopMapHitPadding;
+  const hit={x:-halfWidth,y:-halfHeight,width:2*halfWidth,height:2*halfHeight};
+  const {centerX,centerY}=group;
+  const local=freeSpot(centerX,centerY,hit,24);
+  if(!local){
+   // In a dense area two badges may need the same space. Combine them only
+   // near the original anchor of the first badge, without growing by propagation.
+   const nearX=halfWidth*1.5,nearY=halfHeight*1.5;
+   let nearby;
+   visitCells(centerX-nearX,centerY-nearY,centerX+nearX,centerY+nearY,key=>
+    nearby=badgeAnchors.get(key)?.find(badge=>
+     Math.abs(badge.centerX-centerX)<nearX&&Math.abs(badge.centerY-centerY)<nearY&&
+     badgeWidth(badge.indices.length+group.indices.length)===badge.capsuleWidth));
+   if(nearby){
+    for(const index of group.indices)nearby.indices.push(index);
+    nearby.left=Math.min(nearby.left,group.left);
+    nearby.right=Math.max(nearby.right,group.right);
+    nearby.top=Math.min(nearby.top,group.top);
+    nearby.bottom=Math.max(nearby.bottom,group.bottom);
+    continue;
+   }
+  }
+  const [x,y]=local||freeSpot(centerX,centerY,hit,Infinity);
+  const bounds={left:x-halfWidth,right:x+halfWidth,top:y-halfHeight,bottom:y+halfHeight};
+  visitCells(bounds.left,bounds.top,bounds.right,bounds.bottom,key=>{
+   if(!badges.has(key))badges.set(key,[]);
+   badges.get(key).push(bounds);
+  });
+  const badge={...group,indices:group.indices.slice(),x,y,hit,capsuleWidth};
+  const key=cellKey(Math.floor(centerX/shopMapPinSpacingX),Math.floor(centerY/shopMapPinSpacingY));
+  if(!badgeAnchors.has(key))badgeAnchors.set(key,[]);
+  badgeAnchors.get(key).push(badge);
+  placed.push(badge);
+ }
+ for(const group of placed)group.key=group.indices.join(',');
+ return placed.sort((a,b)=>a.indices[0]-b.indices[0]);
+}
+
 function bindShopMapInteraction(content,{points,spanKm,communeTiles,parisBounds},rows){
  const svg=content.querySelector('.shop-map-svg');
  const geography=svg.querySelector('.shop-map-geography');
@@ -494,9 +628,58 @@ function bindShopMapInteraction(content,{points,spanKm,communeTiles,parisBounds}
   }
   return standardZoom;
  }
- let zoom=1,x=0,y=0,groups=[],selected=null,frame=0;
+ let zoom=1,x=0,y=0,selected=null,frame=0;
+ let pixelsPerUnit=svg.getScreenCTM()?.a||1,layoutScale=0,groups=[];
+ const nodes=new Map(),settledLayouts=new Map();
  const clamp=(value,min,max)=>Math.min(max,Math.max(min,value));
- function draw(){
+ function drawMarkers(preview=false){
+  const scale=zoom*pixelsPerUnit;
+  const relayout=scale!==layoutScale;
+  if(relayout){
+   groups=settledLayouts.get(scale)||shopMapMarkerLayout(points,scale);
+   layoutScale=scale;
+  }
+  if(!preview&&!settledLayouts.has(scale)){
+   settledLayouts.set(scale,groups);
+   if(settledLayouts.size>4)settledLayouts.delete(settledLayouts.keys().next().value);
+  }
+  markers.setAttribute('transform',`translate(${x} ${y}) scale(${1/pixelsPerUnit})`);
+  const left=-x*pixelsPerUnit,top=-y*pixelsPerUnit;
+  const right=left+width*pixelsPerUnit,bottom=top+height*pixelsPerUnit;
+  const visible=new Set();
+  groups.forEach((group,i)=>{
+   const {x:mx,y:my,indices,capsuleWidth,hit,key}=group;
+   if(mx+hit.x+shopMapHitPadding>=right||mx+hit.x+hit.width-shopMapHitPadding<=left||
+      my+hit.y+shopMapHitPadding>=bottom||my+hit.y+hit.height-shopMapHitPadding<=top)return;
+   visible.add(key);
+   let pin=nodes.get(key);
+   if(!pin){
+    const count=indices.length,row=rows[indices[0]];
+    const label=count>1?count+' échoppes':row.name+' · '+row.location.city;
+    const symbol=count>1
+     ?`<rect class="shop-map-capsule" x="${-capsuleWidth/2}" y="-10" width="${capsuleWidth}" height="20" rx="10"/><text class="shop-map-count" y="0.36em">${count}</text>`
+     :'<path class="shop-map-pin" d="M0 0C-2-4-8-9-8-14a8 8 0 0 1 16 0C8-9 2-4 0 0Z"/><circle class="shop-map-pin-center" cy="-14" r="3"/>';
+    pin=document.createElementNS(svg.namespaceURI,'g');
+    pin.setAttribute('tabindex','0');
+    pin.setAttribute('role','button');
+    pin.setAttribute('aria-label',label);
+    pin.innerHTML=`<rect x="${hit.x}" y="${hit.y}" width="${hit.width}" height="${hit.height}" fill="transparent"/><g class="shop-map-symbol">${symbol}</g>`;
+    pin.setAttribute('transform',`translate(${mx} ${my})`);
+    pin.setAttribute('aria-pressed',String(indices.includes(selected)));
+    nodes.set(key,pin);
+    markers.append(pin);
+   }else if(relayout){
+    pin.setAttribute('transform',`translate(${mx} ${my})`);
+   }
+   if(pin.dataset.mapGroup!==String(i))pin.dataset.mapGroup=i;
+  });
+  for(const [key,pin] of nodes){
+   if(visible.has(key))continue;
+   pin.remove();
+   nodes.delete(key);
+  }
+ }
+ function draw(preview=false){
   geography.setAttribute('transform',`translate(${x} ${y}) scale(${zoom})`);
   const visibleKm=spanKm/zoom;
   regions.setAttribute('display',visibleKm>260||zoom===1?'inline':'none');
@@ -504,32 +687,15 @@ function bindShopMapInteraction(content,{points,spanKm,communeTiles,parisBounds}
   const closeup=zoom>1&&visibleKm<=60;
   paris.setAttribute('display',closeup?'inline':'none');
   drawCommunes(closeup,zoom,x,y,width,height);
-  const units=width/(svg.clientWidth||width);
-  groups=[];
-  points.forEach(([px,py],index)=>{
-   const sx=px*zoom+x,sy=py*zoom+y;
-   if(sx<0||sx>width||sy<0||sy>height)return;
-   const group=groups.find(group=>Math.hypot(group.x-sx,group.y-sy)<44*units);
-   if(group)group.indices.push(index);
-   else groups.push({x:sx,y:sy,indices:[index]});
-  });
-  markers.innerHTML=groups.map(({x,y,indices},i)=>{
-   const count=indices.length,row=rows[indices[0]];
-   const label=count>1?count+' échoppes':row.name+' · '+row.location.city;
-   const capsuleWidth=Math.max(34,String(count).length*8+18);
-   const symbol=count>1
-    ?`<rect class="shop-map-capsule" x="${-capsuleWidth/2}" y="-10" width="${capsuleWidth}" height="20" rx="10"/><text class="shop-map-count" y="0.36em">${count}</text>`
-    :'<path class="shop-map-pin" d="M0 0C-2-4-8-9-8-14a8 8 0 0 1 16 0C8-9 2-4 0 0Z"/><circle class="shop-map-pin-center" cy="-14" r="3"/>';
-   return `<g transform="translate(${x} ${y}) scale(${units})" data-map-group="${i}" tabindex="0" role="button" aria-pressed="${selected!==null&&indices.includes(selected)}" aria-label="${esc(label)}"><circle r="22" fill="transparent"/><g class="shop-map-symbol">${symbol}</g></g>`;
-  }).join('');
+  drawMarkers(preview);
   zoomIn.disabled=zoom>=zoomLimit((width/2-x)/zoom,(height/2-y)/zoom);
   zoomOut.disabled=reset.disabled=zoom===1;
  }
- function setCamera(next,left,top){
+ function setCamera(next,left,top,preview=false){
   zoom=clamp(next,1,parisZoom);
   x=clamp(left,width*(1-zoom),0);
   y=clamp(top,height*(1-zoom),0);
-  draw();
+  draw(preview);
  }
  function stopMotion(){
   if(frame)cancelAnimationFrame(frame);
@@ -552,10 +718,15 @@ function bindShopMapInteraction(content,{points,spanKm,communeTiles,parisBounds}
   function step(now){
    if(!svg.isConnected){frame=0;return}
    const t=clamp((now-start)/duration,0,1),ease=t*t*(3-2*t);
-   const scale=fromZoom*(target/fromZoom)**ease;
-   setCamera(scale,width/2-(centerX+(targetX-centerX)*ease)*scale,height/2-(centerY+(targetY-centerY)*ease)*scale);
-   if(t<1)frame=requestAnimationFrame(step);
-   else{frame=0;setCamera(target,left,top);done?.()}
+   if(t<1){
+    const scale=fromZoom*(target/fromZoom)**ease;
+    setCamera(scale,width/2-(centerX+(targetX-centerX)*ease)*scale,height/2-(centerY+(targetY-centerY)*ease)*scale,true);
+    frame=requestAnimationFrame(step);
+   }else{
+    frame=0;
+    setCamera(target,left,top);
+    done?.();
+   }
   }
   frame=requestAnimationFrame(step);
  }
@@ -570,25 +741,15 @@ function bindShopMapInteraction(content,{points,spanKm,communeTiles,parisBounds}
  function activate(index,keyboard){
   const group=groups[index];
   if(!group)return;
-  const coordinates=group.indices.map(i=>points[i]);
-  const [px,py]=coordinates[0];
-  const farthest=Math.max(...coordinates.map(([a,b])=>Math.hypot(a-px,b-py)));
-  const separation=farthest?44*width/(svg.clientWidth||width)/farthest:Infinity;
-  const centerX=(Math.min(...coordinates.map(point=>point[0]))+Math.max(...coordinates.map(point=>point[0])))/2;
-  const centerY=(Math.min(...coordinates.map(point=>point[1]))+Math.max(...coordinates.map(point=>point[1])))/2;
+  const scale=zoom*pixelsPerUnit;
+  const centerX=(group.left+group.right)/(2*scale);
+  const centerY=(group.top+group.bottom)/(2*scale);
   const maxZoom=zoomLimit(centerX,centerY);
-  const canSplit=group.indices.length>1&&separation<=maxZoom&&zoom<maxZoom;
+  const separation=zoom/Math.max(
+   (group.right-group.left)/shopMapPinSpacingX,(group.bottom-group.top)/shopMapPinSpacingY);
   clearSelection();
-  animateCamera(canSplit?Math.max(separation*1.005,zoom*1.005):maxZoom,centerX,centerY,width/2,height/2,()=>{
-   if(!canSplit){showSelection(group,keyboard);return}
-   const remaining=groups.findIndex(candidate=>candidate.indices.includes(group.indices[0]));
-   if(remaining>=0&&group.indices.every(i=>groups[remaining].indices.includes(i))){
-    if(zoom<maxZoom)animateCamera(maxZoom,centerX,centerY,width/2,height/2,()=>showSelection(group,keyboard));
-    else showSelection(group,keyboard);
-   }else if(keyboard){
-    markers.querySelector(`[data-map-group="${remaining}"]`)?.focus();
-   }
-  });
+  const next=group.indices.length>1?Math.max(zoom,Math.min(Math.max(zoom*1.05,separation*1.05),maxZoom)):maxZoom;
+  animateCamera(next,centerX,centerY,width/2,height/2,()=>showSelection(group,keyboard));
  }
  function showSelection(group,keyboard){
   selected=group.indices[0];
@@ -632,7 +793,7 @@ function bindShopMapInteraction(content,{points,spanKm,communeTiles,parisBounds}
   // Panning away from Paris preserves the current scale until the user zooms out.
   const limit=Math.max(zoom,zoomLimit(px,py));
   const scale=clamp(zoom*afterDistance/beforeDistance,1,limit);
-  setCamera(scale,afterX-px*scale,afterY-py*scale);
+  setCamera(scale,afterX-px*scale,afterY-py*scale,pointers.size>1);
  };
  const release=event=>pointers.delete(event.pointerId);
  svg.onpointerup=svg.onpointercancel=svg.onlostpointercapture=release;
@@ -650,8 +811,12 @@ function bindShopMapInteraction(content,{points,spanKm,communeTiles,parisBounds}
  draw();
  if(typeof ResizeObserver!=='undefined'){
   const observer=new ResizeObserver(()=>{
-   if(svg.isConnected)draw();
-   else observer.disconnect();
+   if(!svg.isConnected){observer.disconnect();return}
+   const scale=svg.getScreenCTM()?.a;
+   if(scale&&scale!==pixelsPerUnit){
+    pixelsPerUnit=scale;
+    drawMarkers();
+   }
   });
   observer.observe(svg);
  }
