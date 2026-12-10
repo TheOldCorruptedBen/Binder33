@@ -73,6 +73,7 @@ function journalDiscoveryCards(capsule,rows,livePolicy) {
  const canVerify=capsule?.month!==journalDay().slice(0,7)&&Number.isFinite(capsule?.prestige?.total)&&
   rows.some(({record})=>!Number.isFinite(record.discovery?.prestige??record.prestige));
  if(canVerify&&members)sealed=renownSealedPrestige(capsule,members);
+ const liveDetail=livePolicy&&prestigeDetailsFor(state.cards,prestigeScaleVersion,prestigeScaleVersion,livePolicy.groups);
  return rows.map(({record,current,id,day})=>{
   const saved=record.discovery??record;
   const card={...journalDiscoveryCard(saved),id,day};
@@ -102,7 +103,7 @@ function journalDiscoveryCards(capsule,rows,livePolicy) {
      else delete card[field];
     }
    }
-   card.prestige=prestigeDetail(current,prestigeScaleVersion,state.cards,prestigeScaleVersion,livePolicy.groups).total;
+   card.prestige=liveDetail(current).total;
    card.scale=prestigeScaleVersion;
    card.rarityBasis=livePolicy.basis;
    card.prestigeSource='live';
@@ -197,7 +198,8 @@ function journalArchiveSnapshot(ledger) {
  // An unresolved historical record must not become an undated card.
  if(ledger.some(row=>row.id==null)&&foundation?.count!==cards.length)return null;
  if(!cards.length&&foundation?.count)return null;
- const archives=cards.map(card=>({...journalDiscoveryCard(card),id:card.id,prestige:prestigeValue(card),scale:prestigeScaleVersion}));
+ const value=prestigeValuesFor();
+ const archives=cards.map(card=>({...journalDiscoveryCard(card),id:card.id,prestige:value(card),scale:prestigeScaleVersion}));
  return {version:1,sealed:true,cards:archives,summary:journalDiscoveryStats(archives)};
 }
 
@@ -213,7 +215,7 @@ function journalDiscoveriesSync(preserveArchives=false) {
  for(const capsule of Object.values(capsules))if(capsule.month)signature.push(capsule.month,Boolean(capsule.discoveries),capsule.discoveries?.sealed);
  const key=JSON.stringify(signature);
  if(journalDiscoveryBinder===state&&journalDiscoveryKey===key)return;
- const backup=binderStorageKey+'-before-discoveries-v1';
+ const backup=binderDiscoveryBackupKey;
  try{
   if(savedBinderState&&!localStorage.getItem(backup))localStorage.setItem(backup,savedBinderState);
  }catch{

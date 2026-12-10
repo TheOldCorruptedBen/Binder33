@@ -191,9 +191,16 @@ function curiosityPeopleAndShops(cards,add){
     `Cette carte réunit les crédits de ${names.join(' et ')} sur la même illustration.`,'',joint.id);
   }
  }
- for(const [name,count] of publisherRows(cards)){
-  const works=cards.filter(card=>cardPublishers(card).includes(name));
-  const worlds=tcgCounts(works);
+ const editionsByPublisher=new Map();
+ for(const card of cards){
+  for(const name of cardPublishers(card)){
+   if(!editionsByPublisher.has(name))editionsByPublisher.set(name,[]);
+   editionsByPublisher.get(name).push(card);
+  }
+ }
+ const publishers=[...editionsByPublisher].sort(([a,left],[b,right])=>right.length-left.length||a.localeCompare(b,'fr'));
+ for(const [name,works] of publishers){
+  const count=works.length,worlds=tcgCounts(works);
   if(worlds.length>=2)add('artisans','guild-worlds',name,
    `Cette Guilde relie ${curiosityCount(worlds.length,'monde')} à travers ${curiosityCount(count,'carte')} portant son crédit d’édition.`,'',norm(name));
  }
@@ -266,16 +273,26 @@ function curiosityChronicle(context,add){
  }
 }
 
+const curiosityStaticItems=new WeakMap();
 function curiosityPool(context){
- const {cards,distributions}=atlasPeriodModel(context);
+ const atlas=atlasPeriodModel(context),{cards,distributions}=atlas;
  const items=[];
  const add=(theme,model,headline,text,closing='',subject='')=>{
   items.push({theme,model,headline,text,closing,id:JSON.stringify([model,subject])});
  };
  if(cards.length){
-  curiosityDiversity(cards,distributions,add);
+  // These two families depend on the atlas, not on the time of consultation.
+  let staticItems=curiosityStaticItems.get(atlas);
+  if(!staticItems){
+   curiosityDiversity(cards,distributions,add);
+   const diversity=items.splice(0);
+   curiosityPeopleAndShops(cards,add);
+   staticItems={diversity,people:items.splice(0)};
+   curiosityStaticItems.set(atlas,staticItems);
+  }
+  items.push(...staticItems.diversity);
   curiosityTimeAndTreasure(context,cards,add);
-  curiosityPeopleAndShops(cards,add);
+  items.push(...staticItems.people);
  }
  curiosityChronicle(context,add);
  if(!items.length&&cards.length===1){

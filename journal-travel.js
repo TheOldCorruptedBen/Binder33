@@ -88,12 +88,23 @@ function travelElapsed(exploration) {
  return Number.isFinite(start)&&Number.isFinite(end)&&end>=start?end-start:null;
 }
 
+function travelCompleted(){
+ return [...new Map(exCompleted().map(exploration=>[String(exploration.id),exploration])).values()]
+  .sort((a,b)=>String(b.end).localeCompare(String(a.end)));
+}
+
+function travelReportDay(entry,exploration){
+ const date=Date.parse(exploration.end);
+ const day=entry?.day;
+ return /^\d{4}-\d{2}-\d{2}$/.test(day||'')&&Number.isFinite(Date.parse(day))?day:
+  Number.isFinite(date)?journalDay(new Date(date)):'';
+}
+
 function travelHistory(entries) {
  const reports=new Map(entries.filter(entry=>entry.kind==='exploration-report')
   .map(entry=>[String(entry.explorationId),entry]));
  const acquisitions=prestigeExplorationAcquisitions(entries);
- const completed=[...new Map(exCompleted().map(exploration=>[String(exploration.id),exploration])).values()]
-  .sort((a,b)=>String(b.end).localeCompare(String(a.end)));
+ const completed=travelCompleted();
  const byExploration=prestigeExplorationAssociations(completed,acquisitions);
  return completed.map(exploration=>{
   const id=String(exploration.id);
@@ -103,9 +114,7 @@ function travelHistory(entries) {
   const archivedPrestige=new Map(removed.map(record=>[String(record.id),record.discovery?.prestige??record.prestige]));
   const knownCards=cards.length>0||exploration.prestigeTracked===true;
   const date=Date.parse(exploration.end);
-  const reportDay=entry?.day;
-  const day=/^\d{4}-\d{2}-\d{2}$/.test(reportDay||'')&&Number.isFinite(Date.parse(reportDay))?reportDay:
-   Number.isFinite(date)?journalDay(new Date(date)):'';
+  const day=travelReportDay(entry,exploration);
   const prestigeSummary=prestigeExplorationSummary(live,exploration,acquisitions);
   return {exploration,entry,id,day,endedAt:Number.isFinite(date)?date:null,cards,cardCount:knownCards?cards.length:null,
    diversity:knownCards&&cards.every(card=>tcgCanonical(card.tcg))?tcgCounts(cards).length:null,
@@ -295,13 +304,14 @@ function travelReportShops(row,shops) {
 function travelReportTreasures(row,liveIds) {
  const {cards,exploration,prestigeSummary,entry,id}=row;
  const best=prestigeSummary?.best;
+ let liveValue;
  return `<details class="travel-treasures"${entry?'':` data-journal-fold="trip-treasures-${esc(id)}"`}>
   <summary>${travelReportGlyph('treasures')}<span><strong>Les trésors rapportés</strong>
     <small>${travelCardCount(row)}</small></span>${travelChevron}</summary>
   ${cards.length?`<ul class="travel-treasure-list">${cards.map(card=>{
    const jewel=best&&String(best.card.id)===String(card.id);
    const value=jewel?best.value:row.archivedPrestige.has(String(card.id))?
-    row.archivedPrestige.get(String(card.id)):prestigeValue(card);
+    row.archivedPrestige.get(String(card.id)):(liveValue??=prestigeValuesFor())(card);
    const newSet=Array.isArray(exploration.knownSets)&&!explorationKnowsSet(exploration,card);
    return `<li${jewel?' class="travel-treasure-jewel"':''}>
     <div class="travel-treasure-heading">

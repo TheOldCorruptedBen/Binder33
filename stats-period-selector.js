@@ -62,17 +62,20 @@ function bindStatsTemporalSelector(root){
   const {periodMode:mode,periodStep:delta,periodMonth:month}=button.dataset;
   if(mode){
    closeStatsPrismPicker(root);
-   if(mode!==statsTemporalSelection.mode)setStatsTemporalSelection(mode,statsTemporalSelection.month);
+   if(mode===statsTemporalSelection.mode)cancelBinderDestinationPresentation();
+   else presentBinderDestination(event,()=>setStatsTemporalSelection(mode,statsTemporalSelection.month));
   }else if(delta){
    closeStatsPrismPicker(root);
    const options=[...picker.children];
    const index=options.findIndex(option=>option.hasAttribute('aria-current'));
    const next=options[index+Number(delta)];
-   if(next)setStatsTemporalSelection('monthly',next.dataset.periodMonth);
-   if(button.disabled)toggle.focus({preventScroll:true});
+   if(next)presentBinderDestination(event,()=>{
+    setStatsTemporalSelection('monthly',next.dataset.periodMonth);
+    if(button.disabled)toggle.focus({preventScroll:true});
+   });
   }else if(month){
    closeStatsPrismPicker(root,true);
-   setStatsTemporalSelection('monthly',month);
+   presentBinderDestination(event,()=>setStatsTemporalSelection('monthly',month));
   }else if(button===toggle){
    if(!picker.hidden){closeStatsPrismPicker(root);return;}
    picker.hidden=false;
@@ -106,7 +109,7 @@ function setStatsTemporalSelection(mode,month){
  document.dispatchEvent(new CustomEvent('binder:stats-period',{detail:{...statsTemporalSelection}}));
 }
 
-function syncStatsTemporalHeader(){
+function syncStatsTemporalHeader(context){
  const header=document.querySelector('#stats-period-header');
  header.hidden=!statsTemporalAccessible();
  if(header.hidden){
@@ -114,7 +117,7 @@ function syncStatsTemporalHeader(){
   return;
  }
  if(!header.hasAttribute('data-stats-period-selector'))bindStatsTemporalSelector(header);
- refreshStatsTemporalSelectors();
+ refreshStatsTemporalSelectors(context);
 }
 
 function mountStatsTemporalInDialog(dialog){
@@ -128,21 +131,25 @@ function mountStatsTemporalInDialog(dialog){
  updateStatsTemporalSelector(control,statsTemporalContext());
 }
 
-function refreshStatsTemporalSelectors(){
+function refreshStatsTemporalSelectors(context){
  const roots=[...document.querySelectorAll('[data-stats-period-selector]')].filter(root=>!root.hidden);
  if(!roots.length)return;
- const context=statsTemporalContext();
+ context??=statsTemporalContext();
  statsTemporalDisplayedDay=statsParisDay(context.asOf);
  statsTemporalDisplayedMonth=context.month;
  roots.forEach(root=>updateStatsTemporalSelector(root,context));
- refreshStatsHomePeriod(context);
- refreshWorldsAtlas(context);
- refreshCompanionPeriod(context);
- refreshTreasurePeriod(context);
- refreshArtisanPeriod(context);
- refreshTimeEchoes(context);
- refreshChroniclePeriod(context);
- refreshKnowledgePeriod(context);
+ if(page==='shop-map'){refreshChroniclePeriod(context);return;}
+ if(page!=='stats')return;
+ switch(statsSection){
+  case '': refreshStatsHomePeriod(context); break;
+  case 'worlds': refreshWorldsAtlas(context); break;
+  case 'companions': refreshCompanionPeriod(context); break;
+  case 'treasures': refreshTreasurePeriod(context); break;
+  case 'artisans': refreshArtisanPeriod(context); break;
+  case 'time': refreshTimeEchoes(context); break;
+  case 'chronicles': refreshChroniclePeriod(context); break;
+  case 'knowledge': refreshKnowledgePeriod(context); break;
+ }
 }
 
 function updateStatsPrismProgress(root,fraction){
@@ -199,7 +206,7 @@ function updateStatsTemporalSelector(root,context){
  if(note.textContent!==message)note.textContent=message;
 }
 
-window.addEventListener('focus',refreshStatsTemporalSelectors);
+window.addEventListener('focus',()=>refreshStatsTemporalSelectors());
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshStatsTemporalSelectors()});
 
 setInterval(()=>{

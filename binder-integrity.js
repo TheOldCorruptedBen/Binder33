@@ -126,7 +126,7 @@ function bindBinderIntegrity(){
  view.querySelector('h2').after(pane);
  const get=selector=>pane.querySelector(selector);
  const choice=get('#integrity-card'),reviewed=get('#integrity-reviewed-card');
- let pending=[],declared=[];
+ let pending=[],declared=[],loaded=false;
  const option=row=>new Option(integrityCardLabel(row),String(row.card.id));
  const selected=()=>pending.find(row=>String(row.card.id)===choice.value);
  const editButton=get('#integrity-edit');
@@ -153,6 +153,7 @@ function bindBinderIntegrity(){
   reviewed.replaceChildren(...declared.map(option));
   if(declared.some(row=>String(row.card.id)===prior))reviewed.value=prior;
   drawUnavailable();
+  loaded=true;
  }
  function drawIssues(){
   const row=selected();
@@ -217,7 +218,9 @@ function bindBinderIntegrity(){
   },{once:true});
  };
  pane.refreshIntegrity=update;
- update();
+ pane.addEventListener('toggle',()=>{
+  if(pane.isConnected&&pane.open&&!loaded)update();
+ });
 }
 
 function bindIntegrityEditor(form,issues){

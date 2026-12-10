@@ -156,10 +156,13 @@ function journalVisitFolds(section, visit) {
 
 function journalNavigate(destination) {
  if(rpgSanctionScreen('journal'))return;
+ if(destination===journalSection)return;
+ if(destination==='home'&&binderBackTo('#/journal',()=>journalNavigate(destination)))return;
  const previous=journalSection;
- const scroller=$('main');
+ const scroller=binderDocumentScroller();
  if(previous==='home')journalHomeScroll=scroller.scrollTop;
  journalSection=destination;
+ binderCommitRoute();
  renderJournal();
  if(destination==='home'){
   const trigger=$(`[data-journal-target="${previous}"]`);
@@ -201,7 +204,6 @@ function renderJournal() {
  const timeScroll=timeTrack&&timeTrack.scrollWidth-timeTrack.clientWidth-timeTrack.scrollLeft>2?
   timeTrack.scrollLeft:undefined;
  journalCaptureFolds(root);
- memorySync();
  const entries=journalVisibleEntries();
  const today=journalDay();
  if(journalRenderedDay&&journalRenderedDay!==today){

@@ -216,7 +216,8 @@ function chronicleExplorationData(selection,discoveries,context){
   time:chronicleSessionTime(all,window)};
 }
 
-let chroniclePeriodMemo,chronicleArchiveMemo;
+const chroniclePeriodMemo=statsModeMemo();
+let chronicleArchiveMemo;
 function chronicleArchive(sources,asOf){
  const minute=Math.floor(asOf/60000);
  if(chronicleArchiveMemo?.sources===sources&&chronicleArchiveMemo.minute===minute)return chronicleArchiveMemo;
@@ -270,7 +271,8 @@ function chroniclePeriodKey(context){
 
 function chroniclePeriodModel(context=statsTemporalContext()){
  const sources=statsPeriodSources(),key=chroniclePeriodKey(context);
- if(chroniclePeriodMemo?.sources===sources&&chroniclePeriodMemo.key===key)return chroniclePeriodMemo.model;
+ const memo=chroniclePeriodMemo.get(context.mode,sources,key);
+ if(memo)return memo;
  const archive=chronicleArchive(sources,context.asOf);
  const monthly=context.mode==='monthly',window=monthly?context.period:archive.timeline;
  const rhythm=chronicleRhythm(window,archive.bounds,context.asOf);
@@ -305,7 +307,8 @@ function chroniclePeriodModel(context=statsTemporalContext()){
    comparable,acquisitionComparable,shopComparable,sessionsComparable:comparable&&!uncertainSessions&&
     archive.closed.all.every(row=>!['boundary','unknown'].includes(statsTimePosition(row.close,previous)))};
  }
- return (chroniclePeriodMemo={sources,key,model}).model;
+ chroniclePeriodMemo.set(context.mode,key,model);
+ return model;
 }
 
 function chronicleComparableSessions(rows){
@@ -318,10 +321,27 @@ function chronicleComparableSessions(rows){
 }
 
 function chroniclePreview(context){
- const model=chroniclePeriodModel(context);
- return [atlasPlural(model.closed.length,'exploration clôturée','explorations clôturées'),
-  !model.shopEvidence?(model.shops.length?atlasPlural(model.shops.length,'Échoppe documentée','Échoppes documentées'):'Échoppes indéterminées'):
-   atlasPlural(model.shops.length,model.monthly?'Échoppe fréquentée':'Échoppe représentée',
-    model.monthly?'Échoppes fréquentées':'Échoppes représentées'),
-  atlasPlural(model.rhythm.days,'jour actif','jours actifs')];
+ const sources=statsPeriodSources(),monthly=context.mode==='monthly';
+ const globalWindow={start:-Infinity,end:context.asOf};
+ const window=monthly?context.period:{...globalWindow,observedDay:statsParisDay(context.asOf)};
+ const entries=monthly?window.acquisitions.included:statsPeriodSelection(sources.acquisitions,window).included;
+ const days=new Set(entries.map(row=>row.time.day)).size;
+ const cards=monthly?entries.map(chronicleAcquisitionCard):null;
+ const shops=new Set(monthly?cards.filter(renownEligible).map(card=>chronicleShopKey(card.shop)):
+  shopNames().map(norm).filter(Boolean)).size;
+ const shopEvidence=!monthly||cards.every(chronicleShopEvidence);
+ const entriesByExploration=new Map((state.journal?.entries||[]).filter(entry=>entry.kind==='exploration-report')
+  .map(entry=>[String(entry.explorationId),entry]));
+ const reports=new Map(sources.activities.filter(row=>row.entry.kind==='exploration-report')
+  .map(row=>[String(row.entry.explorationId),row.entry]));
+ const closed=travelCompleted().filter(exploration=>{
+  const id=String(exploration.id);
+  const close=statsDocumentedTime(exploration.end,reports.get(id)?.day??travelReportDay(entriesByExploration.get(id),exploration));
+  return statsTimePosition(close,globalWindow)==='inside'&&statsTimePosition(close,window)==='inside';
+ }).length;
+ return [atlasPlural(closed,'exploration clôturée','explorations clôturées'),
+  !shopEvidence?(shops?atlasPlural(shops,'Échoppe documentée','Échoppes documentées'):'Échoppes indéterminées'):
+   atlasPlural(shops,monthly?'Échoppe fréquentée':'Échoppe représentée',
+    monthly?'Échoppes fréquentées':'Échoppes représentées'),
+  atlasPlural(days,'jour actif','jours actifs')];
 }

@@ -166,12 +166,13 @@ function echoFrontiers(context,model){
   past,recent,reliable:canExtend,yearsVerified,origin:record(model.oldest,false),vanguard:record(model.newest,true)};
 }
 
-let echoPeriodMemo;
+const echoPeriodMemo=statsModeMemo();
 function echoPeriodModel(context=statsTemporalContext()){
  const monthly=context.mode==='monthly',sources=statsPeriodSources();
  const reference=monthly?echoWindowReference(context.period):echoReference(context.asOf??Date.now());
  const key=statsHomePeriodKey(context)+'|'+reference;
- if(echoPeriodMemo?.sources===sources&&echoPeriodMemo.key===key)return echoPeriodMemo.model;
+ const memo=echoPeriodMemo.get(context.mode,sources,key);
+ if(memo)return memo;
  const cards=monthly?echoPeriodCards(context.period):context.collection;
  const model={...echoTimelineModel(cards,reference),context,monthly,
   partial:monthly&&(context.period.coverage!=='covered'||context.period.acquisitions.uncertain.length>0)};
@@ -182,7 +183,7 @@ function echoPeriodModel(context=statsTemporalContext()){
    [context.period,context.previous].every(window=>window.acquisitions.included.every(row=>
     echoSameRelease(echoDateEvidence(row.fields),echoRelease(row.current??row.fields))));
  }
- echoPeriodMemo={sources,key,model};
+ echoPeriodMemo.set(context.mode,key,model);
  return model;
 }
 

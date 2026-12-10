@@ -333,7 +333,7 @@ function watchTimeEchoes(panel){
    target.classList.add('atlas-enter');
    if(target!==guardian)echoObserver.unobserve(target);
   }
- },{root:$('main'),threshold:0});
+ },{root:null,threshold:0});
  for(const node of panel.querySelectorAll('[data-atlas-animate]')){
   if(node===guardian||!echoVisits.has(node.dataset.atlasAnimate))echoObserver.observe(node);
  }
@@ -384,13 +384,13 @@ function bindTimeEchoes(panel){
   }else if(echoSource&&echoIds){
    if(rpgSanctionScreen('collection'))return;
    const {context,monthly}=echoPeriodModel();
-   echoReturn={source:echoSource,top:$('main').scrollTop,left:panel.querySelector('.echo-histogram')?.scrollLeft,
+   echoReturn={source:echoSource,top:binderDocumentScroller().scrollTop,left:panel.querySelector('.echo-histogram')?.scrollLeft,
     preferences:{filters,query,sort,currentPage}};
    companionReturn=atlasReturn=artisanCollectionReturn=null;
    atlasCollectionScope={echo:true,ids:new Set(JSON.parse(echoIds)),label:echoLabel,month:monthly?context.month:''};
    filters={};query='';currentPage=1;page='collection';
    render();
-   $('main').scrollTop=0;
+   binderDocumentScroller().scrollTop=0;
   }
  };
 }
@@ -418,5 +418,5 @@ function returnToTimeEchoes(){
  const panel=$('.time-echoes'),chart=panel?.querySelector('.echo-histogram');
  panel?.querySelector(`[data-echo-source="${source}"]`)?.focus({preventScroll:true});
  if(chart)chart.scrollLeft=left??0;
- $('main').scrollTop=top;
+ binderDocumentScroller().scrollTop=top;
 }

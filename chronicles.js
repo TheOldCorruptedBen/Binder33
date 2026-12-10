@@ -52,7 +52,8 @@ function chronicleExplorationTotals(rows){
 }
 
 function chronicleCurrent(){
- const cards=state.cards,history=renownHistory(),values=new Map(cards.filter(renownEligible).map(card=>[card.id,prestigeValue(card)]));
+ const cards=state.cards,history=renownHistory(),value=prestigeValuesFor();
+ const values=new Map(cards.filter(renownEligible).map(card=>[card.id,value(card)]));
  const shops=renownShops(cards,history,renownDiscoveries(history),values,shopNames());
  const rows=chronicleJourneys(cards,exList().filter(e=>e.end));
  const exploration=chronicleExplorationTotals(rows),month=journalDay().slice(0,7);
@@ -391,7 +392,7 @@ function watchChronicles(panel){
    target.classList.add('atlas-enter');
    observer.unobserve(target);
   }
- },{root:$('main'),threshold:0});
+ },{root:null,threshold:0});
  chronicleObserver=observer;
  for(const node of scope.querySelectorAll('[data-chronicle-animate],[data-atlas-animate="summary"]')){
   const id=node.dataset.chronicleAnimate||'summary';
@@ -432,7 +433,7 @@ function chronicleBack(){
   chronicleRegistry=false;
   chronicleShow(panel);
   panel.querySelector('[data-chronicle-open-registry]')?.focus({preventScroll:true});
-  $('main').scrollTop=chronicleRegistryTop;
+  binderDocumentScroller().scrollTop=chronicleRegistryTop;
   return;
  }
  chronicleSelected='';
@@ -450,7 +451,7 @@ function chronicleBack(){
   }
   triggers.find(node=>node.dataset.chronicleShop===position.key&&
     !!node.closest('[data-chronicle-podium]')===position.podium&&!node.closest('[inert],[hidden]'))?.focus({preventScroll:true});
-  $('main').scrollTop=position.top;
+  binderDocumentScroller().scrollTop=position.top;
  }
 }
 
@@ -458,7 +459,7 @@ function chronicleGoToExploration(id,button){
  const journey=exList().find(row=>String(row.id)===id);
  if(!journey)return;
  const links=[...$('.chronicles-view').querySelectorAll('[data-chronicle-exploration]')];
- chronicleReturn={destination:'journal',id,index:links.indexOf(button),top:$('main').scrollTop};
+ chronicleReturn={destination:'journal',id,index:links.indexOf(button),top:binderDocumentScroller().scrollTop};
  journalSection='travel';
  journalHomeScroll=0;
  page='journal';
@@ -470,6 +471,7 @@ function chronicleGoToExploration(id,button){
 }
 
 function returnToChronicles(){
+ if(chronicleReturn&&binderBackTo('#/statistiques/chroniques',returnToChronicles))return true;
  const position=chronicleReturn;
  if(atlasCollectionScope?.chronicle)atlasRestoreCollectionPreferences();
  chronicleReturn=null;
@@ -481,7 +483,7 @@ function returnToChronicles(){
  const source=position.source?[...panel.querySelectorAll('[data-chronicle-source]')].find(button=>button.dataset.chronicleSource===position.source):
   links[position.index]||links.find(button=>button.dataset.chronicleExploration===position.id);
  source?.focus({preventScroll:true});
- $('main').scrollTop=position.top;
+ binderDocumentScroller().scrollTop=position.top;
 }
 
 function bindChronicles(panel){
@@ -509,10 +511,10 @@ function bindChronicles(panel){
   if(button.id==='shop-map-open'){openStatsDestination('shop-map');return;}
   if(button.hasAttribute('data-chronicle-open-registry')){
    chronicleRegistry=true;
-   chronicleRegistryTop=$('main').scrollTop;
+   chronicleRegistryTop=binderDocumentScroller().scrollTop;
    chronicleShow(panel);
    panel.querySelector('[data-chronicle-registry-view] h2')?.focus({preventScroll:true});
-   $('main').scrollTop=0;
+   binderDocumentScroller().scrollTop=0;
   }else if(button.dataset.chronicleOriginMode){
    chronicleOriginMode=button.dataset.chronicleOriginMode;
    const origins=panel.querySelector('[data-chronicle-origins]');
@@ -527,12 +529,12 @@ function bindChronicles(panel){
    if(registry)registry.innerHTML=chronicleShopRegister(model);
   }else if(shop){
    if(rpgSanctionScreen('stats'))return;
-   chroniclePosition={key:shop,top:$('main').scrollTop,podium:!!button.closest('[data-chronicle-podium]')};
+   chroniclePosition={key:shop,top:binderDocumentScroller().scrollTop,podium:!!button.closest('[data-chronicle-podium]')};
    chronicleSelected=shop;
    chronicleProfileName=model.shops.find(row=>row.key===shop)?.name||'';
    chronicleShow(panel);
    panel.querySelector('[data-chronicle-profile] h2')?.focus({preventScroll:true});
-   $('main').scrollTop=0;
+   binderDocumentScroller().scrollTop=0;
   }else if(card){
    prestigeOpenCard(Number(card));
   }else if(Object.hasOwn(button.dataset,'chronicleWeekday')){
@@ -547,11 +549,11 @@ function bindChronicles(panel){
    panel.querySelector('[data-chronicle-day-report]').innerHTML=chronicleHeatReport(model,day);
   }else if(source&&ids){
    if(rpgSanctionScreen('collection'))return;
-   chronicleReturn={destination:'collection',source,top:$('main').scrollTop,preferences:{filters,query,sort,currentPage}};
+   chronicleReturn={destination:'collection',source,top:binderDocumentScroller().scrollTop,preferences:{filters,query,sort,currentPage}};
    companionReturn=atlasReturn=artisanCollectionReturn=echoReturn=null;
    atlasCollectionScope={chronicle:true,ids:new Set(JSON.parse(ids)),label,month:model.monthly?model.context.month:''};
    filters={};query='';currentPage=1;page='collection';render();
-   $('main').scrollTop=0;
+   binderDocumentScroller().scrollTop=0;
   }else if(journey)chronicleGoToExploration(journey,button);
  };
 }

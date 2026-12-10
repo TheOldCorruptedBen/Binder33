@@ -199,6 +199,20 @@ function statsDocumentedChange(kind,record,time){
 }
 
 let statsPeriodCache;
+// Keep one current model per mode without retaining earlier collections.
+function statsModeMemo(){
+ let source;
+ const entries=new Map();
+ return {
+  get(mode,nextSource,key){
+   if(source!==nextSource){source=nextSource;entries.clear();}
+   const entry=entries.get(mode);
+   return entry?.key===key?entry.model:undefined;
+  },
+  set(mode,key,model){entries.set(mode,{key,model});}
+ };
+}
+
 function invalidateStatsPeriods(){statsPeriodCache=null}
 
 function statsPeriodSources(){

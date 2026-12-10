@@ -247,7 +247,7 @@ function watchWorldsAtlas(atlas) {
    target.classList.add('atlas-enter');
    observer.unobserve(target);
   }
- },{root:$('main'),threshold:.01});
+ },{root:null,threshold:.01});
  atlasObserver=observer;
  for(const node of atlas.querySelectorAll('[data-atlas-animate],.atlas-miniature')){
   if(!atlasSeen.has(node.dataset.atlasAnimate))observer.observe(node);

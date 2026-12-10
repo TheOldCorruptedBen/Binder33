@@ -67,7 +67,7 @@ function artisanMeasures(row,values){
   :{...measures,works:row.gallery.length};
 }
 
-function artisanRoster(cards,value=prestigeValue,isStudio=illustratorIsStudio){
+function artisanRoster(cards,value=prestigeValuesFor(),isStudio=illustratorIsStudio){
  const values=new Map(cards.map(card=>[card,value(card)]));
  const byGuild=new Map();
  for(const card of cards){
@@ -480,7 +480,7 @@ function watchArtisans(panel){
    target.classList.add('atlas-enter');
    artisanObserver.unobserve(target);
   }
- },{root:$('main'),threshold:.01});
+ },{root:null,threshold:.01});
  for(const node of scope.querySelectorAll('[data-atlas-animate]')){
   if(!artisanSeen.has(view+'|'+node.dataset.atlasAnimate))artisanObserver.observe(node);
  }
@@ -524,7 +524,7 @@ function artisanPosition(button){
  const carousels=[...panel.querySelectorAll('[data-podium-carousel]')].map(node=>Number(node.dataset.index));
  const data=button.dataset;
  return {key:artisanProfileKey,registry:artisanRegistryKind,label:scope.querySelector('h2')?.textContent,
-  top:$('main').scrollTop,index:controls.indexOf(button),profile:data.artisanProfile,filter:data.artisanFilter,
+  top:binderDocumentScroller().scrollTop,index:controls.indexOf(button),profile:data.artisanProfile,filter:data.artisanFilter,
   value:data.artisanValue,ids:data.artisanIds,door:button.dataset.artisanOpenRegistry,podium:button.closest('[data-artisan-podium]')?.dataset.artisanPodium,carousels,
   openGallery:[...scope.querySelectorAll('.artisan-gallery details')].map(node=>node.open)};
 }
@@ -542,7 +542,7 @@ function artisanRestorePosition(panel,position){
  const original=controls[position.index];
  const target=original&&matches(original)?original:controls.find(button=>matches(button)&&!button.closest('[inert]'));
  (target||scope.querySelector('h2')||panel.querySelector('.stat-chapter'))?.focus({preventScroll:true});
- $('main').scrollTop=position.top;
+ binderDocumentScroller().scrollTop=position.top;
 }
 function artisanBack(){
  const panel=$('.artisans-worlds'),position=artisanTrail.pop();
@@ -597,7 +597,7 @@ function bindArtisans(panel){
    artisanRegistryKind=button.dataset.artisanOpenRegistry;
    artisanShowProfile(panel);
    artisanScope(panel).querySelector('h2')?.focus({preventScroll:true});
-   $('main').scrollTop=0;
+   binderDocumentScroller().scrollTop=0;
   }else if(artisanChoice){
    artisanState[artisanSetting]=artisanChoice;
    panel.querySelectorAll(`[data-artisan-setting="${artisanSetting}"]`).forEach(tab=>
@@ -612,7 +612,7 @@ function bindArtisans(panel){
    artisanProfileKey=artisanProfile;
    artisanShowProfile(panel);
    panel.querySelector('[data-artisan-detail] h2')?.focus({preventScroll:true});
-   $('main').scrollTop=0;
+   binderDocumentScroller().scrollTop=0;
   }else if(artisanFilter||artisanIds){
    if(rpgSanctionScreen('collection'))return;
    const cards=artisanIds?[]:artisanFilter==='publisher'?model.cards.filter(cardNeedsPublisher):
@@ -629,7 +629,7 @@ function bindArtisans(panel){
    currentPage=1;
    page='collection';
    render();
-   $('main').scrollTop=0;
+   binderDocumentScroller().scrollTop=0;
   }
  };
 }

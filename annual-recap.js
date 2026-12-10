@@ -128,12 +128,13 @@ function annualData(year, now) {
     const day=annualDate(quest.completedAt)||quest.period;
     if(inYear(day)) quests.set([type,quest.period,quest.dailyNumber||1].join('/'),{type,day});
   }
+  const value=prestigeValuesFor();
   const cards=items.map(c=>({
     key:c.annualKey,day:c.day,at:c.at||'',name:c.name,ref:c.ref,tcg:c.tcg,set:c.set,lang:c.lang,
     rarity:c.rarity,type:c.type,year:Number(c.year)||null,colors:cardColors(c),origin:c.origin,shop:c.shop,
     artists:cardIllustrators(c),publishers:cardPublishers(c),companion:companionArrivalName(c),
     explorationId:c.explorationId,relic:!!c.relic,vestige:!!c.vestige,
-    prestige:c.live?prestigeValue(allCards.get(c.annualKey)):null
+    prestige:c.live?value(allCards.get(c.annualKey)):null
   }));
   return {
     cards,dimensions,relations,explorations,quests:[...quests.values()],quiz:state.annualQuiz?.[year]||null,

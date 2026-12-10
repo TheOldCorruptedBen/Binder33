@@ -262,8 +262,7 @@ function openCapsuleReport(trigger) {
   }else dialog.innerHTML = `<div class="viz-report-heading"><div><h2 id="viz-report-title">Bilan détaillé</h2>
     <small>${esc(statMonth(capsule.month))} · ${capsule.month===journalDay().slice(0,7)?'En cours d’écriture':'Scellée'}</small></div>
     <button type="button" autofocus>Fermer</button></div><div class="viz-report-scroll">${capsuleReport(capsule,previous)}</div>`;
-  const main = document.querySelector('main');
-  const mainScroll = main.scrollTop, bodyScroll = window.scrollY;
+  const position = binderDocumentScroller().scrollTop, route = binderRouteEntry?.id;
   const close = dialog.querySelector('button');
   close.onclick = ()=>dialog.close();
   dialog.addEventListener('click',event=>{if(event.target===dialog) dialog.close()});
@@ -280,8 +279,7 @@ function openCapsuleReport(trigger) {
     document.documentElement.classList.remove('viz-report-open');
     const opener = trigger.isConnected ? trigger : document.querySelector('[data-capsule-report]');
     opener?.focus({preventScroll:true});
-    main.scrollTop = mainScroll;
-    window.scrollTo(0,bodyScroll);
+    if(route===binderRouteEntry?.id)binderDocumentScroller().scrollTop=position;
   },{once:true});
   if(!journal)mountStatsTemporalInDialog(dialog);
   document.body.append(dialog);
@@ -313,7 +311,7 @@ function watchStatVisuals(root, seen=statAnimationsSeen) {
     statAnimationObserver.unobserve(target);
     statAnimationKeys.delete(target);
   }
-  root.querySelectorAll('[data-viz-animate]').forEach(target=>{
+  root?.querySelectorAll('[data-viz-animate]').forEach(target=>{
     if(seen.has(target.dataset.vizAnimate) && !target.matches('.viz-history-plot')) return;
     statAnimationKeys.set(target,seen);
     statAnimationObserver.observe(target);

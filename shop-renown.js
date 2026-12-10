@@ -163,7 +163,8 @@ function renownSealedPrestige(capsule,cards){
  const equal=(a,b)=>Number.isFinite(a)&&Number.isFinite(b)&&Math.abs(a-b)<1e-6;
  const options=[];
  for(const edition of new Set([sealed.scale,1])){
-  const values=new Map(cards.map(card=>[card.id,prestigeDetail(card,sealed.scale,cards,edition,undefined,rarities).total]));
+  const detail=prestigeDetailsFor(cards,sealed.scale,edition,undefined,rarities);
+  const values=new Map(cards.map(card=>[card.id,detail(card).total]));
   if(!equal([...values.values()].reduce((sum,n)=>sum+n,0),sealed.total))continue;
   if(sealed.jewel&&!equal(values.get(sealed.jewel.id),sealed.jewel.value))continue;
   const byWorld=new Map();

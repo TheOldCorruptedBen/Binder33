@@ -58,10 +58,11 @@ function atlasNatureGroups(cards){
  return groups;
 }
 
-let atlasPeriodMemo;
+const atlasPeriodMemo=statsModeMemo();
 function atlasPeriodModel(context){
  const sources=statsPeriodSources(),key=statsHomePeriodKey(context);
- if(atlasPeriodMemo?.sources===sources&&atlasPeriodMemo.key===key)return atlasPeriodMemo.model;
+ const memo=atlasPeriodMemo.get(context.mode,sources,key);
+ if(memo)return memo;
  const monthly=context.mode==='monthly';
  const cards=monthly?atlasVolumeCards(context.period):context.collection;
  const past=monthly?atlasVolumeCards(context.previous):[];
@@ -84,7 +85,7 @@ function atlasPeriodModel(context){
  const model={context,monthly,cards,distributions,known,dispersion,dispersionChange,
   precision:monthly&&(context.period.coverage==='unknown'||context.period.acquisitions.uncertain.length>0),
   nature:atlasNatureGroups(cards),composition:atlasColorComposition(cards)};
- atlasPeriodMemo={sources,key,model};
+ atlasPeriodMemo.set(context.mode,key,model);
  return model;
 }
 
@@ -96,7 +97,8 @@ function statsPeriodPrestigeModel(context){
     summary.basis==='historical'?'Valeurs conservées à la clôture.':'Valeurs enregistrées à l’acquisition.'};
  }
  const cards=context.collection,policy=prestigeRarityPolicy();
- const byId=new Map(cards.map(card=>[String(card.id),prestigeDetail(card,prestigeScaleVersion,cards,prestigeScaleVersion,policy.groups).total]));
+ const detail=prestigeDetailsFor(cards,prestigeScaleVersion,prestigeScaleVersion,policy.groups);
+ const byId=new Map(cards.map(card=>[String(card.id),detail(card).total]));
  return {complete:true,byId,total:statsMeasures.sum([...byId.values()])};
 }
 
@@ -263,10 +265,10 @@ function bindAtlasPeriodActions(atlas){
   if(!atlasMode&&!rarityMode)return;
   if(atlasMode)atlasTcgMode=atlasMode;
   if(rarityMode)atlasRarityMode=rarityMode;
-  const top=$('main').scrollTop;
+  const top=binderDocumentScroller().scrollTop;
   refreshWorldsAtlas(statsTemporalContext(),true);
   atlas.querySelector(atlasMode?`[data-atlas-mode="${atlasMode}"]`:`[data-atlas-rarity-mode="${rarityMode}"]`)?.focus({preventScroll:true});
-  $('main').scrollTop=top;
+  binderDocumentScroller().scrollTop=top;
  };
  atlas.querySelectorAll('[data-stat-fold]').forEach(fold=>fold.ontoggle=()=>{
   if(fold.open)openStatSections.add(fold.dataset.statFold);
@@ -302,7 +304,7 @@ function atlasOpenCollection(button){
  const {statKey:key,statValue:value}=button.dataset;
  const model=atlasPeriodModel(statsTemporalContext());
  const group=atlasScopedGroup(model,key,value);
- atlasReturn={top:$('main').scrollTop,left:button.closest('.atlas-histogram-columns')?.scrollLeft,key,value,
+ atlasReturn={top:binderDocumentScroller().scrollTop,left:button.closest('.atlas-histogram-columns')?.scrollLeft,key,value,
   preferences:{filters,query,sort,currentPage}};
  atlasCollectionScope={ids:new Set(group.cards.map(card=>String(card.id))),label:group.label,
   month:model.monthly?model.context.month:null};
@@ -311,7 +313,7 @@ function atlasOpenCollection(button){
  currentPage=1;
  page='collection';
  render();
- $('main').scrollTop=0;
+ binderDocumentScroller().scrollTop=0;
 }
 
 function atlasRestoreCollectionPreferences(){

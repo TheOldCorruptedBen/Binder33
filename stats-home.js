@@ -297,7 +297,7 @@ function statsHomeLinks(model){
 }
 
 function statsHomePeriodKey(context){
- return JSON.stringify([context.mode,context.month,context.period?Math.floor(context.period.end/60000):null]);
+ return JSON.stringify([context.mode,context.month,context.period?Math.floor(context.period.end/60000):statsParisDay(context.asOf??Date.now())]);
 }
 
 function replaceStatsHomeBlock(block,markup){
@@ -390,7 +390,7 @@ function animateStatsNumbers(home) {
  });
  let started;
  const frame=time=>{
-  if(!home.isConnected)return;
+  if(statsVisit?.panels.get('')!==home)return;
   started??=time;
   const share=Math.min(1,(time-started)/560);
   const ease=1-Math.pow(1-share,3);
@@ -402,7 +402,9 @@ function animateStatsNumbers(home) {
 
 function showStatsHome(home) {
  statsHomeDoorObserver?.disconnect();
- if(home.hidden)return;
+ statsHomeOutlineObserver?.disconnect();
+ statsHomeDoorObserver=statsHomeOutlineObserver=null;
+ if(!home||home.hidden)return;
  const animate=!statsHomeAnimated&&statsHomeMotion();
  statsHomeAnimated=true;
  watchStatsOutlines(home,animate);
@@ -420,7 +422,7 @@ function showStatsHome(home) {
      target.style.setProperty('--b33-door-delay',Math.min(order++,4)*42+'ms');
      target.classList.add('b33-door-in');
     });
-  },{root:document.querySelector('main'),threshold:0.14});
+  },{root:null,threshold:0.14});
   statsHomeDoorObserver=observer;
   home.querySelectorAll('[data-stats-open]').forEach(button=>{
    if(!statsHomeDoorsSeen.has(button.dataset.statsOpen))observer.observe(button);

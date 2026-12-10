@@ -326,3 +326,17 @@
  border-radius:2px;
  border:1px solid #bd777d;
 }
+
+#binder-destination-progress {
+ position: fixed;
+ z-index: 20;
+ top: max(12px,env(safe-area-inset-top));
+ right: 12px;
+ padding: 6px 12px;
+ border: 1px solid #625357;
+ border-radius: 12px;
+ background: #231b1c;
+ color: #f5eeee;
+ font-size: .82rem;
+ pointer-events: none;
+}

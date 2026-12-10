@@ -101,8 +101,8 @@ function statsHomeMonthPrestige(window,openMonth){
  let basis=cards.some(card=>card?.prestigeSource==='seal')?'historical':'acquisitions';
  if(openMonth&&!sealed&&!preferred&&included.length&&included.every(row=>row.current)){
   const policy=prestigeRarityPolicy();
-  cards=included.map(({current})=>({...current,prestige:prestigeDetail(
-   current,prestigeScaleVersion,state.cards,prestigeScaleVersion,policy.groups).total,
+  const detail=prestigeDetailsFor(state.cards,prestigeScaleVersion,prestigeScaleVersion,policy.groups);
+  cards=included.map(({current})=>({...current,prestige:detail(current).total,
    prestigeSource:'live',scale:prestigeScaleVersion,rarityBasis:policy.basis}));
   basis='live';
  }

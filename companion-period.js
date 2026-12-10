@@ -142,7 +142,7 @@ function companionMonthPerson(person,prestige,discovery,partialRole,cohort){
   discovery:credit?.keys??(discovery.indeterminate?null:0),cohort,giftPrestige};
 }
 
-let companionPeriodMemo;
+const companionPeriodMemo=statsModeMemo();
 
 function companionReadGlobal(){
  return companionRouteData===state.cards&&companionRouteJournal===state.journal&&
@@ -151,7 +151,8 @@ function companionReadGlobal(){
 
 function companionPeriodModel(context=statsTemporalContext()){
  const sources=statsPeriodSources(),key=statsHomePeriodKey(context);
- if(companionPeriodMemo?.sources===sources&&companionPeriodMemo.key===key)return companionPeriodMemo.model;
+ const memo=companionPeriodMemo.get(context.mode,sources,key);
+ if(memo)return memo;
  const global=companionReadGlobal(),permanent=new Map(global.map(person=>[person.key,person]));
  const monthly=context.mode==='monthly';
  const history=companionRoleHistoryContext(companionHistoryContext(context,sources));
@@ -176,7 +177,7 @@ function companionPeriodModel(context=statsTemporalContext()){
   giftTotal=context.collection.filter(card=>card.origin==='gift').length;
  }
  const model={context,global,permanent,monthly,people,totals,partial,changes,giftTotal,prestige,discovery};
- companionPeriodMemo={sources,key,model};
+ companionPeriodMemo.set(context.mode,key,model);
  return model;
 }
 
@@ -189,15 +190,15 @@ function companionScopeLink(cards,label,period){
 function companionOpenCollection(button){
  const {routeCards,routeLabel,routePerimeter}=button.dataset;
  const ids=new Set(JSON.parse(routeCards));
- companionReturn={top:$('main').scrollTop,selected:companionSelected,label:routeLabel,preferences:{filters,query,sort,currentPage}};
+ companionReturn={top:binderDocumentScroller().scrollTop,selected:companionSelected,label:routeLabel,preferences:{filters,query,sort,currentPage}};
  atlasCollectionScope={ids,label:routeLabel,month:routePerimeter==='monthly'?statsTemporalContext().month:null,companion:true};
- filters={};query='';currentPage=1;page='collection';render();$('main').scrollTop=0;
+ filters={};query='';currentPage=1;page='collection';render();binderDocumentScroller().scrollTop=0;
 }
 
 let companionJournalReturn=null;
 function companionOpenExploration(button){
  const id=button.dataset.routeExploration;
- companionJournalReturn={selected:companionSelected,top:$('main').scrollTop,id};
+ companionJournalReturn={selected:companionSelected,top:binderDocumentScroller().scrollTop,id};
  journalSection='travel';journalHomeScroll=0;page='journal';render();
  const report=travelOpenReport($('#view'),id);
  if(!report)return;
@@ -211,11 +212,12 @@ function companionOpenExploration(button){
 }
 
 function companionReturnFromJournal(){
+ if(companionJournalReturn&&binderBackTo('#/statistiques/compagnons',companionReturnFromJournal))return true;
  const position=companionJournalReturn;
  companionJournalReturn=null;
  companionSelected=position.selected;page='stats';statsSection='companions';render();
  [...document.querySelectorAll('[data-route-exploration]')].find(button=>button.dataset.routeExploration===position.id)?.focus({preventScroll:true});
- $('main').scrollTop=position.top;
+ binderDocumentScroller().scrollTop=position.top;
 }
 
 function companionExplorations(person,model){

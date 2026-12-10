@@ -127,7 +127,7 @@ function watchTreasuresGallery(gallery){
    }
    treasureObserver.unobserve(node);
   }
- },{root:$('main'),threshold:.01});
+ },{root:null,threshold:.01});
  gallery.querySelectorAll('[data-treasure-animate],[data-atlas-animate]').forEach(node=>{
   if(!treasureSeen.has(node.dataset.treasureAnimate||node.dataset.atlasAnimate))treasureObserver.observe(node);
  });

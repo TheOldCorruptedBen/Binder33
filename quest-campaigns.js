@@ -105,7 +105,8 @@ function masteryDeck(quest) {
     labels.set(label,labels.has(label)?null:{...card,label});
   }
   const cards=[...labels.values()].filter(Boolean);
-  return cards.sort((a,b)=>questSeed(quest.period+a.label)-questSeed(quest.period+b.label));
+  const ranks=new Map(cards.map(card=>[card,questSeed(quest.period+card.label)]));
+  return cards.sort((a,b)=>ranks.get(a)-ranks.get(b));
 }
 function masteryTask(section,gate,title,brief,target,final=false) {
   return {kind:'mastery',section,gate,title,brief,target,final,progress:0,done:false};
@@ -222,7 +223,10 @@ function masteryEvidence(section,cards,fields,value,answer,text,mode) {
 }
 function masteryCases(quest,task) {
   const deck=masteryDeck(quest);
-  const inWorld=deck.filter(card=>tcgCanonical(card.tcg)===quest.world);
+  const inWorld=[], otherWorlds=[];
+  for(const card of deck){
+    (tcgCanonical(card.tcg)===quest.world?inWorld:otherWorlds).push(card);
+  }
   const entries=masteryEntryDates();
   const closing=quest.cadence==='monthly'?['journal','sets']:['synthesis','census'];
   const sections=[...new Set([task.section,...(task.final?closing:[]),'identity','census','releases','sets'])];
@@ -234,7 +238,7 @@ function masteryCases(quest,task) {
       return cards.slice(offset).concat(cards.slice(0,offset));
     };
     const nearby=turn(inWorld);
-    const candidates=[nearby,[...nearby,...turn(deck.filter(card=>!inWorld.includes(card)))]];
+    const candidates=[nearby,[...nearby,...turn(otherWorlds)]];
     let scenario;
     for(const section of task.final?sections.slice(i).concat(sections.slice(0,i)):sections) {
       for(const cards of candidates) {
@@ -376,11 +380,12 @@ function weeklyReviewDeck(period) {
     const label=quizCardIdentifier(card);
     const key=norm(label);
     identities.set(key,identities.has(key)?null:{
-      card,label,location:binderSlot(index+1),releaseYear:echoRelease(card)?.year??null,display:{...quizCardIdentity(card),ref:card.ref}
+      card,label,rank:questSeed(period+label),location:binderSlot(index+1),releaseYear:echoRelease(card)?.year??null,
+      display:{...quizCardIdentity(card),ref:card.ref}
     });
   }
   return [...identities.values()].filter(Boolean)
-    .sort((a,b)=>questSeed(period+a.label)-questSeed(period+b.label));
+    .sort((a,b)=>a.rank-b.rank);
 }
 
 function weeklyReviewOrder(section,options) {
@@ -406,29 +411,55 @@ function weeklyReviewValue(row,field) {
   return norm(raw);
 }
 
-function weeklyReviewCompare(section,cards,level) {
-  const [anchor,...others]=cards;
-  if(!anchor) return null;
+function weeklyReviewCriteria(section,cards,value) {
   const fields=masterySections[section].fields;
-  for(const first of fields) {
-    const criteria=section==='synthesis'?fields.filter(field=>field!==first):[null];
-    for(const second of criteria) {
-      const firstValue=weeklyReviewValue(anchor,first);
-      const secondValue=second&&weeklyReviewValue(anchor,second);
-      if(!firstValue||(second&&!secondValue)) continue;
-      const eligible=others.filter(row=>weeklyReviewValue(row,first)&&(!second||weeklyReviewValue(row,second)));
-      const matches=row=>weeklyReviewValue(row,first)===firstValue&&(!second||weeklyReviewValue(row,second)!==secondValue);
-      const accepted=eligible.filter(matches).slice(0,section==='identity'?1:2);
-      const rejected=eligible.filter(row=>!matches(row)).slice(0,level===2?3:2);
-      if(!accepted.length||rejected.length<2) continue;
-      const options=questShuffle([...accepted,...rejected]);
-      const text='Par rapport à la carte repère, '+(accepted.length===1?'quelle carte présente':'quelles cartes présentent')+
-        ' la même valeur pour « '+masteryFields[first]+' »'+(second?' et une valeur différente pour « '+masteryFields[second]+' »':'')+' ?'+
-        (first==='set'?' Une édition est définie par son jeu et son set.':'');
-      return {text,mode:accepted.length===1?'single':'selection',answer:accepted.map(row=>row.label),
-        options:options.map(row=>row.label),anchor:anchor.display,
-        presentation:{cardsByOption:Object.fromEntries(options.map(row=>[row.label,row.display]))}};
+  const criteria=[];
+  for(const first of fields){
+    for(const second of section==='synthesis'?fields.filter(field=>field!==first):[null]){
+      const groups=new Map();
+      let total=0;
+      for(const row of cards){
+        const primary=value(row,first), secondary=second&&value(row,second);
+        if(!primary||(second&&!secondary)) continue;
+        if(!groups.has(primary)) groups.set(primary,{count:0,secondary:new Map()});
+        const group=groups.get(primary);
+        group.count++;
+        if(second) group.secondary.set(secondary,(group.secondary.get(secondary)||0)+1);
+        total++;
+      }
+      criteria.push({first,second,groups,total});
     }
+  }
+  return criteria;
+}
+
+function weeklyReviewCompare(section,cards,offset,level,criteria,value) {
+  const anchor=cards[offset];
+  for(const {first,second,groups,total} of criteria){
+    const firstValue=value(anchor,first), secondValue=second&&value(anchor,second);
+    if(!firstValue||(second&&!secondValue)) continue;
+    const group=groups.get(firstValue);
+    const matching=second?group.count-group.secondary.get(secondValue):group.count-1;
+    const different=total-1-matching;
+    if(matching<1||different<2) continue;
+    const accepted=[],rejected=[];
+    const goodLimit=section==='identity'?1:2, wrongLimit=level===2?3:2;
+    for(let i=1;i<cards.length;i++){
+      const row=cards[(offset+i)%cards.length];
+      const primary=value(row,first), secondary=second&&value(row,second);
+      if(!primary||(second&&!secondary)) continue;
+      if(primary===firstValue&&(!second||secondary!==secondValue)){
+        if(accepted.length<goodLimit) accepted.push(row);
+      }else if(rejected.length<wrongLimit) rejected.push(row);
+      if(accepted.length===Math.min(matching,goodLimit)&&rejected.length===Math.min(different,wrongLimit)) break;
+    }
+    const options=questShuffle([...accepted,...rejected]);
+    const text='Par rapport à la carte repère, '+(accepted.length===1?'quelle carte présente':'quelles cartes présentent')+
+      ' la même valeur pour « '+masteryFields[first]+' »'+(second?' et une valeur différente pour « '+masteryFields[second]+' »':'')+' ?'+
+      (first==='set'?' Une édition est définie par son jeu et son set.':'');
+    return {text,mode:accepted.length===1?'single':'selection',answer:accepted.map(row=>row.label),
+      options:options.map(row=>row.label),anchor:anchor.display,
+      presentation:{cardsByOption:Object.fromEntries(options.map(row=>[row.label,row.display]))}};
   }
   return null;
 }
@@ -471,6 +502,28 @@ function weeklyReviewKey(question) {
     subjectCards?.map(card=>[card.name,card.ref]),Object.keys(cardsByOption||{}).sort(),[...question.options].sort()]);
 }
 
+function weeklyReviewReleaseGroups(deck) {
+  const groups=new Map();
+  for(const [index,row] of deck.entries()){
+    if(row.releaseYear===null) continue;
+    if(!groups.has(row.releaseYear)) groups.set(row.releaseYear,{positions:[],cursor:0});
+    groups.get(row.releaseYear).positions.push(index);
+  }
+  return groups;
+}
+
+function weeklyReviewReleaseSample(deck,groups,offset,size) {
+  // A rotated deck retains the order of the first year occurrences, with
+  // the last card of each year as its representative.
+  const sample=[...groups.values()].map(({positions,cursor})=>({
+    first:positions[cursor]??positions[0]+deck.length,
+    last:positions[cursor-1]??positions.at(-1)
+  })).sort((a,b)=>a.first-b.first).slice(0,size);
+  const year=deck[offset].releaseYear;
+  if(year!==null) groups.get(year).cursor++;
+  return sample.map(({last})=>deck[last]);
+}
+
 function weeklyReviewPool(quest,section,deck) {
   const model=weeklyReviewModels[section];
   const size=quest.difficulty===2?4:3;
@@ -479,17 +532,31 @@ function weeklyReviewPool(quest,section,deck) {
   }));
   if(section==='exploits') cases.push(...weeklyReviewExploits(quest.period));
   const seen=new Set(cases.map(weeklyReviewKey));
-  for(let offset=0;offset<deck.length&&cases.length<10;offset++) {
-    const cards=deck.slice(offset).concat(deck.slice(0,offset));
+  const compare=['identity','sets','synthesis'].includes(section);
+  const supportsCards=compare||['journal','releases','census'].includes(section);
+  const values=new Map();
+  const value=(row,field)=>{
+    if(!values.has(row)) values.set(row,new Map());
+    const rowValues=values.get(row);
+    if(!rowValues.has(field)) rowValues.set(field,weeklyReviewValue(row,field));
+    return rowValues.get(field);
+  };
+  const playable=compare?deck.filter(row=>!row.card.vestige):deck;
+  const releases=section==='releases'?weeklyReviewReleaseGroups(deck):null;
+  const enough=releases?releases.size>=3:playable.length>=(section==='census'?4:3);
+  const source=supportsCards&&enough?playable:[];
+  const criteria=compare?weeklyReviewCriteria(section,source,value):[];
+  for(let offset=0;offset<source.length&&cases.length<10;offset++){
     let question;
-    if(section==='journal'||section==='releases') {
-      const candidates=section==='journal'?cards:[...new Map(cards.filter(row=>row.releaseYear!==null)
-        .map(row=>[row.releaseYear,row])).values()];
-      question=weeklyReviewOrder(section,candidates.slice(0,size));
-    } else if(section==='census'&&cards.length>=4) {
-      question=weeklyReviewCensus(cards.slice(0,quest.difficulty===2?6:4));
-    } else if(['identity','sets','synthesis'].includes(section)) {
-      question=weeklyReviewCompare(section,cards.filter(row=>!row.card.vestige),quest.difficulty);
+    if(compare){
+      question=weeklyReviewCompare(section,source,offset,quest.difficulty,criteria,value);
+    }else if(releases){
+      question=weeklyReviewOrder(section,weeklyReviewReleaseSample(source,releases,offset,size));
+    }else{
+      // The census and journal cases only use a small rotating window.
+      const limit=section==='census'?(quest.difficulty===2?6:4):size;
+      const cards=Array.from({length:Math.min(limit,source.length)},(_,index)=>source[(offset+index)%source.length]);
+      question=section==='census'?weeklyReviewCensus(cards):weeklyReviewOrder(section,cards);
     }
     if(!question) continue;
     const key=weeklyReviewKey(question);

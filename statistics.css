@@ -251,10 +251,11 @@ html.viz-report-open,html.viz-report-open body,html.viz-report-open main {
 
 #stats-period-header[hidden], [data-stats-period-selector] .prism-frame [hidden] { display:none }
 #stats-period-header {
-  align-self:center;
+  position:sticky;
+  top:0;
+  margin-inline:auto;
   width:100%;
   max-width:650px;
-  flex:none;
   padding:max(4px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px)) 5px max(12px, env(safe-area-inset-left, 0px));
   z-index:12;
   background:#181112;

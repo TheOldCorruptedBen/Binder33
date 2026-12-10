@@ -1,8 +1,231 @@
-const CACHE='binder33-cache-v149';
-const ROOT=new URL('./',self.location.href);
-const MAP_DATA_PATHS=['./shop-map-communes/','./shop-map-germany/'].map(path=>new URL(path,ROOT).pathname);
-const ASSETS=['./','./index.html','./quest-campaigns.js','./artifacts.js','./seasons.js','./annual-recap.js','./annual-view.js','./annual.css','./artifacts.css','./prestige.js','./prestige.css','./podiums.js','./statistics.js','./stats-period.js','./knowledge-period.js','./knowledge-view.js','./stats-measures.js','./stats-period-selector.js','./statistics.css','./stats-home.js','./stats-home-period.js','./stats-home.css','./stats-curiosities.js','./stats-curiosities.css','./worlds-atlas.js','./worlds-period.js','./companion-influence.js','./companion-route.js','./companion-period.js','./companion-route.css','./treasures-gallery.js','./treasure-period.js','./treasures-gallery.css','./artisans-worlds.js','./artisans-period.js','./artisans-worlds.css','./time-echoes.js','./time-echoes-period.js','./time-echoes.css','./shop-renown.js','./chronicles.js','./chronicles-period.js','./chronicles-activity.js','./chronicles.css','./achievement-art.js','./achievements-view.js','./achievements-notice.js','./set-reference.js','./progression-notice.js','./achievements.css','./journal-view.js','./journal-view.css','./journal-chronicles.js','./journal-chronicles.css','./binder-folds.js','./binder-integrity.js','./binder-integrity.css','./journal-travel.js','./journal-travel.css','./journal-time.js','./journal-time.css','./journal-capsules.js','./journal-heritage.js','./journal-discoveries.js','./exploration-mission.js','./system-fragments.js','./journal-heritage.css','./worlds-atlas.css','./portrait-view.js','./expedition-view.css','./system.css','./card-list.js','./card-list.css','./cards.json','./manifest.json','./icon.png','./tcg-list.json','./shop-map-countries.json','./shop-map-france.json'];
-self.addEventListener('install',e=>e.waitUntil((async()=>{const c=await caches.open(CACHE);await c.addAll(ASSETS.map(p=>new Request(new URL(p,ROOT),{cache:'reload'})));await self.skipWaiting();})()));
-self.addEventListener('activate',e=>e.waitUntil((async()=>{await self.clients.claim();await Promise.all((await caches.keys()).filter(k=>k.startsWith('binder33-')&&k!==CACHE).map(k=>caches.delete(k)));})()));
-self.addEventListener('fetch',e=>{const r=e.request,u=new URL(r.url);if(r.method!=='GET'||u.origin!==ROOT.origin||!u.pathname.startsWith(ROOT.pathname))return;
-e.respondWith((async()=>{const c=await caches.open(CACHE);const nav=r.mode==='navigate';const key=nav?new URL('index.html',ROOT).href:u.href;try{const res=await fetch(r,{cache:'no-cache'});if(res.ok){if(nav||MAP_DATA_PATHS.some(path=>u.pathname.startsWith(path))||ASSETS.some(p=>new URL(p,ROOT).pathname===u.pathname)){try{await c.put(nav?key:new URL(u.pathname,u.origin).href,res.clone());}catch{}}return res;}if(res.status<500)return res;}catch{}return (await c.match(key))||(await c.match(new URL(u.pathname,u.origin).href))||(nav?await c.match(new URL('./',ROOT).href):null)||new Response('Connexion indisponible',{status:503});})());});
+'use strict';
+// RELEASE START
+const RELEASE = 'e16b1cc9ccc0e524fa51';
+const REQUIRED = {
+ "achievement-art.js": "sha256-MYRQra9hsIymLjMka3k/1QczqQcMc/tVWr951YyM3O0=",
+ "achievements-notice.js": "sha256-dnUHt0SWeljXeXERUIR/uIfJYzOBcKosHBcoJDB1Ndo=",
+ "achievements-view.js": "sha256-XN4/5bl41rm1san1OCvRHc883Ytkgi39aGyu5nNTvZY=",
+ "annual-recap.js": "sha256-3jfe47zxZlADBPf9pD+q+ghXM4gfzpMk3upwGkMu+9c=",
+ "annual-view.js": "sha256-Y9hC0Tss0F7eRNyKPWliZXJ04qo9hhS5LZ+ypxAJ6D0=",
+ "artifacts.js": "sha256-88TZvp+KGmHEmHZPcmIa9MN1Nsh7FueboEfe2WJIaKo=",
+ "artisans-period.js": "sha256-XGbbkDOlwCKoLYPa0wlw4WfEiJzOb1BeavwIY1XSbEg=",
+ "artisans-worlds.js": "sha256-XUNduBIK3k/lGxMT8nyYINoutTHCODvjRGWDfOvZUYw=",
+ "binder-app.js": "sha256-6XpwAVCkEDwqT/taWaV6GuBi6MSPiJahbOU5T3YKEXk=",
+ "binder-folds.js": "sha256-daWH0IARdaQBnX//CNWi9VcwvdYGy5wI4aGKTLqW4z8=",
+ "binder-integrity.js": "sha256-b5tYYPiqLvkXwv8MC7x5xKJuL24hPSsI0i3717Ncw4U=",
+ "binder-navigation.js": "sha256-su7wt9qZkmkC/WC/brsBuzDQoWKpEx7jwT+MVAqQDOc=",
+ "binder-storage.js": "sha256-mORSvif62WgrBf5UoNsnMBi2mmWsw/D2SZjBtWQZ1Uo=",
+ "binder-styles.css": "sha256-Kf67QrbYOhhmxa4T7vZqgOuP0uO6S2JXw+yeTLVpc0o=",
+ "card-list.js": "sha256-BMDnSY8xDrEYuGNtbuRw0BJswI4DmS0YG/cTJO1z8c4=",
+ "cards.json": "sha256-T1PNoYwrqgwDVLtfmj7L5e0Sq02OEbqHPC8RFhICuUU=",
+ "chronicles-activity.js": "sha256-3fiFlGO/J2VcLKTyKTF8Pz650CdbYjeqgu6+rWhHZk8=",
+ "chronicles-period.js": "sha256-+tpFSbZfBJ+E73AKZ2vD/4fk7uqllW20uaxURblB57g=",
+ "chronicles.js": "sha256-CKgc2YnF2Oom2lMMgyH8JtmXvgRvyau1bpHSOR7zwlw=",
+ "companion-influence.js": "sha256-ALC2EjNXoungY9CtkU1ybL3zsJNklo2VG19px6OPOR8=",
+ "companion-period.js": "sha256-/HFVaMB2uSBkvvQBrSWYBbOgYV9uFBxcltiUDRO748E=",
+ "companion-route.js": "sha256-SErHMBKeBWEI2Mf7xKpyJSiN8SVzdlpkA3PnuP5qnwc=",
+ "exploration-mission.js": "sha256-CD3bwLDgZhU0KU1QELqFVrvmK9PheBHbdWKkcIGx5u8=",
+ "icon.png": "sha256-jN8mEjlVTNJTsdZ+46CqFL+381yp8oGy3AVFY6XLgqE=",
+ "index.html": "sha256-jto1Zn7776zpJ3NKuskOaaJUYAqDz3ImNgE4Wn5Ofig=",
+ "journal-capsules.js": "sha256-jtRE8lkN0u7Yfs/5ZQVr1frQH7ME6KSgvpEsHU4vyaM=",
+ "journal-chronicles.js": "sha256-p2rc4Ntqp1akFjbWGxz5+958yqjt+toB6Zc3oruWkrE=",
+ "journal-discoveries.js": "sha256-4Sfw0NKrtO5rPrfK23soj/CQRFHvjrEE2ME+PJp2P0g=",
+ "journal-heritage.js": "sha256-2gtDSc4nU/ikDj7gtirp9kSx5/pY9CBpSh77i7thuBY=",
+ "journal-time.js": "sha256-b8obUqZbg+7ZwMv6dGtlRm0UZlzzDkkKSDoqULedYjU=",
+ "journal-travel.js": "sha256-SFLPZCjhP8eu+wPq8Q6H909+Rq/5xaIWh0v16gCaBjM=",
+ "journal-view.js": "sha256-Jh/03P0Kh4cZmENH3n5hDXDc4ZuIRIvGfKN7wW3+eLI=",
+ "knowledge-period.js": "sha256-f1sHKAwmIsnZH5FDevNh0xlK2MprVm57PAelOdIvVvU=",
+ "knowledge-view.js": "sha256-ZZBJo2hDuowTnyKaQYJmPAJsL107KeGi+p0aNPK1rO0=",
+ "manifest.json": "sha256-yemXayNwoKo25hpu+XfVRcyxmNLEN5pugoThuaDQe2o=",
+ "podiums.js": "sha256-/Au1qPxQILM5xu4ak4ADKpRDwuC+w5U3D/VjVBLe2l4=",
+ "portrait-view.js": "sha256-r0Cz+4d7b5LP/TEa0wydWjwpP5cYR6Re8T78KnIS+mI=",
+ "prestige.js": "sha256-GlzLiToLA+6alxojbBGKTgOx3nIFi1QPTH8IQPVzR8o=",
+ "progression-notice.js": "sha256-BEjvmZwz9NJR5QU9JVRZUhd72GNGsL0EtdVOiUiXE+U=",
+ "quest-campaigns.js": "sha256-Q3Cgeci48IiFA1V8PbN45sY+3dxtev9CQCTC+wgfFNc=",
+ "seasons.js": "sha256-huAXGC/mDdGtpJZ7NehPB4oKlz29R35+hczdp74eTEI=",
+ "set-reference.js": "sha256-dX3XvH3gKvQGfSzLdNYijfFkWYhgG4+UepytAVyRFZg=",
+ "shop-map-countries.json": "sha256-fFCEk8M97rlgyaMaTjznkfBLJZsp9keOqKEmrgbxiGM=",
+ "shop-map-france.json": "sha256-yyt75ML7c1KPNIKPlyw8OSfCwiutQxv8sm//FlzggO0=",
+ "shop-renown.js": "sha256-XZqhB1MX8C5rMgf8IdeLYnoYMAhk86wPG/0KQqSM9Vk=",
+ "statistics.js": "sha256-Qh0B7APREe8yPDxjmgh9BRuMrQ7nOYoI9QpckytHL88=",
+ "stats-curiosities.js": "sha256-iN2uaQL2XhUZaHdTdlC69t0ntX+5dIiDBnOpzbI/5F8=",
+ "stats-home-period.js": "sha256-seFaJdUp+bv7PXqPlGyT8e7z8u7PlNBAn90BsCQCcQk=",
+ "stats-home.js": "sha256-qNBWIoUswh7l85GCYiajfjFeFIRdDabG1q9HB14zh1g=",
+ "stats-measures.js": "sha256-lmrQ+weN7DovyUPG9ZutCQuPk22i2RHG5Id1eC91MLk=",
+ "stats-period-selector.js": "sha256-BZf5Ml37GHCF2xyx8eQVDKjrXnupXm/w7+ETp4e2pUs=",
+ "stats-period.js": "sha256-+MqHvUqkmjKMmhyb99JYH58RBvhmJ4/M6Wn9m4NyVFA=",
+ "system-fragments.js": "sha256-IqLLozBWLWjUOc4y9KIkK9OwdVl1TZ2dr5K+fiPuOFQ=",
+ "tcg-list.json": "sha256-G1IELOVMxVEkz5KH75jbXhT7yohovxzRaOK9p2YKr38=",
+ "time-echoes-period.js": "sha256-yP/VrIak05Iy6XNci6AuD1zF/sO9SVCv+p7u+l6eG/0=",
+ "time-echoes.js": "sha256-Rc4ohN6TJ5lLeg7k7xSmtDpwZCuUub5OLGQHfZhNToI=",
+ "treasure-period.js": "sha256-bBenqMgamc5i1skIQZrS2qWKhE2Wj9Y3Wtu3oxgNgm4=",
+ "treasures-gallery.js": "sha256-Is2vdLu2N/GNDKRuigEU0a/FTx8qiDx8s3WkuE8lf7k=",
+ "worlds-atlas.js": "sha256-8X048tAqwiONyKc6SaHYQaS2+w/6Zg3UtGhXyaTOwjU=",
+ "worlds-period.js": "sha256-xEEhVXTkpkXVmB4Z1HNbskoz7fp23TVexFEpHfE6+tM="
+};
+const OPTIONAL = {
+ "shop-map-communes/-1_14.json.gz": "sha256-wO1EFqpJc2O83bqsC3MbFXEpwq2GMvgkc97iYD/Wbcs=",
+ "shop-map-communes/-1_15.json.gz": "sha256-JuctesTJ9ZVtL/GPx++bDqdsYYVMcKiKsk/pCktI61U=",
+ "shop-map-communes/-1_16.json.gz": "sha256-EWkegHQLhyTmU+rUS7R+0KeCoxhtuuRHu+ssR2MjU7Q=",
+ "shop-map-communes/-2_15.json.gz": "sha256-wH+jaAkE5+uwkKLvm3M/vyroF5u1wXdMnHh0tN91Av8=",
+ "shop-map-communes/-2_16.json.gz": "sha256-7kKNlOVX9RBKnvHa/5y12tshn4Mp5RdodesccQcdFyE=",
+ "shop-map-communes/0_14.json.gz": "sha256-ldDda6OyMlHLv7bU6rH9NBARZfgDuC5AikSJK67aLQg=",
+ "shop-map-communes/0_15.json.gz": "sha256-RdyPZJ4j8qJYR/tQIM4bvpQaVMG8DRWcmdZdAXf+9VE=",
+ "shop-map-communes/0_16.json.gz": "sha256-Jhxteli9Ru2fEM8Zpf7qUaTXv7CjujRNmk1wEm/2+hk=",
+ "shop-map-communes/0_17.json.gz": "sha256-P+ZxLldMWVrtS4tPmuOlrEeyBEpUxbxjCfm5/jDbh8Y=",
+ "shop-map-communes/1_14.json.gz": "sha256-LbYTQ+HLejOIkugogrYLyOGDmaBmV70s1gz/v7wIiKk=",
+ "shop-map-communes/1_15.json.gz": "sha256-T3NEoOJi/j797s+FcQqDSYdh9HdJDwTS1WwX/PtZhbU=",
+ "shop-map-communes/1_16.json.gz": "sha256-lD/dB12JvKWolFywfbdw61oGHkeEV1Vs01ZOLkxSjhI=",
+ "shop-map-communes/2_13.json.gz": "sha256-O0Rfo2TUnuVKRvtOcxonXiJhdYxp1FLgp68pM5yz6RM=",
+ "shop-map-communes/2_14.json.gz": "sha256-cNea5BKvrpErxPGXjPMLiJcpAafwqJfffmVIhAFFJLw=",
+ "shop-map-communes/2_15.json.gz": "sha256-hs/G0lLzK8jnuec9Wz496ijYmCzSSazp1L/pRObdm7A=",
+ "shop-map-communes/2_16.json.gz": "sha256-h61RQnG+sZysgg7JNNWVgDmkkvnE1OfIINuJBT/o7K0=",
+ "shop-map-communes/3_13.json.gz": "sha256-dcxDweiGjynfmiFvhZb9PV817rebrjF93B6lnsfS0tA=",
+ "shop-map-communes/3_14.json.gz": "sha256-Jl5JA9nL5ZxnDmPt5LKIZYtnm393FaYtDdYH9zSj+t4=",
+ "shop-map-germany/1_16.json.gz": "sha256-srhxtNC4Jkh8ffrevH84S2w4ua5TJEi8CaijVQhyeJ8=",
+ "shop-map-germany/1_17.json.gz": "sha256-3eP/94eYAKJwKJHTAhREw0ayjJAXyOmY5+q6ZuLU7Jg=",
+ "shop-map-germany/2_15.json.gz": "sha256-YrXwXBqqfZNaR6V5gie0LLtuQgTWAtAuf4z/67mBP2c=",
+ "shop-map-germany/2_16.json.gz": "sha256-eW0AUOqOECJFZ2szF+cDWZ1LIXrzKuixH+gTh4tjpsU=",
+ "shop-map-germany/2_17.json.gz": "sha256-vx3ZB7TsKf9LbZYcmDHerv0kKQCm5L8+cPYDO9fClgQ=",
+ "shop-map-germany/2_18.json.gz": "sha256-c9lgd3Y2PUozXU6sEarjGbb4ZY0aSeSm0QTcuoKV738=",
+ "shop-map-germany/3_15.json.gz": "sha256-CEUWKKvnz08EptpUcVm2AYLxRUChT+JA+2bkYFhwSY8=",
+ "shop-map-germany/3_16.json.gz": "sha256-GR3V7GxBSbW5np52zZTPabif6b3awFNZW4nrCuQXVQ8=",
+ "shop-map-germany/3_17.json.gz": "sha256-WdMNRm1FsBll5RSLiCKy43qNZqMPU8Q1pS9tZ8T8HM8=",
+ "shop-map-germany/3_18.json.gz": "sha256-u2dTTAKLLoec5bggFtzMPOEP00TdeTzl872Fx1frPic=",
+ "shop-map-germany/4_15.json.gz": "sha256-P7ol51+ALNE77PZ9sPPmCzYjwVjgP2YNy7yZ+Rvocak=",
+ "shop-map-germany/4_16.json.gz": "sha256-2Bat8rLbjJZwv/npzakwsVM4DS43ktSqnt5gj+b3Ols=",
+ "shop-map-germany/4_17.json.gz": "sha256-+fzMU6Egbc8w3wy5hJOzLg4EN8pH1MQS9wYtDp8ay2U=",
+ "shop-map-germany/4_18.json.gz": "sha256-RCRH9AzY4HlX6XsALouq/1H/C8cX6IBh+BPrjof8qd0=",
+ "shop-map-germany/5_17.json.gz": "sha256-PaR2eS5c0ToAiItpUH3EF4JeK4CEu0xS/gONZyJJCbc=",
+ "shop-map-germany/boundaries.json.gz": "sha256-U88ekvfYip8kj5+WbJpzYX4vQH3AmA6gkpm5Ax/EdMY="
+};
+// RELEASE END
+
+const ROOT = new URL('./', self.location.href);
+const CACHE_PREFIX = 'binder33-release-v1:' + encodeURIComponent(ROOT.pathname) + ':';
+const SNAPSHOT = CACHE_PREFIX + RELEASE;
+const MAP_CACHE = SNAPSHOT + ':maps';
+
+function cacheKey(path, integrity) {
+ const key = new URL(path, ROOT);
+ key.searchParams.set('b33-integrity', integrity);
+ return key.href;
+}
+
+async function matchesIntegrity(response, integrity) {
+ const bytes = await response.clone().arrayBuffer();
+ const digest = await crypto.subtle.digest('SHA-256', bytes);
+ return 'sha256-' + btoa(String.fromCharCode(...new Uint8Array(digest))) === integrity;
+}
+
+async function verifiedDownload(path, integrity, cache = 'default') {
+ const response = await fetch(new URL(path, ROOT), {cache, mode:'same-origin', redirect:'error'});
+ if(response.ok && await matchesIntegrity(response, integrity)) return response;
+ // A shared HTTP cache may still hold the previous publication or a temporary 404.
+ if(cache === 'default') return verifiedDownload(path, integrity, 'reload');
+ if(!response.ok) throw new Error('Ressource Binder indisponible : ' + path);
+ throw new Error('Ressource Binder incohérente : ' + path);
+}
+
+async function reusableAsset(path, integrity, key) {
+ const versioned = await caches.match(key);
+ if(versioned) return versioned;
+ // The legacy worker cached the raw URLs. Adopt only byte-identical entries.
+ const legacy = await caches.match(new URL(path, ROOT));
+ if(legacy?.ok && await matchesIntegrity(legacy, integrity)) return legacy;
+ return null;
+}
+
+async function installSnapshot() {
+ const keys = await caches.keys();
+ const existed = keys.includes(SNAPSHOT);
+ // The digest is part of each cache key. Reuse unchanged resources across releases.
+ const entries = await Promise.all(Object.entries(REQUIRED).map(async ([path, integrity]) => {
+  const key = cacheKey(path, integrity);
+  const local = await caches.match(key, {cacheName:SNAPSHOT});
+  if(local) return null;
+  const reusable = await reusableAsset(path, integrity, key);
+  return [key, reusable || await verifiedDownload(path, integrity)];
+ }));
+ if(entries.every(entry=>entry===null)) return;
+ const snapshot = await caches.open(SNAPSHOT);
+ const writes = await Promise.allSettled(entries.filter(Boolean).map(([key,response])=>snapshot.put(key,response)));
+ const failure = writes.find(write=>write.status==='rejected');
+ if(failure){
+  if(!existed) await caches.delete(SNAPSHOT);
+  throw failure.reason;
+ }
+}
+
+self.addEventListener('install', event => event.waitUntil(installSnapshot()));
+
+// Normal activation waits for clients of the previous release to close.
+// Keep that snapshot and any newer snapshots, including an installation in progress.
+async function pruneSnapshots() {
+ const versions = (await caches.keys()).filter(name=>name.startsWith(CACHE_PREFIX)&&!name.endsWith(':maps'));
+ const current = versions.indexOf(SNAPSHOT);
+ await Promise.all(versions.slice(0, Math.max(0, current-1)).flatMap(name=>[
+  caches.delete(name), caches.delete(name+':maps')
+ ]));
+ const earlyMaps=CACHE_PREFIX+'first:maps';
+ if(!(await caches.has(earlyMaps)))return;
+ const cache=await caches.open(earlyMaps);
+ await Promise.all((await cache.keys()).map(key=>{
+  const path=new URL(key.url).pathname.slice(ROOT.pathname.length);
+  if(!Object.hasOwn(OPTIONAL,path)||key.url!==cacheKey(path,OPTIONAL[path]))return cache.delete(key);
+ }));
+}
+
+self.addEventListener('activate', event => event.waitUntil(pruneSnapshots().catch(console.warn)));
+
+async function serveAsset(path, integrity, optional) {
+ const cacheName = optional ? MAP_CACHE : SNAPSHOT;
+ const key = cacheKey(path, integrity);
+ const local = await caches.match(key, {cacheName});
+ if(local) return local;
+ try {
+  const response = (await reusableAsset(path, integrity, key)) || await verifiedDownload(path, integrity);
+  try {
+   const cache = await caches.open(cacheName);
+   await cache.put(key,response.clone());
+  } catch(error) {
+   console.warn('Cache Binder indisponible', error);
+  }
+  return response;
+ } catch {
+  return new Response('Ressource Binder indisponible.', {status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}});
+ }
+}
+
+self.addEventListener('fetch', event => {
+ const {request} = event;
+ const url = new URL(request.url);
+ if(request.method!=='GET'||url.origin!==ROOT.origin||!url.pathname.startsWith(ROOT.pathname))return;
+ const relative = url.pathname.slice(ROOT.pathname.length);
+ const path = request.mode==='navigate'&&(relative===''||relative==='index.html') ? 'index.html' : relative;
+ if(Object.hasOwn(REQUIRED,path))event.respondWith(serveAsset(path,REQUIRED[path],false));
+ else if(Object.hasOwn(OPTIONAL,path))event.respondWith(serveAsset(path,OPTIONAL[path],true));
+});
+
+// An uncontrolled document still sharing the legacy storage can remain open
+// during activation. A cutover is admitted only after all peers answer with
+// the storage protocol of this release.
+self.addEventListener('message',event=>{
+ if(event.data?.type!=='binder-storage-cutover'||event.data.protocol!=='binder33:storage-v2'||!event.source?.id||!event.ports[0])return;
+ event.waitUntil((async()=>{
+  const requester=event.source.id;
+  const windows=await clients.matchAll({type:'window',includeUncontrolled:true});
+  const peers=windows.filter(client=>{
+   const url=new URL(client.url);
+   return client.id!==requester&&(url.pathname===ROOT.pathname||url.pathname===ROOT.pathname+'index.html');
+  });
+  const replies=await Promise.all(peers.map(client=>new Promise(resolve=>{
+   const channel=new MessageChannel();
+   const finish=value=>{clearTimeout(timer);channel.port1.close();resolve(value)};
+   const timer=setTimeout(()=>finish(false),650);
+   channel.port1.onmessage=message=>finish(message.data==='binder33:storage-v2');
+   client.postMessage({type:'binder-storage-probe',protocol:'binder33:storage-v2'},[channel.port2]);
+  })));
+  event.ports[0].postMessage(replies.every(Boolean));
+ })().catch(()=>event.ports[0].postMessage(false)));
+});

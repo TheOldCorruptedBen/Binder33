@@ -289,7 +289,7 @@
  }
 
  function rememberScroll(event) {
-  const scroller=event.target;
+  const scroller=event.target===document?binderDocumentScroller():event.target;
   if(shown||restoring||phoneLandscape()||!(scroller instanceof HTMLElement)||overlay?.contains(scroller))return;
   for(const node of observedScroll.keys())if(!node.isConnected)observedScroll.delete(node);
   observedScroll.set(scroller,{top:scroller.scrollTop,left:scroller.scrollLeft});
@@ -348,8 +348,8 @@
   shown=!shown;
   if(shown){
    restoring=false;
-   const main=document.querySelector('main');
-   if(main&&!observedScroll.has(main))observedScroll.set(main,{top:main.scrollTop,left:main.scrollLeft});
+   const scroller=binderDocumentScroller();
+   if(!observedScroll.has(scroller))observedScroll.set(scroller,{top:scroller.scrollTop,left:scroller.scrollLeft});
    overlay??=makeOverlay();
    const [title,message]=drawMessage();
    overlay.querySelector('h2').textContent=title;

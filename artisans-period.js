@@ -110,10 +110,11 @@ function artisanStatRoster(cards,prestige){
  return {rows,groups,byKey:index};
 }
 
-let artisanPeriodMemo;
+const artisanPeriodMemo=statsModeMemo();
 function artisanPeriodModel(context=statsTemporalContext()){
  const sources=statsPeriodSources(),key=statsHomePeriodKey(context);
- if(artisanPeriodMemo?.sources===sources&&artisanPeriodMemo.key===key)return artisanPeriodMemo.model;
+ const memo=artisanPeriodMemo.get(context.mode,sources,key);
+ if(memo)return memo;
  const monthly=context.mode==='monthly',cards=monthly?artisanPeriodCards(context.period):context.collection;
  const prestige=statsPeriodPrestigeModel(context);
  const roster=artisanStatRoster(cards,prestige);
@@ -161,12 +162,17 @@ function artisanPeriodModel(context=statsTemporalContext()){
    index.get(work).set(String(entry.id),{...(recorded===null?live:entry.fields),id:entry.id});
   }
  }
- artisanPeriodMemo={sources,key,model};
+ artisanPeriodMemo.set(context.mode,key,model);
  return model;
 }
 
 function artisanPreview(context){
- const {counts,partial,monthly}=artisanPeriodModel(context);
- return [[counts[1],'illustrateur'],[counts[2],'studio'],[counts[3],'guilde']].map(([n,label])=>
-  partial&&!n?'Donnée indisponible':(partial?'≥ ':'')+atlasPlural(n,label)+(monthly?' ce mois':''));
+ const monthly=context.mode==='monthly';
+ const cards=monthly?artisanPeriodCards(context.period):context.collection;
+ const partial=monthly&&(context.period.coverage!=='covered'||context.period.acquisitions.uncertain.length>0);
+ const labels=[['illustrator','illustrateur'],['studio','studio'],['guild','guilde']];
+ return labels.map(([kind,label])=>{
+  const n=new Set(cards.flatMap(card=>artisanCreditKeys(card,kind))).size;
+  return partial&&!n?'Donnée indisponible':(partial?'≥ ':'')+atlasPlural(n,label)+(monthly?' ce mois':'');
+ });
 }

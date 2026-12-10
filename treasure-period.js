@@ -294,10 +294,11 @@ function treasureJewelModel(context){
  return model;
 }
 
-let treasurePeriodMemo;
+const treasurePeriodMemo=statsModeMemo();
 function treasurePeriodModel(context=statsTemporalContext()){
  const sources=statsPeriodSources(),key=statsHomePeriodKey(context);
- if(treasurePeriodMemo?.sources===sources&&treasurePeriodMemo.key===key)return treasurePeriodMemo.model;
+ const memo=treasurePeriodMemo.get(context.mode,sources,key);
+ if(memo)return memo;
  const monthly=context.mode==='monthly';
  const jewels=treasureJewelModel(context),{prestige,cards,ranked}=jewels;
  const groups=monthly?null:treasureGroups(cards);
@@ -307,7 +308,7 @@ function treasurePeriodModel(context=statsTemporalContext()){
  const prior=monthly?(comparable?treasureHistoricalWindow(context.previous,context,sources):{events:[],complete:false}):null;
  const inventory=monthly?history.rows:treasureCompact(treasureInventory(groups));
  const model={context,monthly,groups,cards,prestige,ranked,jewels,history,prior,inventory,footprint:treasureFootprint(inventory,cards,prestige)};
- treasurePeriodMemo={sources,key,model};
+ treasurePeriodMemo.set(context.mode,key,model);
  return model;
 }
 
@@ -585,9 +586,9 @@ let treasureReturn=null;
 function treasureOpenScope(button){
  if(rpgSanctionScreen('collection'))return;
  const {treasureIds,treasureLabel,treasureMonth}=button.dataset;
- treasureReturn={top:$('main').scrollTop,label:treasureLabel,ids:treasureIds,fold:button.closest('[data-stat-fold]')?.dataset.statFold,preferences:{filters,query,sort,currentPage}};
+ treasureReturn={top:binderDocumentScroller().scrollTop,label:treasureLabel,ids:treasureIds,fold:button.closest('[data-stat-fold]')?.dataset.statFold,preferences:{filters,query,sort,currentPage}};
  atlasCollectionScope={ids:new Set(JSON.parse(treasureIds)),label:treasureLabel,month:treasureMonth||null,treasure:true};
- filters={};query='';currentPage=1;page='collection';render();$('main').scrollTop=0;
+ filters={};query='';currentPage=1;page='collection';render();binderDocumentScroller().scrollTop=0;
 }
 
 function bindTreasurePeriod(panel){

@@ -45,13 +45,14 @@ function companionBindArcadeReturn(){
  return arcade;
 }
 function companionBackFromArcade(){
+ if(companionArcadeReturn&&binderBackTo('#/statistiques/compagnons',companionBackFromArcade))return true;
  if(!companionArcadeReturn)return false;
  const {top}=companionArcadeReturn;
  companionArcadeReturn=null;
  document.querySelector('[data-arcade-return]')?.remove();
  showStatsSection('companions');
  document.querySelector('[data-route-arcade]')?.focus({preventScroll:true});
- $('main').scrollTop=top;
+ binderDocumentScroller().scrollTop=top;
  return true;
 }
 function companionMonthlyThrone(model,reigns){
@@ -246,7 +247,7 @@ function watchCompanionRoute(panel){
    }
    watch.unobserve(target);
   }
- },{root:$('main'),threshold:.01});
+ },{root:null,threshold:.01});
  companionObserver=watch;
  for(const node of panel.querySelectorAll('[data-atlas-animate],[data-route-title]')){
   if(node.dataset.atlasAnimate?!companionSeen.has(view+'|'+node.dataset.atlasAnimate):companionTitleFlashes.has(node.dataset.routeTitle))watch.observe(node);
@@ -255,7 +256,7 @@ function watchCompanionRoute(panel){
 function bindCompanionRoute(panel){
  panel.querySelectorAll('[data-companion-open]').forEach(button=>button.onclick=()=>{
   if(rpgSanctionScreen('stats'))return;
-  companionScroll=$('main').scrollTop;
+  companionScroll=binderDocumentScroller().scrollTop;
   companionListSource={key:button.dataset.companionOpen,podium:!!button.closest('.atlas-podium')};
   companionSelected=button.dataset.companionOpen;
   const model=companionPeriodModel();
@@ -263,19 +264,19 @@ function bindCompanionRoute(panel){
    model.permanent.get(companionSelected)?.name;
   refreshCompanionPeriod(statsTemporalContext(),true);
   $('.companions-route').querySelector('h2')?.focus({preventScroll:true});
-  $('main').scrollTop=0;
+  binderDocumentScroller().scrollTop=0;
  });
  panel.querySelectorAll('[data-route-mode]').forEach(button=>button.onclick=()=>{
   if(companionMode===button.dataset.routeMode)return;
-  const top=$('main').scrollTop;
+  const top=binderDocumentScroller().scrollTop;
   companionMode=button.dataset.routeMode;
   refreshCompanionPeriod(statsTemporalContext(),true);
   $(`[data-route-mode="${companionMode}"]`)?.focus({preventScroll:true});
-  $('main').scrollTop=top;
+  binderDocumentScroller().scrollTop=top;
  });
  panel.querySelector('[data-route-arcade]')?.addEventListener('click',()=>{
   if(rpgSanctionScreen('stats'))return;
-  companionArcadeReturn={top:$('main').scrollTop};
+  companionArcadeReturn={top:binderDocumentScroller().scrollTop};
   showStatsSection('knowledge');
   const arcade=companionBindArcadeReturn();
   arcade?.querySelector('[data-arcade-return]').focus({preventScroll:true});
@@ -303,5 +304,5 @@ function companionBack(){
  [...document.querySelectorAll('[data-companion-open]')].find(button=>button.dataset.companionOpen===key&&
   !!button.closest('.atlas-podium')===podium
  )?.focus({preventScroll:true});
- $('main').scrollTop=companionScroll;
+ binderDocumentScroller().scrollTop=companionScroll;
 }

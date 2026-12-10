@@ -269,10 +269,11 @@ function knowledgeTimeline(source,context,selected,daily){
  });
 }
 
-let knowledgePeriodMemo;
+const knowledgePeriodMemo=statsModeMemo();
 function knowledgePeriodModel(context=statsTemporalContext()){
  const source=knowledgeSources(),key=statsHomePeriodKey(context)+'|'+statsParisDay(context.asOf);
- if(knowledgePeriodMemo?.source===source&&knowledgePeriodMemo.key===key)return knowledgePeriodMemo.model;
+ const memo=knowledgePeriodMemo.get(context.mode,source,key);
+ if(memo)return memo;
  const monthly=context.mode==='monthly';
  const selection=monthly?knowledgeWindow(source,context.period):{
   coverage:source.since===null?'unknown':source.gap?'partial':'covered',
@@ -309,7 +310,7 @@ function knowledgePeriodModel(context=statsTemporalContext()){
  const model={...overview,compare,domainRows,evaluated,eligibleIds,streak,represented,sessionAverages,
   timeline:knowledgeTimeline(source,context,selection,detailed.days),
   documented:selection.coverage!=='unknown'||selection.answers.included.length>0};
- knowledgePeriodMemo={source,key,model};
+ knowledgePeriodMemo.set(context.mode,key,model);
  return model;
 }
 
