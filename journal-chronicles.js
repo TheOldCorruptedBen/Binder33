@@ -1,4 +1,79 @@
+// Dates des confirmations GitHub Pages pour les versions d’avènement.
+const journalEras = {
+ '3.9.0': {
+  title: 'Les Fondations du Système',
+  at: '2026-12-10T23:30:15+01:00',
+  art: 'system-foundations',
+  story: [
+   'Sous les pages du Binder, le Système reprit une à une les pierres qui soutenaient les Chroniques. Le Joueur retrouva chaque trésor à sa place lorsque le dernier seuil fut scellé.',
+   'Au-delà des salles déjà cartographiées, de nouvelles galeries pouvaient désormais s’ouvrir. Le Binder avait de solides Fondations pour accueillir les découvertes encore à venir.'
+  ]
+ },
+ '3.10.0': {
+  title: 'L’Essence du Prestige',
+  at: '2026-12-11T17:53:28+01:00',
+  art: 'prestige-essence',
+  story: [
+   'Longtemps, les trésors du Binder avaient porté l’empreinte des lois de leurs mondes d’origine. Chacun possédait sa propre mesure, son propre éclat, sa propre vérité.',
+   'Mais au plus profond des Fondations, une lumière nouvelle s’éveilla. Les anciennes lois convergèrent, révélant une Essence commune à tous les univers.',
+   'Certains trésors perdirent de leur éclat. D’autres révélèrent une grandeur jusqu’alors insoupçonnée.',
+   'Le Joueur n’avait pas perdu sa richesse. Il venait enfin d’en découvrir la véritable mesure.'
+  ]
+ }
+};
+
+function journalSyncEraEntries() {
+ const entries=state.journal.entries;
+ let changed=false;
+ for(const [version,{at}] of Object.entries(journalEras)){
+  if(entries.some(entry=>entry.kind==='era'&&entry.version===version))continue;
+  journalAdd('era',{version,day:at.slice(0,10),at});
+  changed=true;
+ }
+ if(changed)persistBinderMetadata();
+}
+
+function journalEraDefinition(entry) {
+ return entry.kind==='era'&&Object.hasOwn(journalEras,entry.version)?journalEras[entry.version]:null;
+}
+
+function journalEraContent(entry) {
+ const era=journalEraDefinition(entry);
+ if(!era)return null;
+ return [esc(era.title),'<small>v'+esc(entry.version)+'</small>'+era.story.map(paragraph=>'<p><i>'+esc(paragraph)+'</i></p>').join('')];
+}
+
+const journalEraTime = new Intl.DateTimeFormat('fr-FR',{
+ timeZone:'Europe/Paris',hour:'2-digit',minute:'2-digit',second:'2-digit'
+});
+
 const journalChronicleArt = {
+ 'system-foundations': `<circle class="jc-fill" cx="90" cy="55" r="44"/>
+ <path d="M37 78V31h13m80 0h13v47M29 94h122M45 101h90m-89-5 10 5m78 0 10-5" opacity=".58"/>
+ <path fill="#34251d" d="M43 79h94v13H43zM53 67h74v12H53zM61 49l29-21 29 21v18H61z"/>
+ <path fill="#775233" d="M54 49 90 22l36 27H54Zm22 0h28v18H76Z"/>
+ <path d="M51 85h78m-61-6v13m44-13v13M81 67v12m18-12v12M66 54v8m48-8v8M90 53l4 4-4 4-4-4Z"/>
+ <path d="M90 8v9M25 51h9m112 0h9M22 64h12m112 0h12" stroke-dasharray="2 3"/>`,
+ 'prestige-essence': `<defs>
+  <radialGradient id="jc-essence-glow"><stop stop-color="#ffe4a0" stop-opacity=".48"/><stop offset="1" stop-color="#b66a24" stop-opacity="0"/></radialGradient>
+  <linearGradient id="jc-essence-gold" x2="80%" y2="100%"><stop stop-color="#ffdf92"/><stop offset=".55" stop-color="#ce8b35"/><stop offset="1" stop-color="#6e3b1b"/></linearGradient>
+ </defs>
+ <ellipse cx="90" cy="55" rx="66" ry="48" fill="#211611" stroke="#6b492d" opacity=".87"/>
+ <circle cx="90" cy="55" r="46" fill="url(#jc-essence-glow)" stroke="#b37c43" stroke-dasharray="1 3"/>
+ <circle cx="90" cy="55" r="36" stroke="#a57741" opacity=".55"/>
+ <circle cx="90" cy="55" r="28" stroke="#deb068" opacity=".31"/>
+ <path d="M90 21v15m25-10-12 15m30 3-21 5m15 19-16-6m1 22-11-14m-11 20V75M66 84l12-14M50 63l20-4M57 33l19 11" stroke="#cf9346" opacity=".58"/>
+ <g fill="url(#jc-essence-gold)" stroke="#f3c470" stroke-width=".8">
+  <path d="m90 10 5 5-5 8-5-8Z"/><path d="m121 17 2 7-10 5 1-8Z"/>
+  <path d="m143 37-1 6-12 3 6-8Z"/><path d="m137 73-8 2-6-10 10 2Z"/>
+  <path d="m118 94-7-3-3-11 9 6Z"/><path d="m90 101-5-5 5-8 5 8Z"/>
+  <path d="m62 94 1-8 9-6-3 11Z"/><path d="m39 66 5-7 11 2-7 7Z"/>
+  <path d="m43 25 9 1 7 11-11-5Z"/>
+ </g>
+ <path fill="url(#jc-essence-gold)" stroke="#ffe0a2" d="m90 29 15 13 3 17-18 25-18-25 3-17Z"/>
+ <path fill="#693e24" stroke="none" d="m90 84 7-25 8-17 3 17Z"/>
+ <path fill="#fff0bc" fill-opacity=".72" stroke="none" d="m90 29 7 30-7 25-7-25Z"/>
+ <path d="m75 42 8 17h14l8-17M72 59h11m14 0h11m-18-8v13m-5-5h10" stroke="#fff1cb" stroke-width=".85"/>`,
  book: `<path class="jc-fill" d="M24 24q43-12 66 8 23-20 66-8v62q-41-10-66 6-25-16-66-6Z"/>
  <path d="M24 24q43-12 66 8 23-20 66-8v62q-41-10-66 6-25-16-66-6ZM90 32v60M18 29v63q42-13 72 5 30-18 72-5V29M30 30q34-9 54 7v45Q60 69 30 77Zm120 0q-34-9-54 7v45q24-13 54-5Z"/>
  <path d="M37 43q18-4 40 4m-40 4q18-4 40 4m-40 4q18-4 40 4m26 5q18-8 39-4m-39 9q20-7 39-4M7 56h9m-4-4v8m151-4h10m-5-4v8M67 100h46"/>
@@ -88,10 +163,15 @@ function journalChronicleEntry(entry) {
 }
 
 function journalChronicleEventHtml(entry,title,body) {
- const [art,weight]=Object.hasOwn(journalEventStyles,entry.kind)?journalEventStyles[entry.kind]:['page','entry'];
+ const era=journalEraDefinition(entry);
+ const [art,weight]=era?[era.art,'monument']:
+  Object.hasOwn(journalEventStyles,entry.kind)?journalEventStyles[entry.kind]:['page','entry'];
  const achievement=entry.kind==='achievement'?journalAchievementMatch(entry):null;
  const system=journalSystemKinds.has(entry.kind)||achievementSystemIds.has(achievement?.id);
  const date=entry.kind==='companion-arrival'&&entry.founder?'Date inconnue':journalFmt(entry.day);
+ const dateHtml=era
+  ? `<time datetime="${esc(era.at)}">${esc(date)} · ${esc(journalEraTime.format(new Date(era.at)))}</time>`
+  : esc(date);
  const exploration=entry.kind==='exploration-report'?exList().find(trip=>String(trip.id)===String(entry.explorationId)):null;
  const illustration=exploration?travelSeal(exploration):art==='medal'?achievementJournalMedal(entry):weight==='monument'?journalChronicleEngraving(art):
   `<svg class="jc-symbol" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"
@@ -101,7 +181,7 @@ function journalChronicleEventHtml(entry,title,body) {
  return `<section class="journal-entry jc-event${system?' journal-system-entry':''}${exploration?' jc-exploration':''}" data-jc-weight="${weight}" data-jc-art="${art}"
   data-journal-event="${esc(String(entry.id))}"${entry.kind==='exploration-report'? ` data-chronicle-report="${esc(String(entry.explorationId))}"`:''}>
   <div class="jc-event-header"><span class="jc-event-art" aria-hidden="true">${illustration}</span>
-   <div><div class="journal-date">${esc(date)}</div>${exploration?'<small class="jc-expedition-status">Exploration achevée</small>':''}${heading?`<h3>${heading}</h3>`:''}</div></div>
+   <div><div class="journal-date">${dateHtml}</div>${exploration?'<small class="jc-expedition-status">Exploration achevée</small>':''}${heading?`<h3>${heading}</h3>`:''}</div></div>
   <div class="jc-event-body">${body}</div>
   ${entry.note?`<div class="journal-note jc-note">${esc(entry.note)}</div>`:''}
   <button type="button" class="jc-note-action" data-journal-note="${esc(String(entry.id))}">${entry.note?'Modifier la note':'+ Ajouter une note'}</button>
