@@ -57,13 +57,12 @@ function artisanWorks(cards){
 }
 
 // The sealed capsule retains its original schema and counting rules.
-const artisanRound=value=>Math.round((value+Number.EPSILON)*100)/100;
 const artisanProfileMetrics=kind=>kind==='guild'?['cards','tcgs','sets','prestige']:['cards','works','tcgs'];
 function artisanMeasures(row,values){
  const {members,kind}=row;
  const measures={cards:members.length,tcgs:tcgCounts(members).length};
  return kind==='guild'?{...measures,sets:statFieldRows(members,'set').length,
-  prestige:artisanRound(members.reduce((sum,card)=>sum+values.get(card),0))}
+  prestige:members.reduce((sum,card)=>sum+values.get(card),0)}
   :{...measures,works:row.gallery.length};
 }
 

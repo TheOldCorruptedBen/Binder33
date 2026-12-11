@@ -239,7 +239,7 @@ function annualDeck(year,data,previous) {
   }
   if(prestige.length) {
     const total=prestige.reduce((sum,c)=>sum+c.prestige,0);
-    add(annualSlide('prestige','Ce que la lumière a retenu',Math.round(total*100)/100,'Prestige des acquisitions encore présentes',
+    add(annualSlide('prestige','Ce que la lumière a retenu',total,'Prestige des acquisitions encore présentes',
       'Parmi les cartes mesurables, « '+prestige[0].name+' » porte la valeur la plus élevée.','prism',{share:true}),11);
   }
   const links=Object.entries({Trios:relations.trios,Reflets:relations.reflets,'Reflets multiversels':relations.multiverse,

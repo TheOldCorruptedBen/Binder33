@@ -226,6 +226,68 @@
 .card-prestige-result strong { font-size:1.55rem; }
 .card-prestige-dialog button:focus-visible { outline:2px solid #efcc86; outline-offset:3px; }
 
+#prestige-settings {
+ background:#1b1511;
+ border-color:#5c452b;
+}
+#prestige-settings > summary { justify-content:flex-start; color:var(--prestige-gold); }
+#prestige-settings > summary::after { margin-inline-start:auto; }
+#prestige-settings .settings-accordion {
+ margin:6px 0;
+ background:#211913;
+ border-color:#503c29;
+}
+#prestige-settings .settings-body { padding-inline:8px; }
+#prestige-settings .settings-accordion > summary {
+ min-height:44px;
+ padding:8px 10px;
+ gap:8px;
+}
+#prestige-settings summary::after { border-color:#bb9b64; }
+#prestige-settings summary:focus-visible {
+ outline:2px solid var(--prestige-gold);
+ outline-offset:-3px;
+}
+.prestige-settings-kind > small { margin-inline-start:auto; color:#d5bb94; }
+.prestige-settings-tier > span:first-child { flex:1; min-width:0; overflow-wrap:anywhere; }
+.prestige-settings-tier .prestige-mark {
+ justify-content:flex-end;
+ min-width:3.75em;
+ font-variant-numeric:tabular-nums;
+}
+.prestige-settings-tier small { color:#d5bb94; min-width:2ch; text-align:center; }
+.prestige-settings-pairs { padding:0; margin:.25rem 0; list-style:none; }
+.prestige-settings-pairs li {
+ display:grid;
+ grid-template-columns:minmax(0,1fr) auto;
+ align-items:center;
+ gap:.5rem;
+ padding:.15rem 0;
+ border-top:1px solid #493726;
+}
+.prestige-settings-pairs strong,.prestige-settings-pairs small { display:block; overflow-wrap:anywhere; }
+.prestige-settings-pairs small,.prestige-settings-identity span { color:#d5bb94; }
+#prestige-settings button,.prestige-settings-dialog button { min-height:44px; margin-block:2px; }
+#prestige-settings button[data-add] { margin-block:6px; }
+.prestige-settings-status { color:var(--prestige-gold); }
+.prestige-settings-status:empty { margin:0; }
+.prestige-settings-dialog { width:min(440px,calc(100% - 24px)); }
+.prestige-settings-dialog select { width:100%; min-height:44px; }
+.prestige-settings-dialog h2 { font-size:1.2rem; }
+.prestige-settings-dialog dd { overflow-wrap:anywhere; }
+.prestige-settings-dialog [role=alert] { color:#ffc8af; }
+.prestige-settings-identity { display:flex; flex-wrap:wrap; gap:.25rem .65rem; overflow-wrap:anywhere; }
+.prestige-settings-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:.5rem; }
+#integrity-prestige button { margin-top:.5rem; }
+.prestige-settings-dialog .primary {
+ color:#1b130b;
+ background:#e7c173;
+ border-color:#e7c173;
+}
+.prestige-settings-dialog .primary:hover { background:#f6d799; }
+.card-prestige-provisional { color:#d5bb94; font-size:.875rem; }
+.card-prestige-factors dt { overflow-wrap:anywhere; }
+
 /* statistics.css */
 :root {
   --viz-accent:#f16a6a;

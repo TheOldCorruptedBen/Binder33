@@ -96,8 +96,7 @@ function statsPeriodPrestigeModel(context){
    note:summary.basis==='live'?'Évaluation actuelle des acquisitions.':
     summary.basis==='historical'?'Valeurs conservées à la clôture.':'Valeurs enregistrées à l’acquisition.'};
  }
- const cards=context.collection,policy=prestigeRarityPolicy();
- const detail=prestigeDetailsFor(cards,prestigeScaleVersion,prestigeScaleVersion,policy.groups);
+ const cards=context.collection,detail=prestigeDetailsFor();
  const byId=new Map(cards.map(card=>[String(card.id),detail(card).total]));
  return {complete:true,byId,total:statsMeasures.sum([...byId.values()])};
 }

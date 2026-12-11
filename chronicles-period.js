@@ -204,7 +204,10 @@ function chronicleExplorationData(selection,discoveries,context){
    duration:Number.isFinite(start)&&Number.isFinite(end)?duration:null,
    close:statsDocumentedTime(e.end,reports.get(row.id)?.entry.day??row.day),
    tcgs:tcgCounts(cards),sets:statFieldRows(cards,'set'),shops:exUnique([...(e.shops||[]),...cards.filter(renownEligible).map(card=>card.shop)]),
-   people:exUnique(e.people||[]),prestige:null,reportedPrestige:
+   people:exUnique(e.people||[]),prestige:null,
+   prestigeSealed:report&&Object.hasOwn(report,'prestigeSeal'),
+   sealedPrestigeBasis:row.prestigeSummary?.basis,
+   reportedPrestige:
     Number.isFinite(report?.prestige)&&report.prestige>=0&&report.cards===cardCount?report.prestige:null,
    firstWorlds:discoveries.complete[0]?evidence.filter(item=>item.category===0).length:null,
    firstSets:discoveries.complete[5]?evidence.filter(item=>item.category===5).length:null};
@@ -257,8 +260,10 @@ function chronicleArchive(sources,asOf){
   const acquisitions=[...row.ids].map(id=>historicalRows.get(id));
   const complete=row.count!==null&&acquisitions.every(Boolean)&&acquisitions.length===row.count;
   const proof=complete?valuesFor(acquisitions):null;
-  row.prestige=proof?.total??row.reportedPrestige;
-  row.prestigeBasis=proof?.total!=null?proof.values[0]:null;
+  row.prestige=row.prestigeSealed?row.reportedPrestige:proof?.total??row.reportedPrestige;
+  row.prestigeBasis=row.prestigeSealed
+    ? row.sealedPrestigeBasis&&{...row.sealedPrestigeBasis,prestigeSource:'exploration'}
+    : proof?.total!=null?proof.values[0]:null;
  }
  const knownCards=new Set(selection.included.map(row=>row.id));
  const archive={sources,minute,asOf,bounds,selection,timeline,discoveries,closed,associationByCard,valuesFor,knownCards};

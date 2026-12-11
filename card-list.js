@@ -61,11 +61,19 @@ function binderCardColor(card,unavailable){
  return {ink,label:colors.join(' / '),shades:hex};
 }
 
+const binderNativeRarityCodes = Object.fromEntries([
+  ['Base','B'], ['Normal','N'], ['Common','C'], ['Uncommon','U'],
+  ['UnCommon','UC'], ['Rare','R'], ['Kibrille','KB'], ['Pikachu Rare','PR'],
+  ['Super','S'], ['Super Rare','SR'], ['Légende','SR'], ['Double Rare','RR'],
+  ['Kagayaku','K'], ['Rare ★','R★'], ['Promo','P'], ['Illustration Rare','IR'],
+  ['Rare Holo GX','GX'], ['Gold Refractor','G']
+].flatMap(([name,code])=>[[name,code],[code,code]]));
+
 function binderCardRarity(card,unavailable){
  if(!card.rarity&&!unavailable)return '';
  const native=unavailable?'Rareté indisponible':card.rarity;
  const alias=rarityShort(native);
- const acronym=alias!==native?alias:prestigeRarityEntry(native)?.[1]||
+ const acronym=alias!==native?alias:binderNativeRarityCodes[prestigeToken('rarity',native,binderNativeRarityCodes)]||
   (/^[\p{Lu}\d][\p{Lu}\d -]{0,5}$/u.test(native)?native:
    native.trim().split(/\s+/u).map(word=>Array.from(word)[0]).join('').toLocaleUpperCase('fr'));
  return `<span class="binder-card-rarity" title="${esc(native)}" aria-label="${esc(native)}">${esc(unavailable?'—':acronym)}</span>`;
@@ -114,7 +122,7 @@ function binderCardLocationDetails(card){
   ${acquisition?`<div class="binder-card-line binder-card-acquisition">${acquisition}</div>`:''}`;
 }
 
-function binderCardEntry(card,{position,trio,evidence,jewel}){
+function binderCardEntry(card,{position,trio,evidence,jewel,prestige}){
  const unavailable=new Set(integrityUnavailable(card));
  const {ink,label:color,shades}=binderCardColor(card,unavailable.has('colors'));
  const visibleText=key=>unavailable.has(key)?'':String(card[key]??'').trim();
@@ -155,7 +163,7 @@ function binderCardEntry(card,{position,trio,evidence,jewel}){
     ${languageSymbol?`<span class="binder-card-flag" role="img" aria-label="Langue : ${esc(lang)}">${esc(languageSymbol)}</span>`:''}
     ${origin}
    </div>`:''}
-   ${prestigeBadge(card)}
+   ${prestigeBadge(card,prestige)}
    <a class="google-search" href="https://www.google.com/search?q=${esc(encodeURIComponent(searchName+' '+(card.ref||'')))}"
     target="_blank" rel="noopener noreferrer" aria-label="Rechercher ${esc(searchName)} ${esc(card.ref)} sur Google" title="Rechercher sur Google">${binderCardIcon('search')}</a>
   </div>

@@ -60,7 +60,7 @@ function timePrestigeBlock(capsule,previous,live) {
  return `<section class="jt-prestige" ${live?'data-provisional':''} data-time-motion>
   <h4>${prestigeDiamond}${live?'Prestige en cours d’écriture':'Prestige conservé'}</h4>
   ${Number.isFinite(snapshot?.total)?`<strong class="jt-prestige-total">${prestigeNumber(snapshot.total)}</strong>
-   <div class="jt-prestige-meta">${[snapshot.level,snapshot.title].filter(Boolean).map(esc).join(' · ')}</div>
+   <div class="jt-prestige-meta">${[snapshot.level,snapshot.title,snapshot.rankProvisional?'Rang provisoire':''].filter(Boolean).map(esc).join(' · ')}</div>
    ${Number.isFinite(snapshot.average)?`<p>Prestige moyen par carte <strong>${prestigeNumber(snapshot.average)}</strong></p>`:''}
    ${Number.isFinite(previousTotal)?`<p>${timePrestigeComparable(capsule,previous)?
      `Depuis ${esc(statMonth(previous.month))} · ${prestigeNumber(previousTotal)} → ${prestigeNumber(snapshot.total)} <strong>(${statChangeFormat.format(snapshot.total-previousTotal)})</strong>`:

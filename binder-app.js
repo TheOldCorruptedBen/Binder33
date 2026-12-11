@@ -1,7 +1,7 @@
 // Single public version after the System awakening.
-const binderRelease = '3.9.1';
-const binderDevelopmentCount = 431;
-const binderEra = 'L’Ère du Prestige';
+const binderRelease = '3.10.0';
+const binderDevelopmentCount = 433;
+const binderEra = 'L’Essence du Prestige';
 function binderVersion() { return binderRelease; }
 const fields={ref:'Référence',name:'Nom',rarity:'Rareté',type:'Type',tcg:'TCG',publisher:'Éditeur',illustrator:'Illustrateur',set:'Set',lang:'Langue',notes:'Notes'}, keys=['tcg','set','rarity','type','lang','publisher','illustrator'];const optionalCardLists=new Set(['publisher','illustrator']);let state,page='collection',query='',sort='binder',filters={},currentPage=1,pageSize=33;const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])), norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim(), ordered=a=>[...new Set(a)].sort((a,b)=>a.localeCompare(b,'fr',{numeric:true,sensitivity:'base'}));
 let savedBinderState;
@@ -9,6 +9,41 @@ function persistBinderSnapshot(snapshot){
  binderAssertWriter();
  localStorage.setItem(binderStorageKey,snapshot);
 }
+function persistBinderMetadata(){
+ const snapshot=JSON.stringify(state);
+ if(snapshot===savedBinderState)return;
+ persistBinderSnapshot(snapshot);
+ if(binderLifecycle?.binder===state&&binderLifecycle.snapshot===savedBinderState)binderLifecycle.snapshot=snapshot;
+ savedBinderState=snapshot;
+}
+
+function setPrestigeReferenceTier(kind,universeId,nativeId,expectedTier,tier){
+ binderAssertWriter();
+ if(checkBinderStorage())throw new Error('La collection a changé. Rechargez la dernière sauvegarde.');
+ if(!prestigeReferenceKinds.includes(kind)||
+    (tier!==null&&!prestigeReferenceTiers[kind].some(level=>level.tier===tier))){
+  throw new Error('Palier de Prestige invalide.');
+ }
+ const row=state.prestigeReferences?.[kind].associations.find(item=>item.universeId===universeId&&item.nativeId===nativeId);
+ if(!row||row.tier!==expectedTier)throw new Error('Cette association a changé. Rouvrez le palier.');
+ if(row.tier===tier)return;
+ const previousTier=row.tier, capsules=state.capsules;
+ row.tier=tier;
+ prestigeReferenceRevision++;
+ try{
+  prestigeRefreshOpenCapsule();
+  persistBinderMetadata();
+ }catch(error){
+  row.tier=previousTier;
+  state.capsules=capsules;
+  prestigeReferenceRevision++;
+  throw error;
+ }
+ companionRouteData=null;
+ binderRouteRevision++;
+ invalidateStatsPeriods();
+}
+
 function save(quietProgression=false, preserveArchives=false, playerOnly=false){
  binderAssertWriter();
  try{
@@ -32,13 +67,10 @@ function saveBinderState(quietProgression, preserveArchives, playerOnly){
  // These callers persist only player bookkeeping. They cannot change the
  // acquisitions, archive or reference data used by the statistical models.
  if(playerOnly&&binderLifecycle?.binder===state&&binderLifecycle.clock===binderLifecycleClock()){
-  const snapshot=JSON.stringify(state);
-  if(snapshot===savedBinderState)return;
-  persistBinderSnapshot(snapshot);
-  if(binderLifecycle.snapshot===savedBinderState)binderLifecycle.snapshot=snapshot;
-  savedBinderState=snapshot;
+  persistBinderMetadata();
   return;
  }
+ if(state.tcgIdentities)prestigeReferenceSync(state);
  const capsules=state.capsules;
  const rollbackKey=binderDiscoveryBackupKey;
  const hadRollback=localStorage.getItem(rollbackKey)!==null;
@@ -66,6 +98,7 @@ function saveBinderState(quietProgression, preserveArchives, playerOnly){
  }
  savedBinderState=snapshot;
  binderRouteRevision++;
+ prestigeHistoryRevision++;
  invalidateStatsPeriods();
  savedProgression(quietProgression===true);
 }
@@ -130,7 +163,8 @@ function setAbbr(tcg,set){const f=setFamilyFor(tcg,set),rules=state.setAbbreviat
 function syncSetAcronym(tcg,members,abbr){state.setAbbreviations=(state.setAbbreviations||[]).filter(r=>!(tcgCanonical(r.tcg)===tcgCanonical(tcg)&&members.some(n=>norm(n)===norm(r.set))));if(abbr)for(const member of members)state.setAbbreviations.push({tcg,set:member,abbr});const f=(state.setFamilies||[]).find(f=>tcgCanonical(f.tcg)===tcgCanonical(tcg)&&members.some(n=>f.members.includes(n)));if(f)f.abbr=abbr||''}
 function setDisplay(tcg,set){const a=setAbbr(tcg,set);return set+(a?' ['+a+']':'')}
 function referenceAliases(k){state.referenceAliases=state.referenceAliases||{};return state.referenceAliases[k]||(state.referenceAliases[k]={})}
-function resolveReference(k,v){const a=state.referenceAliases?.[k]||{};let value=v;const seen=new Set();while(Object.hasOwn(a,value)&&typeof a[value]==='string'&&a[value]&&!seen.has(value)){seen.add(value);value=a[value]}return value}
+function resolveReference(k,v){return resolveReferenceIn(state,k,v)}
+function resolveReferenceIn(binder,k,v){const a=binder.referenceAliases?.[k]||{};let value=v;const seen=new Set();while(Object.hasOwn(a,value)&&typeof a[value]==='string'&&a[value]&&!seen.has(value)){seen.add(value);value=a[value]}return value}
 function rememberReference(k,oldName,newName){const a=referenceAliases(k);for(const [alias,target] of Object.entries(a))if(resolveReference(k,target)===oldName)a[alias]=newName;a[oldName]=newName;delete a[newName]}
 function cardReferenceValue(key,entered,tcg){
  if(key==='set')return setInputValue(tcg,entered);
@@ -929,10 +963,11 @@ function savedTcgId(label){
  const key=norm(label),ids=state.tcgIdentities;
  return ids&&Object.hasOwn(ids,key)?ids[key]:'';
 }
-function tcgCanonical(label){
+function tcgCanonical(label){return tcgCanonicalIn(state,label)}
+function tcgCanonicalIn(binder,label){
  const key=norm(label);
  if(!key)return '';
- const ids=state.tcgIdentities;
+ const ids=binder.tcgIdentities;
  const registered=ids&&Object.hasOwn(ids,key)?ids[key]:'';
  return registered||builtInTcgIds.get(key.replace(/[^a-z0-9]/g,''))||'legacy-tcg:'+key;
 }
@@ -941,7 +976,9 @@ function registerTcg(label,id){
  if(!key)return '';
  const known=savedTcgId(label);
  if(known&&!id)return known;
+ const previous=tcgCanonical(label);
  const identity=id||builtInTcgIds.get(tcgKey(label))||'local-tcg:'+(state.nextTcgIdentity=(state.nextTcgIdentity||0)+1);
+ if(!known&&previous.startsWith('legacy-tcg:'))prestigeReferenceMergeUniverses(state,previous,identity);
  Object.defineProperty(state.tcgIdentities,key,{value:identity,writable:true,enumerable:true,configurable:true});
  tcgLabelIndex=null;
  return identity;
@@ -1791,6 +1828,7 @@ function syncBinderLifecycle(){
  registerLegendRarity();
  migrateTcgIdentities();
  migrateSetRegistry();
+ if(!state.prestigeReferences)prestigeReferenceSync(state);
  for(const card of state.cards){
   if(Array.isArray(card.colors)&&card.colors.includes('Crème'))card.colors=[...new Set(card.colors.map(color=>color==='Crème'?'Gris':color))];
  }
@@ -1895,7 +1933,8 @@ if(atlasCollectionScope&&!request){
  $('#atlas-collection-back').onclick=()=>document.querySelector('nav [data-page="stats"]').click();
 }
 const [searchQuery,searchFilters,cardSort]=request?['',{},'binder']:[query,filters,sort];
-const listPrestige=searchFilters.prestigeMin||searchFilters.prestigeMax||cardSort.startsWith('prestige')?prestigeValuesFor():null;
+const detail=request?null:prestigeDetailsFor();
+const listPrestige=detail?card=>detail(card).total:null;
 const trios=trioRows(state.cards).filter(row=>row.cards.length>=3);
 const activeTrio=trios.find(row=>row.id===searchFilters.trio);
 const trioSizes=new Map(trios.flatMap(row=>row.cards.map(card=>[card.id,row.cards.length])));
@@ -1903,7 +1942,7 @@ const hasFilters=Object.values(searchFilters).some(Boolean);$('#filter-dot').hid
 const evidence=request?null:binderCardEvidence();
 const jewels=request||!visible.length?null:binderCardJewels(atlasCollectionScope?.month);
 container.innerHTML=visible.map(c=>request?collectionQuestEntry(c,positions,trioSizes,hidden):
- binderCardEntry(c,{position:positions.get(c.id),trio:trioSizes.get(c.id),evidence,jewel:jewels?.get(String(c.id))})).join('')||'<p class="muted">Aucune carte.</p>';
+ binderCardEntry(c,{position:positions.get(c.id),trio:trioSizes.get(c.id),evidence,jewel:jewels?.get(String(c.id)),prestige:detail(c)})).join('')||'<p class="muted">Aucune carte.</p>';
 observeFinishShine(container);
 const visibleById=new Map(visible.map(card=>[String(card.id),card]));
 container.onclick=event=>{
@@ -2022,10 +2061,10 @@ if(x.origin==='gift'&&!anonymousInput.checked){
   return;
  }
  x.donor=existing||n;
-}if(x.origin==='booster'){let n=chooserInput.value.trim();const existing=donorNames().find(v=>norm(v)===norm(n));if(!existing&&reservedCompanion(n)){$('#error').textContent='Indiquez le nom d’un compagnon.';return}x.boosterChooser=existing||n;}Object.keys(fields).forEach(k=>x[k]=$('#f-'+k).value.trim());x.illustratorUncredited=$('#f-illustrator-uncredited').checked;x.illustratorSecondary=$('#f-illustrator-secondary').value.trim();x.publisherSecondary=$('#f-publisher-secondary').value.trim();if(!x.name||!x.ref||keys.some(k=>!optionalCardLists.has(k)&&!x[k])){$('#error').textContent='Renseigne tous les champs sauf Éditeur, Illustrateur et Notes.';return}keys.forEach(k=>{if(k!=='publisher'||!x.selfPublished)x[k]=cardReferenceValue(k,x[k],x.tcg)});setCardIllustrators(x,cardIllustrators(x).map(name=>cardReferenceValue('illustrator',name,x.tcg)));if(!x.selfPublished)setCardCredits(x,'publisher',cardPublishers(x).map(name=>cardReferenceValue('publisher',name,x.tcg)));let dup=duplicate(x);if(dup){$('#error').textContent='Cette carte est déjà dans ton Binder : '+dup.name;return}if(c?.integrityUnavailable)retainIntegrityDeclarations(c,x);const acquiredAt=treasureBeginOperation(c?'edit':'acquisition',x,c);registerTcg(x.tcg);const possibleFamily=!c&&!setEntry(x.tcg,x.set)?setFamilySuggestion(x.tcg,x.set):null;if(possibleFamily&&confirm('Le set « '+x.set+' » semble correspondre à « '+possibleFamily.name+' ».\nLe rattacher à ce regroupement ?')){possibleFamily.members.push(x.set)}registerSet(x.tcg,x.set);keys.forEach(k=>{if((k!=='publisher'||!x.selfPublished)&&x[k]&&!state.lists[k].includes(x[k]))state.lists[k].push(x[k])});for(const field of optionalCardLists){const credit=x[field+'Secondary'];if((field!=='publisher'||!x.selfPublished)&&credit&&!state.lists[field].includes(credit))state.lists[field].push(credit);}if(x.shop){state.shopNames=shopNames();if(!state.shopNames.some(n=>norm(n)===norm(x.shop)))state.shopNames.push(x.shop)}if(x.donor){state.donorNames=donorNames();if(!state.donorNames.includes(x.donor))state.donorNames.push(x.donor)}const priorTrio=!c?trioRows(state.cards):[], priorOccupancy=!c?binderOccupancy(state.cards):null;let ultimate=false;if(c){x.explorationId=Number($('#f-exploration').value)||null;state.cards=state.cards.filter(y=>y.id!==c.id);}else state.nextId++;state.cards.splice(position-1,0,x);if(!c){const after=trioRows(state.cards).find(row=>row.cards.includes(x));ultimate=after?.cards.length===4&&priorTrio.some(row=>row.cards.length===3&&row.cards.every(card=>after.cards.includes(card)));syncTrioMembership()}if(yearManual)learnReleaseDate(x);if(!c){const ex=exActive();if(ex)x.explorationId=ex.id;}if(!c){
+}if(x.origin==='booster'){let n=chooserInput.value.trim();const existing=donorNames().find(v=>norm(v)===norm(n));if(!existing&&reservedCompanion(n)){$('#error').textContent='Indiquez le nom d’un compagnon.';return}x.boosterChooser=existing||n;}Object.keys(fields).forEach(k=>x[k]=$('#f-'+k).value.trim());x.illustratorUncredited=$('#f-illustrator-uncredited').checked;x.illustratorSecondary=$('#f-illustrator-secondary').value.trim();x.publisherSecondary=$('#f-publisher-secondary').value.trim();if(!x.name||!x.ref||keys.some(k=>!optionalCardLists.has(k)&&!x[k])){$('#error').textContent='Renseigne tous les champs sauf Éditeur, Illustrateur et Notes.';return}keys.forEach(k=>{if(k!=='publisher'||!x.selfPublished)x[k]=cardReferenceValue(k,x[k],x.tcg)});setCardIllustrators(x,cardIllustrators(x).map(name=>cardReferenceValue('illustrator',name,x.tcg)));if(!x.selfPublished)setCardCredits(x,'publisher',cardPublishers(x).map(name=>cardReferenceValue('publisher',name,x.tcg)));let dup=duplicate(x);if(dup){$('#error').textContent='Cette carte est déjà dans ton Binder : '+dup.name;return}if(c?.integrityUnavailable)retainIntegrityDeclarations(c,x);const priorPrestige=c?null:prestigeAcquisitionState(x);let prestigeNotices=[];const acquiredAt=treasureBeginOperation(c?'edit':'acquisition',x,c);registerTcg(x.tcg);const possibleFamily=!c&&!setEntry(x.tcg,x.set)?setFamilySuggestion(x.tcg,x.set):null;if(possibleFamily&&confirm('Le set « '+x.set+' » semble correspondre à « '+possibleFamily.name+' ».\nLe rattacher à ce regroupement ?')){possibleFamily.members.push(x.set)}registerSet(x.tcg,x.set);keys.forEach(k=>{if((k!=='publisher'||!x.selfPublished)&&x[k]&&!state.lists[k].includes(x[k]))state.lists[k].push(x[k])});for(const field of optionalCardLists){const credit=x[field+'Secondary'];if((field!=='publisher'||!x.selfPublished)&&credit&&!state.lists[field].includes(credit))state.lists[field].push(credit);}if(x.shop){state.shopNames=shopNames();if(!state.shopNames.some(n=>norm(n)===norm(x.shop)))state.shopNames.push(x.shop)}if(x.donor){state.donorNames=donorNames();if(!state.donorNames.includes(x.donor))state.donorNames.push(x.donor)}const priorTrio=!c?trioRows(state.cards):[], priorOccupancy=!c?binderOccupancy(state.cards):null;let ultimate=false;if(c){x.explorationId=Number($('#f-exploration').value)||null;state.cards=state.cards.filter(y=>y.id!==c.id);}else state.nextId++;state.cards.splice(position-1,0,x);if(!c){const after=trioRows(state.cards).find(row=>row.cards.includes(x));ultimate=after?.cards.length===4&&priorTrio.some(row=>row.cards.length===3&&row.cards.every(card=>after.cards.includes(card)));syncTrioMembership()}if(yearManual)learnReleaseDate(x);if(!c){const ex=exActive();if(ex)x.explorationId=ex.id;}if(!c){
  if(isBinder33Day(acquiredAt))x.binder33Xp=true;
  journalAcquisition(x,acquiredAt);
- prestigeAcquired(x,acquiredAt);
+ prestigeNotices=prestigeAcquired(x,acquiredAt,priorPrestige);
 }if(x.vestige&&!c?.vestige){journalInit();journalAdd('vestige',{cardId:x.id,name:x.name,ref:x.ref,tcg:x.tcg});}else if(c?.vestige&&!x.vestige){state.journal.entries=state.journal.entries.filter(e=>!(e.kind==='vestige'&&e.cardId===x.id));}if(c)for(const e of state.journal.entries)if(e.kind==='acquisitions')for(const j of e.cards||[])if(j.id===x.id){j.explorationId=x.explorationId??null;j.boosterChooser=x.boosterChooser;if(c.origin!==x.origin||norm(c.donor)!==norm(x.donor)){j.origin=x.origin;j.donor=x.donor}};if(x.boosterChooser){state.donorNames=donorNames();}companionArrivalSync();const arrivalName=companionArrivalName(x),arrivalNote=$('#f-arrival-note').value.trim();if(arrivalName&&arrivalNote&&!$('#arrival-note-wrap').hidden){const arrival=state.journal.entries.find(e=>e.kind==='companion-arrival'&&norm(e.name)===norm(arrivalName));if(arrival&&!arrival.note)arrival.note=arrivalNote;}state.binderOrderVersion=1;
 try{save()}catch(error){
  state=JSON.parse(savedBinderState);
@@ -2038,6 +2077,7 @@ try{save()}catch(error){
   :'La carte n’a pas été enregistrée. Libérez de l’espace ou exportez une sauvegarde avant de réessayer.';
  return;
 }
+if(prestigeNotices.length)queueAchievementNotices(prestigeNotices);if(!c)queueMicrotask(achievementNoticeVisibility);
 const physicalMilestone=!c?binderMilestone(priorOccupancy,binderOccupancy(state.cards),memoryLocation(state.cards.length).binder):null;if(!c)archivePending++;if(state.rpg?.awake){rpgWeeklySync();rpgMonthlySync(null)}render();if(more)edit(null,{...Object.fromEntries(keys.filter(k=>!optionalCardLists.has(k)).map(k=>[k,x[k]])),colors:x.colors});else d.close();if(!c){archiveAnimation(ultimate);playBinderCelebration(physicalMilestone)}}$('#form').onsubmit=e=>{e.preventDefault();commit(false)};if(c&&navigationIds?.includes(c.id)){const snapshot=()=>JSON.stringify({fields:[...d.querySelectorAll('#form input,#form select,#form textarea')].map(el=>[el.id,el.type==='checkbox'?el.checked:el.value]),colors:selected});const initial=snapshot();const move=delta=>{const i=navigationIds.indexOf(c.id),next=state.cards.find(card=>card.id===navigationIds[i+delta]);if(!next)return;const proceed=()=>{edit(next,{},navigationIds);d.scrollTop=0};if(snapshot()===initial){proceed();return}if(confirm('Des modifications ne sont pas enregistrées.\nOK : enregistrer avant de changer de carte.\nAnnuler : autres options.')){d.querySelector('#form').requestSubmit();if(!d.open)proceed();return}if(confirm('Ignorer les modifications et passer à la carte suivante ?\nOK : ignorer.\nAnnuler : rester sur cette carte.'))proceed()};const prev=d.querySelector('#card-prev'),next=d.querySelector('#card-next');if(prev)prev.onclick=()=>move(-1);if(next)next.onclick=()=>move(1)};if(c)$('#form').prepend(document.createRange().createContextualFragment(prestigeBadge(c)));if(c)$('#delete').onclick=()=>{let q=$('#deleteConfirm');q.innerHTML=`<h2 id="deleteTitle">Supprimer cette carte ?</h2><p>${esc(c.name)}</p><small>${esc(c.ref)} · ${esc(c.tcg)}</small><p>Cette action est définitive. Tes exploits déjà débloqués seront conservés.</p><div class="delete-actions"><button id="cancelDelete" autofocus>Annuler</button><button id="confirmDelete" class="confirm-danger">Supprimer</button></div>`;q.showModal();$('#cancelDelete').onclick=()=>q.close();$('#confirmDelete').onclick=()=>{treasureBeginOperation('correction');state.cards=state.cards.filter(x=>x.id!==c.id);save();q.close();d.close();render()}};else $('#more').onclick=()=>commit(true)}
 function updateCapsule(quietProgression=false, preserveArchives=false){
  const month=journalDay().slice(0,7);
@@ -2202,6 +2242,7 @@ function settingsV2(){
      const sourceId=registerTcg(source,tcgCanonical(source));
      const targetId=isMerge?registerTcg(target):sourceId;
      if(isMerge){
+       prestigeReferenceMergeUniverses(state,sourceId,targetId);
        for(const label of Object.keys(state.tcgIdentities)){
          if(savedTcgId(label)===sourceId)registerTcg(label,targetId);
        }
@@ -2231,7 +2272,7 @@ function settingsV2(){
    state.hiddenTcgSeedAliases[tcg]=(state.hiddenTcgSeedAliases[tcg]||[]).filter(a=>norm(a)!==norm(alias));
    save();refresh(tcg);
  };
- refresh();bindSetsV2();organizeSettingsV2();bindRaritiesV2();bindTypesV2();bindCardColorSettings();bindLanguagesV2();bindPublishersV2();bindIllustratorsV2();bindCompanionsV2();bindShopsV2();bindBackupV2();bindProgressV2();bindBinderIntegrity();
+ refresh();bindSetsV2();organizeSettingsV2();bindRaritiesV2();bindTypesV2();bindCardColorSettings();bindLanguagesV2();bindPublishersV2();bindIllustratorsV2();bindCompanionsV2();bindShopsV2();bindBackupV2();bindProgressV2();bindBinderIntegrity(bindPrestigeSettings(v));
 }
 
 function bindSetsV2(){
@@ -2396,8 +2437,8 @@ function bindRaritiesV2(){
  ['Acronyme','<label for="rv-abbr">Acronyme affiché</label><input id="rv-abbr" placeholder="Ex. SR"><button id="rv-abbr-save">Enregistrer l’acronyme</button>'],
  ['Renommer','<label for="rv-rename">Nouveau nom</label><input id="rv-rename"><button id="rv-rename-save">Renommer</button>'],
  ['Fusionner','<p class="muted">Les cartes utilisant la rareté source seront réaffectées à la destination.</p><label for="rv-merge">Rareté de destination</label><select id="rv-merge"></select><button id="rv-merge-save">Fusionner</button>'],
- ['Regrouper les raretés','<p class="muted">Les cartes gardent leur rareté. Le regroupement compte pour une seule famille dans les statistiques et succès et partage le même barème de Prestige.</p><div id="rv-group-current"></div><label for="rv-group-name">Nom du regroupement</label><input id="rv-group-name" placeholder="Ex. Super Rare"><label for="rv-group-member">Ajouter une rareté existante</label><select id="rv-group-member"></select><button id="rv-group-add">Ajouter au regroupement</button><label for="rv-group-new">Ou créer une rareté dans ce regroupement</label><input id="rv-group-new" placeholder="Nouvelle rareté"><button id="rv-group-create">Créer et ajouter</button><button id="rv-group-unlink">Délier le regroupement</button>'],
- ['Modifier les regroupements','<p class="muted">Sélectionnez un regroupement pour voir et modifier ses raretés. La rareté native reste sur chaque carte.</p><label for="rv-family-choice">Regroupement</label><select id="rv-family-choice"></select><div id="rv-family-members"></div><label for="rv-family-prestige">Rareté de référence pour le Prestige</label><select id="rv-family-prestige"></select><button type="button" id="rv-family-prestige-save">Enregistrer la référence</button><label for="rv-family-add-choice">Ajouter une rareté existante</label><select id="rv-family-add-choice"></select><button type="button" id="rv-family-add">Ajouter la rareté</button><label for="rv-family-new">Ou créer une rareté</label><input id="rv-family-new" placeholder="Nom de la nouvelle rareté"><button type="button" id="rv-family-create">Créer et ajouter</button>'],
+ ['Regrouper les raretés','<p class="muted">Les cartes gardent leur rareté. Le regroupement compte pour une seule famille dans les statistiques et succès.</p><div id="rv-group-current"></div><label for="rv-group-name">Nom du regroupement</label><input id="rv-group-name" placeholder="Ex. Super Rare"><label for="rv-group-member">Ajouter une rareté existante</label><select id="rv-group-member"></select><button id="rv-group-add">Ajouter au regroupement</button><label for="rv-group-new">Ou créer une rareté dans ce regroupement</label><input id="rv-group-new" placeholder="Nouvelle rareté"><button id="rv-group-create">Créer et ajouter</button><button id="rv-group-unlink">Délier le regroupement</button>'],
+ ['Modifier les regroupements','<p class="muted">Sélectionnez un regroupement pour voir et modifier ses raretés. La rareté native reste sur chaque carte.</p><label for="rv-family-choice">Regroupement</label><select id="rv-family-choice"></select><div id="rv-family-members"></div><label for="rv-family-add-choice">Ajouter une rareté existante</label><select id="rv-family-add-choice"></select><button type="button" id="rv-family-add">Ajouter la rareté</button><label for="rv-family-new">Ou créer une rareté</label><input id="rv-family-new" placeholder="Nom de la nouvelle rareté"><button type="button" id="rv-family-create">Créer et ajouter</button>'],
  ['Créer une rareté','<label for="rv-create">Nom de la nouvelle rareté</label><input id="rv-create"><label for="rv-create-abbr">Acronyme facultatif</label><input id="rv-create-abbr"><button id="rv-create-save">Créer la rareté</button>'],
  ['Alias connus','<div id="rv-aliases"></div><label for="rv-alias">Nouvel alias</label><input id="rv-alias"><button id="rv-alias-save">Ajouter cet alias</button>'],
  ['Supprimer une rareté','<p class="muted">Suppression autorisée uniquement si aucune carte ne possède cette rareté.</p><button id="rv-delete">Supprimer la rareté sélectionnée</button>']
@@ -2446,13 +2487,6 @@ function bindRaritiesV2(){
    familyChoice.innerHTML='<option value="">Choisir un regroupement</option>'+families.map(f=>'<option value="'+esc(f.id)+'">'+esc(f.name)+'</option>').join('');
    if(families.some(f=>f.id===chosen))familyChoice.value=chosen;
    const family=currentFamily(),members=el('rv-family-members'),available=options('rarity').filter(n=>!familyOf(n));
-   const reference=el('rv-family-prestige');
-   const automatic=family&&prestigeRarityFamilyReference({...family,prestigeReference:undefined});
-   const referenceOption=name=>esc(name)+' · '+prestigeNumber(prestigeRarityEntry(name)?.[0]??1)+' pts';
-   reference.innerHTML='<option value="">'+(automatic?'Automatique · '+referenceOption(automatic):'Automatique')+'</option>'+
-    (family?.members||[]).map(name=>'<option value="'+esc(name)+'">'+referenceOption(name)+'</option>').join('');
-   reference.value=family?.members.includes(family.prestigeReference)?family.prestigeReference:'';
-   reference.disabled=el('rv-family-prestige-save').disabled=!family;
    members.innerHTML=family?'<p><strong>'+esc(family.name)+'</strong> · '+family.members.length+' rareté(s)</p>'+family.members.map(n=>'<div class="row" style="gap:8px;padding:7px 0;border-bottom:1px solid #333"><span style="overflow-wrap:anywhere;min-width:0">'+esc(n)+'</span><button type="button" data-family-remove="'+esc(n)+'">Retirer</button></div>').join(''):'<p class="muted">Choisissez un regroupement pour afficher ses raretés.</p>';
    el('rv-family-add-choice').innerHTML='<option value="">Choisir une rareté</option>'+available.map(n=>'<option value="'+esc(n)+'">'+esc(n)+'</option>').join('');
    for(const id of ['rv-family-add-choice','rv-family-add','rv-family-new','rv-family-create'])el(id).disabled=!family;
@@ -2467,13 +2501,6 @@ function bindRaritiesV2(){
    });
  }
  familyChoice.onchange=()=>redrawFamilies();
- el('rv-family-prestige-save').onclick=()=>{
-   const family=currentFamily(),reference=el('rv-family-prestige').value;
-   if(!family||reference&&!family.members.includes(reference))return;
-   if(reference)family.prestigeReference=reference;
-   else delete family.prestigeReference;
-   updateCapsule();redrawFamilies(family.id);
- };
  el('rv-family-add').onclick=()=>{
    const f=currentFamily(),name=el('rv-family-add-choice').value;
    if(!f||!name||familyOf(name))return alert('Choisissez une rareté disponible.');
@@ -2500,6 +2527,7 @@ function bindRaritiesV2(){
   const count=state.cards.filter(c=>c.rarity===old).length;
   changeSettingsReference(merge?'rv-merge-save':'rv-rename-save','rv-choice',dest,merge,
    (merge?'Fusionner':'Renommer')+' « '+old+' » vers « '+dest+' » ?\n'+count+' carte(s) seront modifiée(s).',()=>{
+    prestigeReferenceRenameNative(state,'rarity',old,dest);
     prestigeRename('rarity',old,dest,merge);
     state.cards.forEach(c=>{if(c.rarity===old)c.rarity=dest});
     state.lists.rarity=ordered([...new Set(options('rarity').map(n=>n===old?dest:n))]);
@@ -2636,6 +2664,7 @@ function bindTypesV2(){
   const count=state.cards.filter(c=>c.type===old).length;
   changeSettingsReference(merge?'tv-merge':'tv-rename','tv-choice',target,merge,
    (merge?'Fusionner':'Renommer')+' « '+old+' » vers « '+target+' » ?\n'+count+' carte(s) seront modifiée(s).',()=>{
+    prestigeReferenceRenameNative(state,'type',old,target);
     state.cards.forEach(c=>{if(c.type===old)c.type=target});
     state.lists.type=ordered([...new Set(options('type').map(n=>n===old?target:n))]);
     state.finishColors=state.finishColors||{};
@@ -3158,7 +3187,7 @@ function bindBackupV2(){
   importInput.value='';
   importStatus.textContent=file.name;
   importStatus.hidden=false;
-  try{let s=JSON.parse(await file.text());if(!Array.isArray(s.cards)||!s.lists||!s.flags||!Number.isInteger(s.nextId)||!validTrioReviews(s.trioReviews)||!keys.filter(k=>!optionalCardLists.has(k)).every(k=>Array.isArray(s.lists[k]))||!s.cards.every(c=>Number.isInteger(c.id)&&Object.keys(fields).every(k=>optionalCardLists.has(k)?(c[k]==null||typeof c[k]==='string'):typeof c[k]==='string')))throw Error();if(confirm('Remplacer la collection actuelle ?')){const protectedUrgent=state.rpg?.urgent;const protectedRpg=state.rpg;if(protectedRpg?.awake){const importedRpg=s.rpg;if(!importedRpg?.awake){s.rpg=structuredClone(protectedRpg)}else{const guarded=protectedUrgent&&(['pending','quiz'].includes(protectedUrgent.status)||protectedUrgent.sanction?.until>Date.now());if(guarded)s.rpg.urgent=structuredClone(protectedUrgent);s.rpg.urgentDraws={...(importedRpg.urgentDraws||{}),...(protectedRpg.urgentDraws||{})};s.rpg.awake=protectedRpg.awake;for(const key of ['artifacts','advent','adventTitleEquipped','artifactOrnament','artifactTruce','dailyExtension'])if(importedRpg[key]===undefined&&protectedRpg[key]!==undefined)s.rpg[key]=structuredClone(protectedRpg[key]);s.rpg.bonus=Math.max(Number(importedRpg.bonus)||0,Number(protectedRpg.bonus)||0);s.rpg.questArchive=[...(importedRpg.questArchive||[]),...(protectedRpg.questArchive||[])].filter((x,i,arr)=>arr.findIndex(y=>y.type===x.type&&y.quest?.period===x.quest?.period)===i)}}prestigeRestore(state,s);seasonRestore(state,s);resetProgressionForImport();state=s;achievementReady=false;normalizeOrder();try{save();render()}finally{startProgressionTracking()}}}catch{alert('Sauvegarde invalide.')}
+  try{let s=JSON.parse(await file.text());if(!Array.isArray(s.cards)||!s.lists||!s.flags||!Number.isInteger(s.nextId)||!validTrioReviews(s.trioReviews)||!keys.filter(k=>!optionalCardLists.has(k)).every(k=>Array.isArray(s.lists[k]))||!s.cards.every(c=>Number.isInteger(c.id)&&Object.keys(fields).every(k=>optionalCardLists.has(k)?(c[k]==null||typeof c[k]==='string'):typeof c[k]==='string')))throw Error();prestigeReferenceValidate(s);if(confirm('Remplacer la collection actuelle ?')){const protectedUrgent=state.rpg?.urgent;const protectedRpg=state.rpg;if(protectedRpg?.awake){const importedRpg=s.rpg;if(!importedRpg?.awake){s.rpg=structuredClone(protectedRpg)}else{const guarded=protectedUrgent&&(['pending','quiz'].includes(protectedUrgent.status)||protectedUrgent.sanction?.until>Date.now());if(guarded)s.rpg.urgent=structuredClone(protectedUrgent);s.rpg.urgentDraws={...(importedRpg.urgentDraws||{}),...(protectedRpg.urgentDraws||{})};s.rpg.awake=protectedRpg.awake;for(const key of ['artifacts','advent','adventTitleEquipped','artifactOrnament','artifactTruce','dailyExtension'])if(importedRpg[key]===undefined&&protectedRpg[key]!==undefined)s.rpg[key]=structuredClone(protectedRpg[key]);s.rpg.bonus=Math.max(Number(importedRpg.bonus)||0,Number(protectedRpg.bonus)||0);s.rpg.questArchive=[...(importedRpg.questArchive||[]),...(protectedRpg.questArchive||[])].filter((x,i,arr)=>arr.findIndex(y=>y.type===x.type&&y.quest?.period===x.quest?.period)===i)}}prestigeRestore(state,s);seasonRestore(state,s);resetProgressionForImport();state=s;achievementReady=false;normalizeOrder();try{save();render()}finally{startProgressionTracking()}}}catch{alert('Sauvegarde invalide.')}
  };
 }
 
@@ -3399,6 +3428,7 @@ async function init(){
    await binderSealMigration();
    binderAssertWriter();
   }
+  prestigeReferenceValidate(state);
   state.achievements??=[];
   normalizeOrder();
   systemCallCapture();
@@ -3411,7 +3441,7 @@ async function init(){
   restoreAchievementNotices();
   restoreProgressionNotices();
   dailyEcho();
-  showAchievementToast();
+  achievementNoticeVisibility();
   document.querySelector('body > nav').inert=false;
   queueBinderWorker();
  }catch(error){
@@ -3465,7 +3495,7 @@ const refletAchievements=[
 for(const [id,name,t,goal,desc,check,secret] of refletAchievements){achievements.push({id,name,t,goal,desc,secret,hideSecretProgress:secret});achievementChecks.push(check);}
 const refletAchievementIds=new Set(refletAchievements.map(([id])=>id));
 function reconcileJournal(entries,cards){const ids=new Map(cards.map(c=>[String(c.id),c]));const fields=['name','ref','tcg','set','lang','type'];let removed=0,repaired=0,uncertain=0;const cleaned=entries.map(e=>{if(e.kind!=='acquisitions')return e;return {...e,cards:(e.cards||[]).flatMap(c=>{if(c.id!=null&&ids.has(String(c.id)))return [{...c,id:ids.get(String(c.id)).id}];if(c.id!=null){removed++;return []}const matches=cards.filter(x=>fields.every(k=>cardFieldKey(x,k)===cardFieldKey(c,k)));if(matches.length===1){repaired++;return [{...c,id:matches[0].id}]}uncertain++;return [c]})}}).filter(e=>e.kind!=='acquisitions'||e.cards.length||e.note);return {cleaned,removed,repaired,uncertain}}
-function auditAchievements(){const old=state.journal.entries;const {cleaned,removed,repaired,uncertain}=reconcileJournal(old,state.cards);let valid;try{state.journal.entries=cleaned;valid=achievements.filter((a,i)=>refletAchievementIds.has(a.id)&&state.achievements.includes(a.id)||achievementChecks[i](state.cards)>=a.goal)}finally{state.journal.entries=old}const set=new Set(valid.map(a=>a.id)),lost=achievements.filter(a=>state.achievements.includes(a.id)&&!set.has(a.id)),titles=lost.filter(a=>Object.prototype.hasOwnProperty.call(collectorTitles,a.id));const d=document.createElement('dialog');d.innerHTML=`<h2>Vérification des exploits</h2><p>Exploits valides : ${valid.length}</p><p>Exploits à reverrouiller : ${lost.length}</p><p>Titres concernés : ${titles.length}</p><p>Acquisitions supprimées à retirer du journal : ${removed}</p><p>Anciennes acquisitions à relier : ${repaired}</p><p>Acquisitions incertaines conservées : ${uncertain}</p><p class="muted">Les cartes ne seront pas modifiées. Les acquisitions identifiées de cartes absentes seront retirées du journal. Les anciennes entrées sans identifiant seront reliées si la correspondance est unique, sinon conservées. Les souvenirs scellés restent inchangés.</p><div class="row"><button id="auditCancel">Annuler</button><button id="auditApply" style="background:#15803d;color:white">Appliquer</button></div>`;document.body.append(d);d.addEventListener('close',()=>d.remove());d.querySelector('#auditCancel').onclick=()=>d.close();d.querySelector('#auditApply').onclick=()=>{state.journal.entries=cleaned;state.achievements=valid.map(a=>a.id);if(!set.has(state.collectorTitle))state.collectorTitle='';achievementQueue=achievementQueue.filter(a=>set.has(a.id));save();d.close();render()};d.showModal()}
+function auditAchievements(){const old=state.journal.entries;const {cleaned,removed,repaired,uncertain}=reconcileJournal(old,state.cards);let valid;try{state.journal.entries=cleaned;valid=achievements.filter((a,i)=>prestigeAchievementIds.has(a.id)?state.achievements.includes(a.id):refletAchievementIds.has(a.id)&&state.achievements.includes(a.id)||achievementChecks[i](state.cards)>=a.goal)}finally{state.journal.entries=old}const set=new Set(valid.map(a=>a.id)),lost=achievements.filter(a=>state.achievements.includes(a.id)&&!set.has(a.id)),titles=lost.filter(a=>Object.prototype.hasOwnProperty.call(collectorTitles,a.id));const d=document.createElement('dialog');d.innerHTML=`<h2>Vérification des exploits</h2><p>Exploits valides : ${valid.length}</p><p>Exploits à reverrouiller : ${lost.length}</p><p>Titres concernés : ${titles.length}</p><p>Acquisitions supprimées à retirer du journal : ${removed}</p><p>Anciennes acquisitions à relier : ${repaired}</p><p>Acquisitions incertaines conservées : ${uncertain}</p><p class="muted">Les cartes ne seront pas modifiées. Les acquisitions identifiées de cartes absentes seront retirées du journal. Les anciennes entrées sans identifiant seront reliées si la correspondance est unique, sinon conservées. Les souvenirs scellés restent inchangés.</p><div class="row"><button id="auditCancel">Annuler</button><button id="auditApply" style="background:#15803d;color:white">Appliquer</button></div>`;document.body.append(d);d.addEventListener('close',()=>d.remove());d.querySelector('#auditCancel').onclick=()=>d.close();d.querySelector('#auditApply').onclick=()=>{state.journal.entries=cleaned;state.achievements=valid.map(a=>a.id);if(!set.has(state.collectorTitle))state.collectorTitle='';achievementQueue=achievementQueue.filter(a=>set.has(a.id));save();d.close();render()};d.showModal()}
 // Exploits des Échoppes, dont trois secrets à progression masquée.
 const shopAchievements=[
  ['shop-first','Le Premier Comptoir',0,1,'Obtenir une carte provenant d’une Échoppe.',C=>shopRows(C).length,false],
@@ -3571,9 +3601,9 @@ function checkAchievements(){
  const before=state.achievements.length;
  const fresh=[];
  achievements.forEach((a,i)=>{
-   if(state.achievements.includes(a.id)||achievementChecks[i](cards)<a.goal)return;
+   if(prestigeAchievementIds.has(a.id)||state.achievements.includes(a.id)||achievementChecks[i](cards)<a.goal)return;
    state.achievements.push(a.id);
-   if(historical.has(a.id)||historical.has(a.name)||prestigeInitial&&a.id.startsWith('prestige-'))return;
+   if(historical.has(a.id)||historical.has(a.name))return;
    if(Object.hasOwn(state.trioAchievementCorrections||{},a.id)){
     restoreTrioAchievementEntry(a);
    }else if(!restoring)fresh.push(a);
@@ -3703,11 +3733,11 @@ function companionSync(){
  if(!x||!Array.isArray(x.profiles)||!Array.isArray(x.reigns)){x=state.companions={leader:rows[0]?.[0]||null,since:now,profiles:[],reigns:[]};if(!state.journal.entries.some(e=>e.kind==='arc'))journalAdd('arc',{leader:x.leader});}
  const current=rows.find(r=>r[0]===x.leader),top=rows[0];const next=current&&top&&current[1]===top[1]?x.leader:top?.[0]||null;
  if(next!==x.leader){const days=Math.max(0,Math.floor((Date.parse(now)-Date.parse(x.since))/86400000));if(x.leader)x.reigns.push({name:x.leader,start:x.since,end:now});journalAdd('rivalry',{from:x.leader,to:next,days,count:top?.[1]||0});x.leader=next;x.since=now;}
- for(const name of new Set([...rows.map(r=>r[0]),...guideCounts().map(r=>r[0]),...exList().flatMap(e=>e.people||[])])){const n=rows.find(r=>r[0]===name)?.[1]||0;let p=x.profiles.find(p=>p.name===name);if(!p){p={name,earned:[]};x.profiles.push(p)}for(const f of companionFeats(name,n,x))if(f.ok&&!p.earned.includes(f.id))p.earned.push(f.id)}save();
+ for(const name of new Set([...rows.map(r=>r[0]),...guideCounts().map(r=>r[0]),...exList().flatMap(e=>e.people||[])])){const n=rows.find(r=>r[0]===name)?.[1]||0;let p=x.profiles.find(p=>p.name===name);if(!p){p={name,earned:[]};x.profiles.push(p)}for(const f of companionFeats(name,n,x,false))if(f.ok&&!p.earned.includes(f.id))p.earned.push(f.id)}save();
 }
-function companionFeats(name,n,x){const cards=state.cards.filter(c=>c.origin==='gift'&&c.donor===name), guided=state.cards.filter(c=>c.origin==='booster'&&c.boosterChooser===name), g=guided.length, leaders=guideCounts();return [...exCompanionFeats(name),
-{id:'prestige-donor',name:'Éclat partagé',desc:'Cumuler 33 points de Prestige grâce aux cartes offertes.',ok:prestigeTotal(cards)>=33},
-{id:'prestige-guide',name:'Le geste précieux',desc:'Cumuler 33 points de Prestige grâce aux découvertes guidées.',ok:prestigeTotal(guided)>=33},
+function companionFeats(name,n,x,includePrestige=true){const cards=state.cards.filter(c=>c.origin==='gift'&&c.donor===name), guided=state.cards.filter(c=>c.origin==='booster'&&c.boosterChooser===name), g=guided.length, leaders=guideCounts();return [...exCompanionFeats(name),
+...(includePrestige?[{id:'prestige-donor',name:'Éclat partagé',desc:'Cumuler 33 points de Prestige grâce aux cartes offertes.',ok:prestigeTotal(cards)>=prestigeCompanionFeatGoal},
+{id:'prestige-guide',name:'Le geste précieux',desc:'Cumuler 33 points de Prestige grâce aux découvertes guidées.',ok:prestigeTotal(guided)>=prestigeCompanionFeatGoal}]:[]),
 {id:'guide1',name:'Choisir LE bon booster',desc:'Guider une première découverte.',ok:g>=1},
 {id:'guide3',name:'La chance du débutant',desc:'Guider 3 découvertes.',ok:g>=3},
 {id:'guide10',name:'L’Instinct du destin',desc:'Guider 10 découvertes.',ok:g>=10},
@@ -4602,12 +4632,12 @@ function binderQuizCatalog() {
 }
 
 async function prepareBinderQuiz(active) {
-  const binder=state, cards=state.cards;
+  const binder=state, cards=state.cards, calibration=prestigeReferenceRevision;
   const builder=buildBinderQuizCatalog();
   let deadline=performance.now()+32;
   // A dialog can be closed while a large catalog is being prepared. Yield at
   // work boundaries and publish the result only while it is still current.
-  while(active()&&state===binder&&state.cards===cards){
+  while(active()&&state===binder&&state.cards===cards&&prestigeReferenceRevision===calibration){
     const step=builder.next();
     if(step.done) return step.value;
     if(performance.now()<deadline) continue;
@@ -6017,7 +6047,6 @@ function dailyEcho(){
   dailyEcho.recovered=seen.recovered||recover;
   try{localStorage.setItem(dailyEchoStorage,JSON.stringify({day:yesterday,recovered:dailyEcho.recovered}));}catch{}
   el.remove();
-  prestigePresentation();
   showAchievementToast();
  }
  el.querySelectorAll('button').forEach(button=>button.onclick=acknowledge);
@@ -6181,17 +6210,16 @@ for(const [id,name,t,goal,desc,check,secret] of [
 ]){achievements.push({id,name,t,goal,desc,secret,hideSecretProgress:secret});achievementChecks.push(check)}
 
 for(const [id,name,t,goal,desc,check,secret] of [
- ['prestige-33','Le premier éclat',0,33,'Cumuler 33 points de Prestige.',()=>prestigeTotal(state.cards),false],
- ['prestige-333','Une collection qui rayonne',2,333,'Cumuler 333 points de Prestige.',()=>prestigeTotal(state.cards),false],
- ['prestige-3333','La lumière des archives',4,3333,'Cumuler 3 333 points de Prestige.',()=>prestigeTotal(state.cards),false],
+ ['prestige-33','Le premier éclat',0,prestigeTotalAchievementGoals['prestige-33'],'Cumuler 33 points de Prestige.',()=>prestigeTotal(state.cards),false],
+ ['prestige-333','Une collection qui rayonne',2,prestigeTotalAchievementGoals['prestige-333'],'Cumuler 333 points de Prestige.',()=>prestigeTotal(state.cards),false],
+ ['prestige-3333','La lumière des archives',4,prestigeTotalAchievementGoals['prestige-3333'],'Cumuler 3 333 points de Prestige.',()=>prestigeTotal(state.cards),false],
  ['prestige-veiled','Éclats jumeaux',3,1,'Détenir deux joyaux de prestige identique à la première place.',()=>{
-   const [first,second]=prestigeRanked(state.cards);return Number(!!second&&first.value===second.value);
+   return Number(prestigeCollectionStanding(prestigeValuesFor()).tied);
  },true]
 ]) {
  achievements.push({id,name,t,goal,desc,secret,hideSecretProgress:secret});
  achievementChecks.push(check);
 }
-setInterval(prestigePresentation,1000);
 setInterval(artifactRefreshPlayer,1000);
 setInterval(seasonTick,1000);
 setInterval(journalTick,1000);

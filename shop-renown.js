@@ -155,16 +155,19 @@ function renownSealedPrestige(capsule,cards){
  const sealed=capsule.prestige;
  if(!Number.isFinite(sealed?.total)||!Number.isInteger(sealed.scale)||sealed.scale<1||
   sealed.scale>prestigeScaleVersion||sealed.count!==cards.length)return null;
+ const universal=sealed.scale===prestigeScaleVersion;
  const rarities=sealed.rarityFactors;
- if(sealed.scale>=prestigeGroupedRarityScale&&(!rarities||cards.some(card=>{
+ if(!universal&&sealed.scale>=prestigeGroupedRarityScale&&(!rarities||cards.some(card=>{
   const factor=Object.hasOwn(rarities,card.rarity)&&rarities[card.rarity];
   return !Array.isArray(factor)||!Number.isFinite(factor[0])||factor[0]<=0||typeof factor[1]!=='string';
  })))return null;
  const equal=(a,b)=>Number.isFinite(a)&&Number.isFinite(b)&&Math.abs(a-b)<1e-6;
  const options=[];
- for(const edition of new Set([sealed.scale,1])){
-  const detail=prestigeDetailsFor(cards,sealed.scale,edition,undefined,rarities);
-  const values=new Map(cards.map(card=>[card.id,detail(card).total]));
+ for(const edition of new Set(universal?[sealed.scale]:[sealed.scale,1])){
+  const detail=universal?null:archivedPrestigeDetailsFor(cards,sealed.scale,edition,rarities);
+  const values=new Map(cards.map(card=>[card.id,universal?
+   (Object.hasOwn(sealed.cardValues||{},card.id)?sealed.cardValues[card.id]:undefined):detail(card).total]));
+  if([...values.values()].some(value=>!Number.isFinite(value)||value<0))continue;
   if(!equal([...values.values()].reduce((sum,n)=>sum+n,0),sealed.total))continue;
   if(sealed.jewel&&!equal(values.get(sealed.jewel.id),sealed.jewel.value))continue;
   const byWorld=new Map();
@@ -180,11 +183,12 @@ function renownSealedPrestige(capsule,cards){
  return result&&options.every(values=>cards.every(card=>equal(values.get(card.id),result.get(card.id))))?result:null;
 }
 
+const renownTreasureGoal=20;
 const renownTitleCatalogue=[
  {id:'route',label:'Comptoir des Longues Routes',earned:shop=>shop.raw[4]>=6&&shop.cards.length>=12},
  {id:'crossing',label:'Carrefour des Mondes',earned:shop=>shop.worlds>=5&&shop.sets>=10},
  {id:'atlas',label:'Éclaireur des Comptoirs',earned:shop=>shop.footprint.length>=9&&shop.raw[1]>=25},
- {id:'treasure',label:'Écrin des Trésors',earned:(shop,values)=>shop.cards.some(card=>values.get(card.id)>=20)},
+ {id:'treasure',label:'Écrin des Trésors',earned:(shop,values)=>shop.cards.some(card=>values.get(card.id)>=renownTreasureGoal)},
  {id:'craft',label:'Maison de Tradition',earned:shop=>shop.worlds===1&&shop.cards.length>=9&&shop.sets>=4},
  {id:'counter',label:'Comptoir de l’Expédition',earned:shop=>shop.cards.length>=4},
  {id:'sign',label:'Enseigne de l’Horizon',earned:shop=>shop.cards.length>0}
@@ -195,11 +199,14 @@ function renownTitleHistory(key){
  return Array.isArray(log)?log.filter(row=>row&&typeof row.label==='string'&&typeof row.id==='string'&&Number.isFinite(Date.parse(row.at))):[];
 }
 
-function renownSyncTitles(shops,values){
+function renownSyncTitles(shops,values,treasureCrossed=false){
  for(const shop of shops){
   const history=renownTitleHistory(shop.key);
-  const selected=renownTitleCatalogue.find(title=>title.earned(shop,values));
-  if(!selected||history.at(-1)?.id===selected.id)continue;
+  const hadTreasure=history.some(row=>row.id==='treasure');
+  const selected=renownTitleCatalogue.find(title=>title.id==='treasure'
+   ? hadTreasure||treasureCrossed&&title.earned(shop,values)
+   : title.earned(shop,values));
+  if(!selected||history.at(-1)?.id===selected.id||selected.id==='treasure'&&hadTreasure)continue;
   if(!state.renownTitles||typeof state.renownTitles!=='object'||Array.isArray(state.renownTitles))state.renownTitles={};
   state.renownTitles['shop:'+shop.key]=[...history,{id:selected.id,label:selected.label,at:new Date().toISOString()}];
  }

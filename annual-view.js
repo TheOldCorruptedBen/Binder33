@@ -35,7 +35,7 @@ function openAnnual(edition) {
     cancelAnimationFrame(frame);
     const slide=edition.slides[index], rows=slide.rows||[];
     const max=Math.max(1,...rows.map(row=>Number(row.count)||0));
-    const format=value=>typeof value==='number'?annualNumber.format(value):value;
+    const format=value=>typeof value==='number'?(slide.id==='prestige'?prestigeNumber(value):annualNumber.format(value)):value;
     const source=slide.comparison?.source;
     const citation=source?.url==='https://handbook.fide.com/chapter/E012023'?
       ' <a href="'+source.url+'" target="_blank" rel="noopener noreferrer">'+esc(source.title)+'</a>':'';
@@ -60,7 +60,7 @@ function openAnnual(edition) {
         const part=Math.min(1,(time-start)/560);
         const integer=Number.isInteger(slide.value);
         const current=slide.value*(1-(1-part)**3);
-        value.textContent=annualNumber.format(integer?Math.round(current):current);
+        value.textContent=format(integer?Math.round(current):current);
         if(part<1) frame=requestAnimationFrame(tick);
       }
       frame=requestAnimationFrame(tick);
@@ -186,7 +186,7 @@ function annualStoryFrame(canvas, edition, slide, progress) {
     ctx.globalAlpha=fade;
     ctx.fillStyle=theme.accent;
     ctx.font=slide?'bold 152px system-ui':'bold 84px system-ui';
-    const v=typeof value==='number'?annualNumber.format(value):String(value);
+    const v=typeof value==='number'?(slide?.id==='prestige'?prestigeNumber(value):annualNumber.format(value)):String(value);
     ctx.fillText(v,94,y+(1-fade)*36,892);
     ctx.fillStyle=theme.light;
     ctx.font='38px system-ui';

@@ -92,7 +92,7 @@ function integrityPlayerAccess(){
  return page==='settings'&&!document.querySelector('dialog[data-companion-quiz][open]');
 }
 
-function bindBinderIntegrity(){
+function bindBinderIntegrity(prestige){
  if(!integrityPlayerAccess())return;
  const view=$('#view');
  const pane=document.createElement('details');
@@ -122,9 +122,28 @@ function bindBinderIntegrity(){
      <ul class="integrity-list" id="integrity-reviewed-fields"></ul>
     </div>
    </details>
+   <details class="settings-accordion settings-subaccordion" id="integrity-prestige">
+    <summary>Calibration du Prestige</summary>
+    <div class="settings-body">
+     <p data-calibration="rarity"></p>
+     <p data-calibration="type"></p>
+     <button type="button" id="integrity-open-prestige">Ouvrir le réglage Prestige</button>
+    </div>
+   </details>
   </div>`;
  view.querySelector('h2').after(pane);
  const get=selector=>pane.querySelector(selector);
+ const calibration=get('#integrity-prestige');
+ calibration.addEventListener('toggle',()=>{
+  if(!calibration.open)return;
+  get('[data-calibration="rarity"]').textContent='Raretés non calibrées · '+prestige.uncalibrated('rarity').length;
+  get('[data-calibration="type"]').textContent='Types non calibrés · '+prestige.uncalibrated('type').length;
+ });
+ get('#integrity-open-prestige').onclick=()=>{
+  const first=prestigeReferenceKinds.find(kind=>prestige.uncalibrated(kind).length);
+  calibration.open=false;
+  prestige.open(first);
+ };
  const choice=get('#integrity-card'),reviewed=get('#integrity-reviewed-card');
  let pending=[],declared=[],loaded=false;
  const option=row=>new Option(integrityCardLabel(row),String(row.card.id));

@@ -130,9 +130,10 @@ function explorationKnownWorlds(exploration){
 }
 
 function explorationCaptureMission(exploration,rows) {
- const {cards,removed,all,ledger}=rows;
+ const {cards,removed,all}=rows;
  const acquired=new Set(all.map(card=>String(card.id)));
- const prestige=prestigeExplorationSummary(cards,exploration,ledger);
+ const prestigeSeal=prestigeExplorationSeal(rows);
+ const prestige=prestigeSealedExplorationSummary(prestigeSeal);
  const worlds=tcgCounts(all);
  const knownWorlds=explorationKnownWorlds(exploration);
  const knows=key=>Array.isArray(exploration[key]);
@@ -155,7 +156,7 @@ function explorationCaptureMission(exploration,rows) {
  ].filter(([,names])=>names.length);
  const report={version:1,duration:travelElapsed(exploration),cards:cards.length+removed.length,
   worlds:all.every(card=>tcgCanonical(card.tcg))?worlds.length:null,
-  prestige:prestige?.total??null,shops:explorationMissionShops(all),highlights};
+  prestige:prestige?.total??null,prestigeSeal,shops:explorationMissionShops(all),highlights};
  return {...report,narrative:explorationMissionNarrative(exploration,report)};
 }
 

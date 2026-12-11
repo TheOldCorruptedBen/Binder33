@@ -110,12 +110,17 @@ function travelHistory(entries) {
   const id=String(exploration.id);
   const entry=reports.get(id);
   const live=byExploration.get(id)||[];
-  const {all:cards,removed}=explorationAcquisitionRows(exploration,acquisitions,live);
-  const archivedPrestige=new Map(removed.map(record=>[String(record.id),record.discovery?.prestige??record.prestige]));
+  const {all:cards}=explorationAcquisitionRows(exploration,acquisitions,live);
+  const seal=entry?.mission?.prestigeSeal;
+  const sealedCards=Array.isArray(seal?.cards)?new Map(seal.cards.map(card=>[String(card.id),card.value])):null;
+  const archivedPrestige=sealedCards??new Map(cards.map(card=>{
+   const record=acquisitions.get(String(card.id));
+   return [String(card.id),record?.discovery?.prestige??record?.prestige];
+  }));
   const knownCards=cards.length>0||exploration.prestigeTracked===true;
   const date=Date.parse(exploration.end);
   const day=travelReportDay(entry,exploration);
-  const prestigeSummary=prestigeExplorationSummary(live,exploration,acquisitions);
+  const prestigeSummary=prestigeExplorationSummary(live,exploration,acquisitions,entry?.mission);
   return {exploration,entry,id,day,endedAt:Number.isFinite(date)?date:null,cards,cardCount:knownCards?cards.length:null,
    diversity:knownCards&&cards.every(card=>tcgCanonical(card.tcg))?tcgCounts(cards).length:null,
    duration:travelElapsed(exploration),seal:travelSeal(exploration),
@@ -160,20 +165,23 @@ function travelMemorable(rows) {
  return `<section class="travel-section travel-memorable" aria-labelledby="travel-memorable-title">
   <h3 id="travel-memorable-title">Les explorations mémorables</h3>
   ${rows.length?`<div class="travel-record-list">${records.map(([icon,label,key,format])=>{
+   const ranked=rows.filter(row=>row[key]!==null);
+   const valued=ranked.filter(row=>row.prestige>0);
+   const comparable=key!=='prestige'||valued.length<2||
+    valued.every(row=>prestigeSameScale(valued[0].prestigeSummary?.basis,row.prestigeSummary?.basis));
    // Prefer the most recent known completion, then the smallest identifier.
-   const best=rows.reduce((winner,row)=>{
-    if(row[key]===null)return winner;
+   const best=comparable?ranked.reduce((winner,row)=>{
     if(!winner||row[key]>winner[key])return row;
     if(row[key]<winner[key])return winner;
     const end=row.endedAt??-Infinity;
     const previousEnd=winner.endedAt??-Infinity;
     return end>previousEnd||end===previousEnd&&row.id.localeCompare(winner.id,'fr',{numeric:true})<0?row:winner;
-   },null);
+   },null):null;
    return best?`<button type="button" class="travel-record" data-travel-report="${esc(best.id)}">
     ${best.seal}<span class="travel-record-copy"><span>${travelGlyph(icon)}${label}</span>
     <strong>${esc(exTitle(best.exploration))}</strong><small>${esc(journalFmt(best.day))}</small></span>
     <span class="travel-record-value">${esc(format(best))}${travelChevron}</span></button>`:
-    `<div class="travel-record travel-record-unavailable">${travelGlyph(icon)}<span>${label}<small>Données indisponibles</small></span></div>`;
+    `<div class="travel-record travel-record-unavailable">${travelGlyph(icon)}<span>${label}<small>${comparable?'Données indisponibles':'Barèmes historiques différents ou indéterminés'}</small></span></div>`;
   }).join('')}</div>`:'<p class="travel-empty">Les premières distinctions apparaîtront après une exploration terminée.</p>'}
  </section>`;
 }
@@ -304,14 +312,12 @@ function travelReportShops(row,shops) {
 function travelReportTreasures(row,liveIds) {
  const {cards,exploration,prestigeSummary,entry,id}=row;
  const best=prestigeSummary?.best;
- let liveValue;
  return `<details class="travel-treasures"${entry?'':` data-journal-fold="trip-treasures-${esc(id)}"`}>
   <summary>${travelReportGlyph('treasures')}<span><strong>Les trésors rapportés</strong>
     <small>${travelCardCount(row)}</small></span>${travelChevron}</summary>
   ${cards.length?`<ul class="travel-treasure-list">${cards.map(card=>{
    const jewel=best&&String(best.card.id)===String(card.id);
-   const value=jewel?best.value:row.archivedPrestige.has(String(card.id))?
-    row.archivedPrestige.get(String(card.id)):(liveValue??=prestigeValuesFor())(card);
+   const value=jewel?best.value:row.archivedPrestige.get(String(card.id));
    const newSet=Array.isArray(exploration.knownSets)&&!explorationKnowsSet(exploration,card);
    return `<li${jewel?' class="travel-treasure-jewel"':''}>
     <div class="travel-treasure-heading">

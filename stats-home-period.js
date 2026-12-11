@@ -99,11 +99,10 @@ function statsHomeMonthPrestige(window,openMonth){
  const preferred=uniform(recorded)?recorded:uniform(archived)?archived:null;
  let cards=preferred??recorded.map((card,index)=>card??archived[index]);
  let basis=cards.some(card=>card?.prestigeSource==='seal')?'historical':'acquisitions';
- if(openMonth&&!sealed&&!preferred&&included.length&&included.every(row=>row.current)){
-  const policy=prestigeRarityPolicy();
-  const detail=prestigeDetailsFor(state.cards,prestigeScaleVersion,prestigeScaleVersion,policy.groups);
+ if(openMonth&&!sealed&&included.length&&included.every(row=>row.current)){
+  const policy=prestigeUniversalPolicy(), detail=prestigeDetailsFor();
   cards=included.map(({current})=>({...current,prestige:detail(current).total,
-   prestigeSource:'live',scale:prestigeScaleVersion,rarityBasis:policy.basis}));
+   prestigeSource:'live',scale:prestigeScaleVersion,rarityBasis:policy.basis,provisional:detail(current).provisional}));
   basis='live';
  }
  const values=cards.filter(Boolean);
@@ -133,6 +132,7 @@ function statsHomePrestigeMarkup(context){
  const snapshot=monthly?statsHomeMonthPrestige(context.period,context.month===context.months[0]):prestigeSnapshot(context.collection);
  if(!monthly&&snapshot.count===0)snapshot.average=null;
  const honor=monthly?null:prestigeHonor(snapshot.total);
+ const historic=monthly?null:prestigeHonors[prestigeHighestHonorIndex()];
  const previous=monthly?statsHomeMonthPrestige(context.previous,false):null;
  const eligible=monthly&&statsMeasureEligibility(context,'acquisitions').eligible&&statsHomePrestigeComparable(snapshot,previous);
  const value=number=>Number.isFinite(number)?prestigeMark(number):'<span aria-label="Donnée indisponible">—</span>';
@@ -147,10 +147,12 @@ function statsHomePrestigeMarkup(context){
  return `<section class="stat-panel prestige-panel" data-home-prestige-panel>
   <h3>${monthly?'Prestige des acquisitions':'Prestige du Binder'}</h3>${prestigeEmblem}
   ${honor?`<p class="prestige-title"><strong>${snapshot.level}</strong> · ${esc(snapshot.title)}</p>
+  <small>Plus haut rang atteint · Prestige ${historic[1]}</small>
   <progress aria-label="Progression honorifique" max="1" value="${honor.progress}"></progress>
   ${honor.index===prestigeHonors.length-1?'<small>Niveau honorifique maximal</small>':''}`:''}
   <div class="stat-kpis b33-home-prestige-metrics">${metric('Prestige total','total')}${metric('Prestige moyen par carte','average')}</div>
   ${note}
+  ${snapshot.provisional||snapshot.cards?.some(card=>card.provisional)?'<p class="b33-home-note">Certaines associations sont encore à calibrer.</p>':''}
   ${snapshot.jewel?statJewel(snapshot.jewel,jewelTitle):
    `<p class="b33-home-note"><strong>${jewelTitle}</strong> · ${monthly&&!snapshot.complete?'Donnée indisponible':'Aucune carte éligible'}</p>`}
  </section>`;

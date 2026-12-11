@@ -100,7 +100,7 @@ function companionInfluence(inputs){
 }
 
 function companionRouteRows() {
- const x=state.companions,history=companionHistory(),people=new Map();
+ const x=state.companions,history=companionHistory(),people=new Map(),value=prestigeValuesFor();
  const ensure=name=>{
   const key=norm(name);
   if(!key)return null;
@@ -138,12 +138,12 @@ function companionRouteRows() {
   const discovery=history.discovery.get(key);
   person.months=months.size;
   person.discovery=discovery?.legacy||0;
-  person.jewel=prestigeRanked(gifts)[0]?.card;
+  person.jewel=prestigeRanked(gifts,value)[0]?.card;
   const count=groups=>groups.reduce((n,values)=>n+values.size,0);
   const giftVariety=count(giftDimensions);
   person.pillars=companionInfluence({
    contributions:[gifts.length,guides.length],
-   prestige:[prestigeTotal(gifts),prestigeTotal(guides)],
+   prestige:[gifts,guides].map(cards=>cards.reduce((sum,card)=>sum+value(card),0)),
    discoveries:[discovery?.gift||0,discovery?.guide||0],
    variety:[giftVariety,count(dimensions)-giftVariety],
    months:[giftMonths.size,months.size-giftMonths.size]
