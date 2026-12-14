@@ -128,17 +128,13 @@ function curiosityTimeAndTreasure(context,cards,add){
  for(const {year,total} of rows){
   if(total===33)add('age','release-33','33 cartes',`Exactement 33 cartes observées partagent la même année de sortie, ${year}.`,'',year);
  }
- const {ordinary,multiverse}=refletGroups(cards);
- for(const group of ordinary){
-  if(group[0].name&&group[0].tcg)
-   add('treasures','ordinary-reflet',group[0].name,
-    `Ce Reflet réunit ${curiosityCount(group.length,'référence')} portant ce nom dans ${group[0].tcg}.`,'',group[0].id);
- }
+ const {multiverse,convergences}=refletGroups(cards);
+ const convergentCards=new Set(convergences.flatMap(group=>group.cards));
  for(const group of multiverse){
   const worlds=tcgCounts(group);
   if(group[0].name)add('treasures','multiverse-reflet',curiosityCount(worlds.length,'monde'),
    `L’identité de ${group[0].name} se retrouve dans ${worlds.map(([name])=>name).join(', ')}.`,
-   worlds.length>=3?'Une Convergence des Mondes.':'Un Reflet Multiversel.',group[0].id);
+   convergentCards.has(group[0])?'Une Convergence des Mondes.':'Un Reflet Multiversel.',group[0].id);
  }
  for(const [key,group] of curiosityGroups(cards,card=>norm(card.ref))){
   const worlds=tcgCounts(group);

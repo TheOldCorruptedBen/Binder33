@@ -2,9 +2,9 @@ let treasureObserver;
 const treasureSeen=new Set();
 
 function treasureGroups(cards){
- const trios=trioRows(cards,state.trioReviews||[],cards).filter(row=>row.cards.length>=3);
- const {ordinary,multiverse}=refletGroups(cards);
- return {trios,ordinary,multiverse,convergences:convergenceGroups(multiverse),
+ const trios=trioRows(cards).filter(row=>row.cards.length>=3);
+ const {ordinary,multiverse,convergences}=refletGroups(cards);
+ return {trios,ordinary,multiverse,convergences,
   relics:cards.filter(card=>card.relic),vestiges:cards.filter(card=>card.vestige===true)};
 }
 function treasureTotals({trios,ordinary,multiverse,convergences,relics,vestiges}){
@@ -13,12 +13,12 @@ function treasureTotals({trios,ordinary,multiverse,convergences,relics,vestiges}
  return [trios.length,reflections.size,convergences.length,relics.length,vestiges.length];
 }
 function treasureCapsule(){
- return {version:1,totals:treasureTotals(treasureGroups(state.cards))};
+ return {version:2,totals:treasureTotals(treasureGroups(state.cards))};
 }
 function treasureBaseline(capsule=statsPreviousCapsule(),roster=statsCapsuleMembership(capsule)){
  if(capsule?.cards===0)return Array(5).fill(0);
- const recorded=capsule?.treasures?.version===1?capsule.treasures.totals:null;
- const baseline=Array.from({length:5},(_,i)=>statsCount(recorded?.[i]));
+ const recorded=capsule?.treasures?.totals;
+ const baseline=Array.from({length:5},(_,i)=>i>=3||capsule?.treasures?.version===2?statsCount(recorded?.[i]):null);
  if(baseline.every(n=>n!==null))return baseline;
  if(!roster)return baseline;
  const cards=new Map(roster.cards.map(card=>[card.id,card]));
@@ -35,8 +35,9 @@ function treasureBaseline(capsule=statsPreviousCapsule(),roster=statsCapsuleMemb
  const totals=treasureTotals(groups);
  const refs=consistent('tcg')&&consistent('ref');
  // A review can alter membership but older seals do not date manual reviews.
- const trioKnown=refs&&(!state.trioReviews?.length||groups.trios.length===detectTrios(historical).length);
- const reflectionsKnown=refs&&consistent('name');
+ const sets=consistent('set'),names=consistent('name');
+ const trioKnown=refs&&sets&&names&&consistent('lang')&&consistent('type')&&(!state.trioReviews?.length||groups.trios.length===detectTrios(historical).length);
+ const reflectionsKnown=sets&&consistent('tcg')&&names;
  // A card can be designated or unmarked long after acquisition.
  return baseline.map((value,i)=>value??([trioKnown,reflectionsKnown,reflectionsKnown][i]?totals[i]:null));
 }
@@ -141,7 +142,7 @@ function treasureVariantBadge(kind,count){
  </span>`;
 }
 
-function treasureTrioDetails(groups){
+function treasureTrioDetails(groups,sublime=false){
  const rows=groups.slice().sort((a,b)=>
   b.cards.length-a.cards.length||a.cards[0].name.localeCompare(b.cards[0].name,'fr'));
  const content=rows.map(({cards})=>{
@@ -150,16 +151,17 @@ function treasureTrioDetails(groups){
    const l=memoryLocation(p);
    return `${l.binder}.${l.page}.${l.slot}`;
   });
-  const sublime=cards.length>=4;
   const variants=treasureVariantBadge(sublime?'sublime':'trio',cards.length);
   return `<button type="button" class="stat-link trio-row trio-layout${sublime?' treasure-trio-row-sublime':''}" data-treasure-ids="${esc(JSON.stringify(cards.map(card=>String(card.id))))}" data-treasure-label="${esc(first.name)}"><span class="trio-name">${esc(first.name)}${sublime?' '+trioMark(cards.length):''}</span><span class="trio-count">${variants}</span><small class="trio-meta">${esc(first.tcg)} · ${esc(trioDisplayRefs(cards))}</small><span class="trio-positions">${positions.map(p=>`<span>${p}</span>`).join('')}</span></button>`;
- }).join('')||'<small>Aucun trio découvert pour le moment.</small>';
+ }).join('');
  const review='<button class="trio-review-action" id="trio-review-open" type="button">'+trioCheckIcon+'Vérifier les Trios</button>';
- return rows.length?atlasFold('trios','Inventaire des Trios',atlasPlural(rows.length,'Trio'),review+content):review;
+ return (sublime?'':review)+(rows.length?atlasFold(sublime?'sublimes':'trios',
+  sublime?'Inventaire des Sublimés':'Inventaire des Trios',
+  atlasPlural(rows.length,sublime?'Sublimé':'Trio'),content):'');
 }
 
 function treasureReflectionDetails(ordinary,multiverse){
- const total=treasureUniqueCards([...ordinary,...multiverse].flat()).length;
+ const total=ordinary.length+multiverse.length;
  const list=(groups,kind)=>groups.slice().sort((a,b)=>b.length-a.length||a[0].name.localeCompare(b[0].name,'fr')).map(g=>{
   const positions=g.map(c=>state.cards.indexOf(c)+1).filter(p=>p>0).sort((a,b)=>a-b).map(p=>{const l=memoryLocation(p);return l.binder+'.'+l.page+'.'+l.slot;});
   const tcgs=[...new Set(g.map(c=>c.tcg))].join(' · ');
@@ -177,7 +179,7 @@ function treasureReflectionDetails(ordinary,multiverse){
   </button>`;
  }).join('');
  const details=`${ordinary.length?'<h4>Reflets</h4>'+list(ordinary,'reflet'):''}${multiverse.length?'<h4>Reflets multiversels</h4>'+list(multiverse,'multiverse'):''}`;
- return details?atlasFold('reflets','Inventaire des Reflets',atlasPlural(total,'carte reflétée','cartes reflétées'),details):'';
+ return details?atlasFold('reflets','Inventaire des Reflets',atlasPlural(total,'Reflet'),details):'';
 }
 
 function treasureConvergenceDetails(convergences){

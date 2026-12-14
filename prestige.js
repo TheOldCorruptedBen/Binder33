@@ -602,6 +602,7 @@ function prestigeBindCsv(pane, columns, getRows) {
       state = structuredClone(state);
       const notices=[];
       try {
+        treasureBeginOperation('acquisition');
         for(const card of cards) {
           card.id=state.nextId++;
           if(isBinder33Day(now)) card.binder33Xp=true;

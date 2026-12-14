@@ -85,21 +85,15 @@ function explorationMissionShops(cards) {
 function explorationMissionTreasures(cards,acquired) {
  const before=treasureGroups(cards.filter(card=>!acquired.has(String(card.id))));
  const after=treasureGroups(cards);
- const touches=members=>members.some(card=>acquired.has(String(card.id)));
- const trioSize=new Map(before.trios.map(({id,cards})=>[id,cards.length]));
- const trios=after.trios.filter(row=>touches(row.cards)&&(trioSize.get(row.id)||0)<3&&row.cards.length===3);
- const sublimed=after.trios.filter(row=>touches(row.cards)&&(trioSize.get(row.id)||0)<4&&row.cards.length>=4);
- const discoveries=(oldGroups,newGroups)=>{
-  const prior=new Set(oldGroups.flat());
-  return newGroups.filter(members=>touches(members)&&!members.some(card=>prior.has(card)));
- };
- const names=groups=>exUnique(groups.flatMap(members=>members.slice(0,1).map(card=>card.name)));
+ const compact=groups=>treasureCompact(treasureInventory(groups));
+ const events=treasureTransitions(compact(before),compact(after),{kind:'acquisition',ids:[...acquired]});
+ const discovered=(kind,event='constitution',test=()=>true)=>exUnique(events.filter(row=>
+  row.kind===kind&&row.event===event&&test(row)).map(row=>row.name));
  return [
-  ['Trio',trios.map(row=>row.cards[0].name)],
-  ['Trio sublimé',sublimed.map(row=>row.cards[0].name)],
-  ['Reflet',names(discoveries(before.ordinary,after.ordinary))],
-  ['Reflet multiversel',names(discoveries(before.multiverse,after.multiverse))],
-  ['Convergence des Mondes',names(discoveries(before.convergences.map(group=>group.cards),after.convergences.map(group=>group.cards)))]
+  ['Trio',discovered('trio','constitution',row=>row.ids.length===3)],
+  ['Trio sublimé',exUnique([...discovered('trio','constitution',row=>row.ids.length>=4),...discovered('trio','sublimation')])],
+  ['Reflet multiversel',discovered('reflet')],
+  ['Convergence des Mondes',discovered('convergence')]
  ];
 }
 

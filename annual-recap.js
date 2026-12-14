@@ -114,7 +114,7 @@ function annualData(year, now) {
   const keys=group=>group.map(c=>c.annualKey);
   const relations={
     trios:trioGroups(items).map(keys),reflets:reflet.ordinary.map(keys),multiverse:reflet.multiverse.map(keys),
-    convergences:convergenceGroups(reflet.multiverse).map(group=>keys(group.cards))
+    convergences:reflet.convergences.map(group=>keys(group.cards))
   };
   const explorations=(state.explorations||[]).filter(e=>inYear(annualDate(e.end))).map(e=>({
     id:e.id,name:e.name||'',start:e.start,end:e.end,minutes:exMinutes(e),

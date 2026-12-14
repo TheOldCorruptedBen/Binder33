@@ -1,6 +1,6 @@
 // Single public version after the System awakening.
-const binderRelease = '3.10.1';
-const binderDevelopmentCount = 434;
+const binderRelease = '3.10.2';
+const binderDevelopmentCount = 435;
 const binderEra = 'L’Essence du Prestige';
 function binderVersion() { return binderRelease; }
 const fields={ref:'Référence',name:'Nom',rarity:'Rareté',type:'Type',tcg:'TCG',publisher:'Éditeur',illustrator:'Illustrateur',set:'Set',lang:'Langue',notes:'Notes'}, keys=['tcg','set','rarity','type','lang','publisher','illustrator'];const optionalCardLists=new Set(['publisher','illustrator']);let state,page='collection',query='',sort='binder',filters={},currentPage=1,pageSize=33;const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])), norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim(), ordered=a=>[...new Set(a)].sort((a,b)=>a.localeCompare(b,'fr',{numeric:true,sensitivity:'base'}));
@@ -1032,23 +1032,14 @@ async function refreshTcgCatalog(){if(tcgChecked)return;tcgChecked=true;try{cons
 function trioKey(c){return JSON.stringify(['tcg','ref'].map(k=>cardFieldKey(c,k)))}
 function trioRefParts(ref){const m=norm(ref).match(/^([a-z]+)\s+(\d+\s*\/\s*\d+)$/i);return m?{prefix:m[1],number:m[2].replace(/\s/g,'')}:null}
 function trioPrefixClose(a,b){if(a===b)return true;if(Math.abs(a.length-b.length)>1)return false;let i=0,j=0,d=0;while(i<a.length&&j<b.length){if(a[i]===b[j]){i++;j++;continue}if(++d>1)return false;if(a.length>b.length)i++;else if(b.length>a.length)j++;else{i++;j++}}return d+(a.length-i)+(b.length-j)<=1}
-function matchesTrioGroup(group,c){
-  if(tcgCanonical(group[0].tcg)!==tcgCanonical(c.tcg))return false;
-  if(trioKey(group[0])===trioKey(c))return true;
-  const ref=trioRefParts(c.ref);
-  return !!ref&&group.every(card=>{
-    const other=trioRefParts(card.ref);
-    return other&&ref.number===other.number&&trioPrefixClose(ref.prefix,other.prefix);
-  });
-}
 function trioBucket(world,ref,parts){
  return JSON.stringify([world,Boolean(parts),parts?.number??ref]);
 }
 
-const trioDetectionCache=new WeakMap();
-function detectTrios(cards,minimum=3){
+const illustratorWorkCache=new WeakMap();
+function groupIllustratorWorks(cards){
  const identities=JSON.stringify(state.tcgIdentities);
- let cached=trioDetectionCache.get(cards);
+ let cached=illustratorWorkCache.get(cards);
  if(cached?.binder!==state||cached.identities!==identities||cached.rows.length!==cards.length||
     !cards.every((card,i)=>{
      const row=cached.rows[i];
@@ -1075,12 +1066,11 @@ function detectTrios(cards,minimum=3){
    group.cards.push(card);
   }
   cached={binder:state,identities,groups,rows:cards.map(card=>[card,card.tcg,card.ref])};
-  trioDetectionCache.set(cards,cached);
+  illustratorWorkCache.set(cards,cached);
  }
- return cached.groups.filter(group=>group.length>=minimum).map(group=>group.slice());
+ return cached.groups.map(group=>group.slice());
 }
-// A review freezes membership by card ID. The original detector still handles
-// every unreviewed card outside those groups, including translated versions.
+
 function validTrioReviews(reviews){
  if(reviews===undefined)return true;
  if(!Array.isArray(reviews))return false;
@@ -1102,91 +1092,118 @@ function validTrioReviews(reviews){
   });
  });
 }
-function trioRows(cards,reviews=state?.trioReviews||[],referenceCards=cards){
- if(!reviews.length) return detectTrios(cards,1).map(group=>({
-  id:'auto:'+Math.min(...group.map(card=>card.id)),original:true,cards:group,excluded:[]
- }));
- const live=new Map(referenceCards.map(card=>[card.id,card]));
- const owned=new Map();
- const reviewed=reviews.map(review=>{
-  const anchors=review.members.map(id=>live.get(id)).filter(Boolean);
-  const excluded=new Set(review.excluded.map(card=>card.id));
-  const row={...review,cards:[],anchors,excludedIds:excluded};
-  for(const id of review.members)owned.set(id,row);
-  return row;
- });
- const unassigned=[];
+function trioPrintKey(card){
+ return JSON.stringify([tcgCanonical(card.tcg),setEditionKey(card.tcg,card.set),norm(card.ref)]);
+}
+function trioVariantKey(card){
+ return JSON.stringify([norm(card.lang),norm(card.type)]);
+}
+function trioVariants(cards){
+ const variants=new Map();
  for(const card of cards){
-  if(owned.has(card.id)){
-   owned.get(card.id).cards.push(card);
-  }else if(norm(card.tcg)&&norm(card.ref)){
-   unassigned.push(card);
+  if(!norm(card.lang)||!norm(card.type))continue;
+  const key=trioVariantKey(card);
+  if(!variants.has(key))variants.set(key,card);
+ }
+ return [...variants.values()];
+}
+
+function treasureIdentityRules(){
+ return JSON.stringify([state.tcgIdentities,state.referenceAliases?.tcg,state.setRegistry]);
+}
+const trioRowsCache=new WeakMap();
+function trioRows(cards,reviews=state.trioReviews||[]){
+ const rules=reviews.length?treasureIdentityRules()+JSON.stringify(reviews):treasureIdentityRules();
+ const cached=trioRowsCache.get(cards);
+ if(cached?.binder===state&&cached.rules===rules&&
+    cached.inputs.length===cards.length&&cards.every((card,i)=>{
+     const [item,id,name,detail,tcg,set,ref,lang,type]=cached.inputs[i];
+     return card===item&&card.id===id&&card.name===name&&card.cardDetail===detail&&
+      card.tcg===tcg&&card.set===set&&card.ref===ref&&card.lang===lang&&card.type===type;
+    }))return cached.rows;
+ const buckets=new Map();
+ for(const card of cards){
+  if(!norm(card.tcg)||!norm(card.set)||!norm(card.ref)||!norm(card.name))continue;
+  const key=trioPrintKey(card);
+  if(!buckets.has(key))buckets.set(key,[]);
+  buckets.get(key).push(card);
+ }
+ const membersById=new Map(),rows=[];
+ for(const bucket of buckets.values()){
+  for(const members of bucket.length===1?[bucket]:refletIdentityGroups(bucket)){
+   const ids=members.map(card=>card.id).filter(Number.isInteger);
+   const id=ids.length?Math.min(...ids):members[0].annualKey;
+   const row={id:'auto:'+id,original:true,members,excluded:[],reviewIds:[]};
+   for(const id of ids)membersById.set(id,row);
+   rows.push(row);
   }
  }
- const reviewedBuckets=new Map();
- for(const row of reviewed){
-  const anchor=row.anchors[0];
-  if(!anchor) continue;
-  const key=trioBucket(tcgCanonical(anchor.tcg),norm(anchor.ref),trioRefParts(anchor.ref));
-  if(!reviewedBuckets.has(key)) reviewedBuckets.set(key,[]);
-  reviewedBuckets.get(key).push(row);
- }
- const automatic=[];
- for(const card of unassigned){
-  let best=null,score=0;
-  const key=trioBucket(tcgCanonical(card.tcg),norm(card.ref),trioRefParts(card.ref));
-  for(const row of reviewedBuckets.get(key)||[]){
-   if(row.excludedIds.has(card.id)||!matchesTrioGroup(row.anchors,card))continue;
-   const name=row.anchors.some(anchor=>norm(anchor.name)===norm(card.name));
-   const set=row.anchors.some(anchor=>setGroupKey(anchor.tcg,anchor.set)===setGroupKey(card.tcg,card.set));
-   const rank=Number(name)*4+Number(set)*2+Number(row.original);
-   if(rank>score){best=row;score=rank}
+ const live=reviews.length?new Set(cards.map(card=>card.id)):null;
+ for(const review of reviews){
+  if(!review.original)continue;
+  const row=review.members.map(id=>membersById.get(id)).find(Boolean);
+  if(!row){
+   if(review.excluded.length)rows.push({...review,members:[],cards:[],reviewIds:[review.id]});
+   continue;
   }
-  if(best)best.cards.push(card);
-  else automatic.push(card);
+  if(!row.reviewIds.length)row.id=review.id;
+  row.reviewIds.push(review.id);
+  for(const excluded of review.excluded){
+   if(!live.has(excluded.id)||membersById.get(excluded.id)===row)row.excluded.push(excluded);
+  }
  }
- return [...reviewed,...detectTrios(automatic,1).map(group=>({
-  id:'auto:'+Math.min(...group.map(card=>card.id)),original:true,cards:group,excluded:[]
- }))];
+ for(const row of rows){
+  const excluded=new Set(row.excluded.map(card=>card.id));
+  row.members=row.members.filter(card=>!excluded.has(card.id));
+  row.cards=trioVariants(row.members);
+ }
+ trioRowsCache.set(cards,{binder:state,rules,rows,
+  inputs:cards.map(card=>[card,card.id,card.name,card.cardDetail,card.tcg,card.set,card.ref,card.lang,card.type])});
+ return rows;
+}
+function detectTrios(cards,minimum=3){
+ return trioRows(cards,[]).map(row=>row.cards).filter(group=>group.length>=minimum);
 }
 function trioGroups(cards,minimum=3){
- if(!state?.trioReviews?.length)return detectTrios(cards,minimum);
- return trioRows(cards,state?.trioReviews||[],state?.cards||cards)
-  .map(row=>row.cards).filter(group=>group.length>=minimum);
+ return trioRows(cards).map(row=>row.cards).filter(group=>group.length>=minimum);
 }
 function reviseTrio(rows,reviews,groupId,cardId,restore){
- const next=structuredClone(reviews);
  const row=rows.find(item=>item.id===groupId);
  const live=state.cards.find(card=>card.id===cardId);
- if(!row||!live)return null;
- const card=restore?row.excluded.find(card=>card.id===cardId):row.cards.find(card=>card.id===cardId);
- if(!card)return null;
+ const card=restore?row?.excluded.find(card=>card.id===cardId):row?.members.find(card=>card.id===cardId);
+ if(!card||!live)return null;
+ const next=structuredClone(reviews);
+ if(restore){
+  for(const review of next.filter(item=>row.reviewIds.includes(item.id))){
+   review.excluded=review.excluded.filter(card=>card.id!==cardId);
+  }
+  return {reviews:next,groupId};
+ }
  let target=next.find(item=>item.id===groupId);
  if(!target){
   target={id:'review:'+crypto.randomUUID(),original:true,members:[],excluded:[]};
   next.push(target);
  }
- // Carry forward all current assignments before changing ownership.
- for(const review of next){
-  const current=review===target?row:rows.find(item=>item.id===review.id);
-  if(current)review.members=[...new Set([...review.members,...current.cards.map(card=>card.id)])];
- }
- for(const review of next)review.members=review.members.filter(id=>id!==cardId);
- if(restore){
-  target.members.push(cardId);
-  target.excluded=target.excluded.filter(card=>card.id!==cardId);
- }else{
-  target.excluded.push({id:cardId,...Object.fromEntries(['name','ref','tcg','set','lang','type'].map(key=>[key,String(live[key]??'')]))});
-  next.push({id:'review:'+crypto.randomUUID(),original:false,members:[cardId],excluded:[]});
- }
+ const assigned=new Set(next.filter(review=>review!==target).flatMap(review=>review.members));
+ target.members=[...new Set([...target.members,...row.members.map(card=>card.id)])]
+  .filter(id=>id!==cardId&&!assigned.has(id));
+ target.excluded.push({id:cardId,...Object.fromEntries(['name','ref','tcg','set','lang','type'].map(key=>[key,String(live[key]??'')]))});
  return {reviews:next,groupId:target.id};
 }
+
 function syncTrioMembership(){
- if(!state.trioReviews?.length)return;
+ const reviews=state.trioReviews||[];
+ if(!reviews.length)return;
  const rows=trioRows(state.cards);
- for(const review of state.trioReviews){
-  const row=rows.find(row=>row.id===review.id);
-  review.members=[...new Set([...review.members,...row.cards.map(card=>card.id)])];
+ const assigned=new Set(reviews.flatMap(review=>review.members));
+ for(const review of reviews){
+  const row=rows.find(item=>item.id===review.id);
+  if(!row)continue;
+  for(const card of row.members){
+   if(assigned.has(card.id))continue;
+   review.members.push(card.id);
+   assigned.add(card.id);
+  }
  }
 }
 function cardMatchHint(card){
@@ -1196,10 +1213,11 @@ function cardMatchHint(card){
     const {binder,page,slot}=memoryLocation(state.cards.indexOf(exact)+1);
     return {kind:'duplicate',message:'Cette version est déjà dans le Binder',detail:`Classeur ${binder} · page ${page} · emplacement ${slot}`};
   }
-  const versions=state.trioReviews?.length
-    ?(trioRows([...state.cards.filter(other=>other.id!==card.id),{...card,id:card.id??state.nextId}])
-      .find(row=>row.cards.some(other=>other.id===(card.id??state.nextId)))?.cards||[]).filter(other=>other.id!==(card.id??state.nextId))
-    :state.cards.filter(other=>other.id!==card.id&&matchesTrioGroup([other],card));
+  const id=card.id??state.nextId;
+  const draft={...card,id};
+  const cards=[...state.cards.filter(other=>other.id!==id),draft];
+  const row=trioRows(cards).find(row=>row.members.includes(draft));
+  const versions=trioVariants((row?.members||[]).filter(other=>other!==draft));
   if(!versions.length)return null;
   const count=versions.length===1?'1 version déjà dans le Binder':`${versions.length} versions déjà dans le Binder`;
   const message=norm(card.type)&&norm(card.set)?'Nouvelle variante · '+count:count;
@@ -1272,7 +1290,7 @@ function illustratorRows(cards,withWorks=true){
     }
   }
   const rows=[...byName.values()];
-  if(withWorks)for(const row of rows)row.works=detectTrios(row.cards,1);
+  if(withWorks)for(const row of rows)row.works=groupIllustratorWorks(row.cards);
   return rows;
 }
 const illustratorCreditLabels={
@@ -1376,14 +1394,14 @@ function showTrioReview(selectedId){
    ${present?`<button type="button" ${excluded?'':'class="danger"'} data-trio-card="${card.id}" data-trio-restore="${excluded}" aria-label="${label} ${esc(card.name)} · ${esc(card.lang)} · ${esc(card.type)}">${label}</button>`:'<small>Carte supprimée</small>'}</div>`;
  };
  dialog.innerHTML=`<h2 id="trio-review-title">Vérifier les Trios</h2>
-  <p class="muted">Les exclusions s’appliquent au regroupement sélectionné. Un regroupement compte comme Trio à partir de trois cartes.</p>
+  <p class="muted">Les exclusions s’appliquent au regroupement sélectionné. Un regroupement compte comme Trio à partir de trois variantes de langue ou de type.</p>
   <p role="status" id="trio-review-status" hidden></p>
   ${visible.map(row=>{
    const first=row.cards[0]||row.excluded[0];
    return `<details class="stat-panel stat-fold" data-trio-review="${esc(row.id)}" ${open.has(row.id)?'open':''}>
     <summary><span>${esc(first.name)} · ${esc(first.tcg)} · ${esc(trioDisplayRefs(row.cards)||first.ref)}
-     <small>${row.cards.length} carte(s) dans le regroupement · ${row.excluded.length} exclusion(s)</small></span></summary>
-    <div>${row.cards.map(card=>cardHtml(card,false)).join('')}
+     <small>${row.cards.length} variante(s) · ${row.members.length} carte(s) · ${row.excluded.length} exclusion(s)</small></span></summary>
+    <div>${row.members.map(card=>cardHtml(card,false)).join('')}
     ${row.excluded.length?'<h3>Cartes exclues</h3>'+row.excluded.map(card=>cardHtml(live.get(card.id)||card,true)).join(''):''}</div></details>`;
   }).join('')||'<p class="muted">Aucun Trio ni exclusion à vérifier.</p>'}
   <form method="dialog"><button type="submit">Fermer</button></form>`;
@@ -1400,6 +1418,7 @@ function showTrioReview(selectedId){
    treasureBeginOperation('review');
    state.trioReviews=change.reviews;
    const relocked=reconcileTrioAchievements(previous.trioReviews||[]);
+   if(relocked.has(state.collectorTitle))state.collectorTitle='';
    save();
    achievementQueue=achievementQueue.filter(a=>!relocked.has(a.id));
   }catch{
@@ -1454,7 +1473,7 @@ function refletIdentityGroups(cards){
  const originals=new Map(),claims=new Map(),positions=new Map(cards.map((card,index)=>[card,index]));
  for(const card of cards){
   const {original,alias,explicit}=refletNameIdentity(card);
-  if(!original||!tcgCanonical(card.tcg)||!refletKey(card.ref))continue;
+  if(!original||!tcgCanonical(card.tcg))continue;
   if(!originals.has(original))originals.set(original,{name:original,cards:[],aliases:new Map()});
   const group=originals.get(original);
   group.cards.push(card);
@@ -1488,25 +1507,34 @@ function refletIdentityGroups(cards){
  }
  return [...new Set([...originals.values()].map(group=>merged.get(group)||group.cards))];
 }
-function refletGroups(cards){
- const ordinary=[],multiverse=[];
- for(const group of refletIdentityGroups(cards)){
-  const byTcg=new Map();
-  for(const card of group){const k=tcgCanonical(card.tcg);if(!byTcg.has(k))byTcg.set(k,[]);byTcg.get(k).push(card);}
-  for(const tcgCards of byTcg.values()){
-   const distinct=[];
-   for(const card of tcgCards){const existing=distinct.find(g=>matchesTrioGroup(g,card));if(existing)existing.push(card);else distinct.push([card]);}
-   if(distinct.length>=2)ordinary.push(distinct.map(g=>g[0]));
-  }
-  if(byTcg.size>=2)multiverse.push([...byTcg.values()].flatMap(g=>g));
- }
- return {ordinary,multiverse};
+function refletEdition(card){
+ return refletKey(resolveSetName(card.tcg,card.set));
 }
-function convergenceGroups(multiverse){
- return multiverse.map(cards=>({
-  cards,
-  worlds:new Set(cards.map(card=>tcgCanonical(card.tcg))).size
- })).filter(group=>group.worlds>=3);
+function refletPair(a,b){
+ const left=refletEdition(a),right=refletEdition(b);
+ return Boolean(left&&right&&left!==right&&tcgCanonical(a.tcg)!==tcgCanonical(b.tcg));
+}
+const refletGroupsCache=new WeakMap();
+function refletGroups(cards){
+ const rules=treasureIdentityRules(),cached=refletGroupsCache.get(cards);
+ if(cached?.binder===state&&cached.rules===rules&&cached.inputs.length===cards.length&&
+    cards.every((card,i)=>{
+     const [item,name,detail,tcg,set]=cached.inputs[i];
+     return card===item&&card.name===name&&card.cardDetail===detail&&card.tcg===tcg&&card.set===set;
+    }))return cached.groups;
+ const multiverse=[],convergences=[];
+ for(const group of refletIdentityGroups(cards)){
+  const worlds=new Set(group.map(card=>tcgCanonical(card.tcg)));
+  if(worlds.size>=3)convergences.push({cards:group,worlds:worlds.size});
+  if(worlds.size<2)continue;
+  const editions=group.map(card=>({card,world:tcgCanonical(card.tcg),set:refletEdition(card)})).filter(row=>row.set);
+  const members=editions.filter(row=>editions.some(other=>other.world!==row.world&&other.set!==row.set));
+  if(members.length)multiverse.push(members.map(row=>row.card));
+ }
+ const groups={ordinary:[],multiverse,convergences};
+ refletGroupsCache.set(cards,{binder:state,rules,groups,
+  inputs:cards.map(card=>[card,card.name,card.cardDetail,card.tcg,card.set])});
+ return groups;
 }
 function nexusIcon(index,viewBox='0 0 24 24'){
  const id='nexus-gradient-'+index;
@@ -1851,6 +1879,7 @@ function syncBinderLifecycle(){
   rpgQuest('daily');
   rpgQuest('weekly');
   rpgQuest('monthly');
+  regularizeTreasureQuestQuestions();
   rpgWeeklySync();
   rpgMonthlySync(null);
  }
@@ -1938,7 +1967,7 @@ const detail=request?null:prestigeDetailsFor();
 const listPrestige=detail?card=>detail(card).total:null;
 const trios=trioRows(state.cards).filter(row=>row.cards.length>=3);
 const activeTrio=trios.find(row=>row.id===searchFilters.trio);
-const trioSizes=new Map(trios.flatMap(row=>row.cards.map(card=>[card.id,row.cards.length])));
+const trioSizes=new Map(trios.flatMap(row=>row.members.map(card=>[card.id,row.cards.length])));
 const hasFilters=Object.values(searchFilters).some(Boolean);$('#filter-dot').hidden=!hasFilters;const active=$('#active-filter');if(active){active.innerHTML=Object.entries(searchFilters).filter(([k,v])=>v).map(([k,v])=>`<button type="button" data-clear-filter="${k}">${esc(k==='prestigeMin'?'Prestige ≥ '+v:k==='prestigeMax'?'Prestige ≤ '+v:k==='origin'?(v==='personal'?'L’Explorateur':originStatDefs.find(r=>r[0]===v)?.[1]||v):k==='set'?(setEntries().find(entry=>entry.id===v)?.name||v):k==='trio'?'Trio : '+(activeTrio?.cards[0].name||'Carte'):k==='rarityFamily'?rarityLabel(v):k==='illustratorStatus'?illustratorCreditLabels[v]:k==='releaseMonth'?echoMonthLabel(v):k==='relic'?'Reliques légendaires':k==='vestige'?'Vestiges du Passé':k==='color'&&v==='Sans'?'Sans couleur':v)} ×</button>`).join('')+(hasFilters?'<button type="button" class="clear-all-filters" id="clear-all-filters">Tout effacer</button>':'');active.querySelectorAll('[data-clear-filter]').forEach(b=>b.onclick=()=>{const wasOpen=!$('#filters').classList.contains('hidden');delete filters[b.dataset.clearFilter];currentPage=1;render();if(wasOpen)$('#filters').classList.remove('hidden')});const clear=$('#clear-all-filters');if(clear)clear.onclick=()=>{const wasOpen=!$('#filters').classList.contains('hidden');filters={};currentPage=1;render();if(wasOpen)$('#filters').classList.remove('hidden')};}let positions=new Map(state.cards.map((c,i)=>[c.id,i+1]));let a=state.cards.filter(c=>(request||!atlasCollectionScope||atlasCollectionScope.ids.has(String(c.id)))&&(!searchFilters.prestigeMin||listPrestige(c)>=Number(searchFilters.prestigeMin))&&(!searchFilters.prestigeMax||listPrestige(c)<=Number(searchFilters.prestigeMax))&&([c.name,c.cardDetail,c.ref,c.tcg,...cardPublishers(c),...cardIllustrators(c)].some(v=>norm(v).includes(norm(searchQuery)))||referenceMatch('set',c.set,searchQuery,c.tcg))&&(!searchFilters.year||(searchFilters.year==='unknown'?!validYear(c.year):String(c.year)===searchFilters.year))&&keys.every(k=>!searchFilters[k]||(k==='publisher'?(searchFilters[k]==='__independent__'?!cardPublishers(c).length:cardPublishers(c).includes(searchFilters[k])):(k==='tcg'?tcgCanonical(c.tcg)===tcgCanonical(searchFilters[k]):k==='set'?setEditionKey(c.tcg,c.set)===searchFilters[k]:k==='illustrator'?cardIllustrators(c).includes(searchFilters[k]):c[k]===searchFilters[k])))&&(!searchFilters.setGroup||setGroupKey(c.tcg,c.set)===searchFilters.setGroup)&&(!searchFilters.shop||(renownEligible(c)&&norm(c.shop)===norm(searchFilters.shop)))&&(!searchFilters.releaseMonth||echoMonthMatches(c,searchFilters.releaseMonth))&&(!searchFilters.illustratorStatus||illustratorCreditStatus(c)===searchFilters.illustratorStatus)&&(!searchFilters.rarityFamily||rarityKey(c.rarity)===searchFilters.rarityFamily)&&(!searchFilters.origin||(searchFilters.origin==='personal'?personalOrigins.includes(c.origin):originStatKey(c)===searchFilters.origin))&&(!searchFilters.boosterChooser||(c.origin==='booster'&&c.boosterChooser===searchFilters.boosterChooser))&&(!searchFilters.donor||(c.origin==='gift'&&c.donor===searchFilters.donor))&&(!searchFilters.trio||activeTrio?.cards.includes(c))&&(!searchFilters.relic||c.relic===true)&&(!searchFilters.vestige||c.vestige===true)&&(!searchFilters.color||(searchFilters.color==='Sans'?!cardColors(c).length:cardColors(c).includes(searchFilters.color))));a.sort((a,b)=>cardSort==='prestigeAsc'?listPrestige(a)-listPrestige(b)||a.id-b.id:cardSort==='prestigeDesc'?listPrestige(b)-listPrestige(a)||a.id-b.id:cardSort==='binder'?positions.get(a.id)-positions.get(b.id):cardSort==='yearAsc'||cardSort==='yearDesc'?yearCompare(a,b,cardSort):String(a[cardSort]).localeCompare(String(b[cardSort]),'fr',{numeric:true,sensitivity:'base'})||a.id-b.id);collectionNavigationIds=a.map(c=>c.id);let total=a.length,pages=Math.max(1,Math.ceil(total/pageSize));currentPage=Math.min(Math.max(1,currentPage),pages);let start=(currentPage-1)*pageSize;$('#range').textContent=total?`Cartes ${start+1} à ${Math.min(start+pageSize,total)} sur ${total}`:'0 carte';renderPagination(pages);$('#add-next').hidden=!!request||!!atlasCollectionScope||!(cardSort==='binder'&&!hasFilters&&!norm(searchQuery)&&currentPage===pages);const visible=a.slice(start,start+pageSize),container=$('#cards');
 const evidence=request?null:binderCardEvidence();
 const jewels=request||!visible.length?null:binderCardJewels(atlasCollectionScope?.month);
@@ -3452,13 +3481,13 @@ async function init(){
  }
 }
 const achievementColors=['#aaa','#52c878','#529dff','#b56cff','#eab54d','#ef4444'];
-const achievements=[{"id":"a1","name":"Le départ de l’Expédition","desc":"Posséder 1 carte.","t":0,"goal":1,"secret":false},{"id":"a2","name":"Jamais deux sans trois","desc":"Posséder 3 cartes.","t":0,"goal":3,"secret":false},{"id":"a3","name":"Le chiffre du destin","desc":"Posséder 33 cartes.","t":1,"goal":33,"secret":false},{"id":"a4","name":"La onzième heure","desc":"Posséder 111 cartes.","t":2,"goal":111,"secret":false},{"id":"a5","name":"Les étoiles s’alignent","desc":"Posséder 333 cartes.","t":3,"goal":333,"secret":false},{"id":"a6","name":"La dernière ligne droite","desc":"Posséder 999 cartes.","t":4,"goal":999,"secret":false},{"id":"a7","name":"Au-delà des archives","desc":"Posséder 3333 cartes.","t":5,"goal":3333,"secret":false},{"id":"a8","name":"Trois portes, un destin","desc":"Posséder des cartes de 3 TCG différents.","t":1,"goal":3,"secret":false},{"id":"a9","name":"Le treizième monde","desc":"Posséder des cartes de 13 TCG différents.","t":2,"goal":13,"secret":false},{"id":"a10","name":"L’Atlas des impossibles","desc":"Posséder des cartes de 33 TCG différents.","t":3,"goal":33,"secret":false},{"id":"a11","name":"Les premières annales","desc":"Posséder des cartes de 3 sets différents.","t":1,"goal":3,"secret":false},{"id":"a12","name":"La bibliothèque d’Alexandrie","desc":"Posséder des cartes de 13 sets différents.","t":2,"goal":13,"secret":false},{"id":"a13","name":"Les archives du multivers","desc":"Posséder des cartes de 33 sets différents.","t":3,"goal":33,"secret":false},{"id":"a14","name":"La pierre de Rosette","desc":"Posséder des cartes de 3 langues différentes.","t":1,"goal":3,"secret":false},{"id":"a15","name":"Le monde sans sous-titres","desc":"Posséder des cartes de 6 langues différentes.","t":2,"goal":6,"secret":false},{"id":"a16","name":"Le tour du monde en neuf langues","desc":"Posséder des cartes de 9 langues différentes.","t":3,"goal":9,"secret":false},{"id":"a17","name":"Trois degrés de gloire","desc":"Posséder des cartes de 3 raretés différentes.","t":1,"goal":3,"secret":false},{"id":"a18","name":"L’échelle des élus","desc":"Posséder des cartes de 13 raretés différentes.","t":2,"goal":13,"secret":false},{"id":"a19","name":"Le cabinet des merveilles","desc":"Posséder des cartes de 33 raretés différentes.","t":3,"goal":33,"secret":false},{"id":"a20","name":"Les trois visages du papier","desc":"Posséder des cartes de 3 types différents.","t":1,"goal":3,"secret":false},{"id":"a21","name":"Le prisme aux six reflets","desc":"Posséder des cartes de 6 types différents.","t":2,"goal":6,"secret":false},{"id":"a22","name":"L’atelier des alchimistes","desc":"Posséder des cartes de 13 types différents.","t":3,"goal":13,"secret":false},{"id":"a23","name":"La première Triforce","desc":"Posséder 3 cartes partageant le même TCG.","t":0,"goal":3,"secret":false},{"id":"a24","name":"Un monde à part","desc":"Posséder 33 cartes partageant le même TCG.","t":2,"goal":33,"secret":false},{"id":"a25","name":"Le royaume aux 333 trésors","desc":"Posséder 333 cartes partageant le même TCG.","t":4,"goal":333,"secret":false},{"id":"a26","name":"Les trois mousquetaires","desc":"Posséder 3 versions d’une carte de même nom, TCG et référence.","t":0,"goal":1,"secret":false},{"id":"a27b","name":"Les terres d’un seul royaume","desc":"Posséder des cartes de 33 sets distincts dans un même TCG.","t":2,"goal":33,"secret":false},{"id":"a28b","name":"La mémoire des éditions","desc":"Posséder des cartes de 333 sets distincts, tous TCG confondus.","t":4,"goal":333,"secret":false},{"id":"a29","name":"Trois mots de passe","desc":"Posséder 3 cartes de la même langue.","t":0,"goal":3,"secret":false},{"id":"a30","name":"Parlez-vous 33 ?","desc":"Posséder 33 cartes de la même langue.","t":2,"goal":33,"secret":false},{"id":"a31","name":"La voix d’un empire","desc":"Posséder 333 cartes de la même langue.","t":4,"goal":333,"secret":false},{"id":"a32","name":"Trois fois le même trésor","desc":"Posséder 3 cartes de la même rareté.","t":0,"goal":3,"secret":false},{"id":"a33","name":"Le rang des 33","desc":"Posséder 33 cartes de la même rareté.","t":2,"goal":33,"secret":false},{"id":"a34","name":"L’ordre des égaux","desc":"Posséder 333 cartes de la même rareté.","t":4,"goal":333,"secret":false},{"id":"a35","name":"La triple empreinte","desc":"Posséder 3 cartes du même type.","t":0,"goal":3,"secret":false},{"id":"a36","name":"Les 33 reflets","desc":"Posséder 33 cartes du même type.","t":2,"goal":33,"secret":false},{"id":"a37","name":"La forge des 333","desc":"Posséder 333 cartes du même type.","t":4,"goal":333,"secret":false},{"id":"a38","name":"À toi de choisir !","desc":"Posséder 3 cartes Pokémon.","t":0,"goal":3,"secret":false},{"id":"a39","name":"Attrapez-les tous !","desc":"Posséder 33 cartes Pokémon.","t":2,"goal":33,"secret":false},{"id":"a40","name":"Les trois amiraux","desc":"Posséder 3 cartes One Piece.","t":0,"goal":3,"secret":false},{"id":"a41","name":"En route vers Laugh Tale","desc":"Posséder 33 cartes One Piece.","t":2,"goal":33,"secret":false},{"id":"a42","name":"Bienvenue au pays des rêves","desc":"Posséder 3 cartes Dreamland.","t":0,"goal":3,"secret":false},{"id":"a43b","name":"Les treize constellations","desc":"Posséder au moins 3 cartes dans chacun de 13 TCG différents.","t":2,"goal":13,"secret":false},{"id":"a44","name":"Trois voies vers le Nexus","desc":"Posséder 3 cartes Riftbound.","t":0,"goal":3,"secret":false},{"id":"a45","name":"La Faille est à nous","desc":"Posséder 33 cartes Riftbound.","t":2,"goal":33,"secret":false},{"id":"a46","name":"Trois terrains, un sort","desc":"Posséder 3 cartes Magic.","t":0,"goal":3,"secret":false},{"id":"a47","name":"L’étincelle du Planeswalker","desc":"Posséder 33 cartes Magic.","t":2,"goal":33,"secret":false},{"id":"a48","name":"Il était une fois trois encres","desc":"Posséder 3 cartes Lorcana.","t":0,"goal":3,"secret":false},{"id":"a49","name":"La quête du Lore","desc":"Posséder 33 cartes Lorcana.","t":2,"goal":33,"secret":false},{"id":"a50","name":"Le pouvoir du monochrome","desc":"Posséder 3 cartes de la même couleur.","t":0,"goal":3,"secret":false},{"id":"a51","name":"Les 33 nuances","desc":"Posséder 33 cartes de la même couleur.","t":2,"goal":33,"secret":false},{"id":"a52","name":"Le règne d’une couleur","desc":"Posséder 333 cartes de la même couleur.","t":4,"goal":333,"secret":false},{"id":"a53","name":"Les trois couleurs primaires","desc":"Posséder 3 couleurs distinctes.","t":0,"goal":3,"secret":false},{"id":"a54","name":"Au bout de l’arc-en-ciel","desc":"Posséder 7 couleurs distinctes.","t":2,"goal":7,"secret":false},{"id":"a55","name":"Le spectre interdit","desc":"Posséder 13 couleurs distinctes.","t":3,"goal":13,"secret":false},{"id":"a56","name":"Le premier fantôme","desc":"Posséder 1 carte sans couleur.","t":0,"goal":1,"secret":false},{"id":"a57","name":"Les trois ombres","desc":"Posséder 3 cartes sans couleur.","t":1,"goal":3,"secret":false},{"id":"a58","name":"L’armée des invisibles","desc":"Posséder 33 cartes sans couleur.","t":2,"goal":33,"secret":false},{"id":"a59","name":"Deux âmes, une carte","desc":"Posséder 1 carte bicolore.","t":0,"goal":1,"secret":false},{"id":"a60","name":"La fusion des trois","desc":"Posséder 3 cartes bicolores.","t":1,"goal":3,"secret":false},{"id":"a61","name":"L’alliance des 33","desc":"Posséder 33 cartes bicolores.","t":3,"goal":33,"secret":false},{"id":"a62","name":"Tournez la page","desc":"Remplir 1 page de 12 cartes.","t":0,"goal":1,"secret":false},{"id":"a63","name":"Le premier chapitre","desc":"Remplir 3 pages de 12 cartes.","t":1,"goal":3,"secret":false},{"id":"a64","name":"Le grimoire des 33 pages","desc":"Remplir 33 pages de 12 cartes.","t":3,"goal":33,"secret":false},{"id":"a65","name":"Le miroir aux trois visages","desc":"Une même carte en 3 types.","t":3,"goal":3,"secret":true},{"id":"a66","name":"Les voix de l’écho","desc":"Une même carte en 3 langues.","t":3,"goal":3,"secret":true},{"id":"a67","name":"Le sanctuaire d’un monde","desc":"Une page entière du même TCG.","t":2,"goal":1,"secret":true},{"id":"a68","name":"La table des trois royaumes","desc":"Remplir une page avec exactement 3 TCG, à raison de 4 cartes par TCG.","t":3,"goal":1,"secret":true},{"id":"a69","name":"La couronne des trois mondes","desc":"Posséder au moins 33 cartes dans chacun de 3 TCG différents.","t":4,"goal":3,"secret":true},{"id":"a70","name":"Les trois voix du monde","desc":"Posséder au moins 33 cartes dans chacune de 3 langues différentes.","t":4,"goal":3,"secret":true},{"id":"a71","name":"Le blanc des oubliés","desc":"Une page entière sans couleur.","t":2,"goal":1,"secret":true},{"id":"a72","name":"Les marges de l’histoire","desc":"33 cartes avec une note personnelle.","t":3,"goal":33,"secret":true},{"id":"a73","name":"Le labyrinthe des répétitions","desc":"3 pages consécutives du même TCG.","t":4,"goal":1,"secret":true},{"id":"a74","name":"Le code des 33","desc":"3 cartes dont le nom contient le nombre 33.","t":2,"goal":3,"secret":true},{"id":"a75","name":"Le trône chromatique","desc":"Posséder au moins 33 cartes de chacune de 3 couleurs différentes.","t":4,"goal":3,"secret":true},{"id":"a76","name":"Le nombre de la Bête","desc":"Posséder 666 cartes.","t":4,"goal":666,"secret":true}];
+const achievements=[{"id":"a1","name":"Le départ de l’Expédition","desc":"Posséder 1 carte.","t":0,"goal":1,"secret":false},{"id":"a2","name":"Jamais deux sans trois","desc":"Posséder 3 cartes.","t":0,"goal":3,"secret":false},{"id":"a3","name":"Le chiffre du destin","desc":"Posséder 33 cartes.","t":1,"goal":33,"secret":false},{"id":"a4","name":"La onzième heure","desc":"Posséder 111 cartes.","t":2,"goal":111,"secret":false},{"id":"a5","name":"Les étoiles s’alignent","desc":"Posséder 333 cartes.","t":3,"goal":333,"secret":false},{"id":"a6","name":"La dernière ligne droite","desc":"Posséder 999 cartes.","t":4,"goal":999,"secret":false},{"id":"a7","name":"Au-delà des archives","desc":"Posséder 3333 cartes.","t":5,"goal":3333,"secret":false},{"id":"a8","name":"Trois portes, un destin","desc":"Posséder des cartes de 3 TCG différents.","t":1,"goal":3,"secret":false},{"id":"a9","name":"Le treizième monde","desc":"Posséder des cartes de 13 TCG différents.","t":2,"goal":13,"secret":false},{"id":"a10","name":"L’Atlas des impossibles","desc":"Posséder des cartes de 33 TCG différents.","t":3,"goal":33,"secret":false},{"id":"a11","name":"Les premières annales","desc":"Posséder des cartes de 3 sets différents.","t":1,"goal":3,"secret":false},{"id":"a12","name":"La bibliothèque d’Alexandrie","desc":"Posséder des cartes de 13 sets différents.","t":2,"goal":13,"secret":false},{"id":"a13","name":"Les archives du multivers","desc":"Posséder des cartes de 33 sets différents.","t":3,"goal":33,"secret":false},{"id":"a14","name":"La pierre de Rosette","desc":"Posséder des cartes de 3 langues différentes.","t":1,"goal":3,"secret":false},{"id":"a15","name":"Le monde sans sous-titres","desc":"Posséder des cartes de 6 langues différentes.","t":2,"goal":6,"secret":false},{"id":"a16","name":"Le tour du monde en neuf langues","desc":"Posséder des cartes de 9 langues différentes.","t":3,"goal":9,"secret":false},{"id":"a17","name":"Trois degrés de gloire","desc":"Posséder des cartes de 3 raretés différentes.","t":1,"goal":3,"secret":false},{"id":"a18","name":"L’échelle des élus","desc":"Posséder des cartes de 13 raretés différentes.","t":2,"goal":13,"secret":false},{"id":"a19","name":"Le cabinet des merveilles","desc":"Posséder des cartes de 33 raretés différentes.","t":3,"goal":33,"secret":false},{"id":"a20","name":"Les trois visages du papier","desc":"Posséder des cartes de 3 types différents.","t":1,"goal":3,"secret":false},{"id":"a21","name":"Le prisme aux six reflets","desc":"Posséder des cartes de 6 types différents.","t":2,"goal":6,"secret":false},{"id":"a22","name":"L’atelier des alchimistes","desc":"Posséder des cartes de 13 types différents.","t":3,"goal":13,"secret":false},{"id":"a23","name":"La première Triforce","desc":"Posséder 3 cartes partageant le même TCG.","t":0,"goal":3,"secret":false},{"id":"a24","name":"Un monde à part","desc":"Posséder 33 cartes partageant le même TCG.","t":2,"goal":33,"secret":false},{"id":"a25","name":"Le royaume aux 333 trésors","desc":"Posséder 333 cartes partageant le même TCG.","t":4,"goal":333,"secret":false},{"id":"a26","name":"Les trois mousquetaires","desc":"Posséder un Trio de trois variantes admissibles au moins.","t":0,"goal":1,"secret":false},{"id":"a27b","name":"Les terres d’un seul royaume","desc":"Posséder des cartes de 33 sets distincts dans un même TCG.","t":2,"goal":33,"secret":false},{"id":"a28b","name":"La mémoire des éditions","desc":"Posséder des cartes de 333 sets distincts, tous TCG confondus.","t":4,"goal":333,"secret":false},{"id":"a29","name":"Trois mots de passe","desc":"Posséder 3 cartes de la même langue.","t":0,"goal":3,"secret":false},{"id":"a30","name":"Parlez-vous 33 ?","desc":"Posséder 33 cartes de la même langue.","t":2,"goal":33,"secret":false},{"id":"a31","name":"La voix d’un empire","desc":"Posséder 333 cartes de la même langue.","t":4,"goal":333,"secret":false},{"id":"a32","name":"Trois fois le même trésor","desc":"Posséder 3 cartes de la même rareté.","t":0,"goal":3,"secret":false},{"id":"a33","name":"Le rang des 33","desc":"Posséder 33 cartes de la même rareté.","t":2,"goal":33,"secret":false},{"id":"a34","name":"L’ordre des égaux","desc":"Posséder 333 cartes de la même rareté.","t":4,"goal":333,"secret":false},{"id":"a35","name":"La triple empreinte","desc":"Posséder 3 cartes du même type.","t":0,"goal":3,"secret":false},{"id":"a36","name":"Les 33 reflets","desc":"Posséder 33 cartes du même type.","t":2,"goal":33,"secret":false},{"id":"a37","name":"La forge des 333","desc":"Posséder 333 cartes du même type.","t":4,"goal":333,"secret":false},{"id":"a38","name":"À toi de choisir !","desc":"Posséder 3 cartes Pokémon.","t":0,"goal":3,"secret":false},{"id":"a39","name":"Attrapez-les tous !","desc":"Posséder 33 cartes Pokémon.","t":2,"goal":33,"secret":false},{"id":"a40","name":"Les trois amiraux","desc":"Posséder 3 cartes One Piece.","t":0,"goal":3,"secret":false},{"id":"a41","name":"En route vers Laugh Tale","desc":"Posséder 33 cartes One Piece.","t":2,"goal":33,"secret":false},{"id":"a42","name":"Bienvenue au pays des rêves","desc":"Posséder 3 cartes Dreamland.","t":0,"goal":3,"secret":false},{"id":"a43b","name":"Les treize constellations","desc":"Posséder au moins 3 cartes dans chacun de 13 TCG différents.","t":2,"goal":13,"secret":false},{"id":"a44","name":"Trois voies vers le Nexus","desc":"Posséder 3 cartes Riftbound.","t":0,"goal":3,"secret":false},{"id":"a45","name":"La Faille est à nous","desc":"Posséder 33 cartes Riftbound.","t":2,"goal":33,"secret":false},{"id":"a46","name":"Trois terrains, un sort","desc":"Posséder 3 cartes Magic.","t":0,"goal":3,"secret":false},{"id":"a47","name":"L’étincelle du Planeswalker","desc":"Posséder 33 cartes Magic.","t":2,"goal":33,"secret":false},{"id":"a48","name":"Il était une fois trois encres","desc":"Posséder 3 cartes Lorcana.","t":0,"goal":3,"secret":false},{"id":"a49","name":"La quête du Lore","desc":"Posséder 33 cartes Lorcana.","t":2,"goal":33,"secret":false},{"id":"a50","name":"Le pouvoir du monochrome","desc":"Posséder 3 cartes de la même couleur.","t":0,"goal":3,"secret":false},{"id":"a51","name":"Les 33 nuances","desc":"Posséder 33 cartes de la même couleur.","t":2,"goal":33,"secret":false},{"id":"a52","name":"Le règne d’une couleur","desc":"Posséder 333 cartes de la même couleur.","t":4,"goal":333,"secret":false},{"id":"a53","name":"Les trois couleurs primaires","desc":"Posséder 3 couleurs distinctes.","t":0,"goal":3,"secret":false},{"id":"a54","name":"Au bout de l’arc-en-ciel","desc":"Posséder 7 couleurs distinctes.","t":2,"goal":7,"secret":false},{"id":"a55","name":"Le spectre interdit","desc":"Posséder 13 couleurs distinctes.","t":3,"goal":13,"secret":false},{"id":"a56","name":"Le premier fantôme","desc":"Posséder 1 carte sans couleur.","t":0,"goal":1,"secret":false},{"id":"a57","name":"Les trois ombres","desc":"Posséder 3 cartes sans couleur.","t":1,"goal":3,"secret":false},{"id":"a58","name":"L’armée des invisibles","desc":"Posséder 33 cartes sans couleur.","t":2,"goal":33,"secret":false},{"id":"a59","name":"Deux âmes, une carte","desc":"Posséder 1 carte bicolore.","t":0,"goal":1,"secret":false},{"id":"a60","name":"La fusion des trois","desc":"Posséder 3 cartes bicolores.","t":1,"goal":3,"secret":false},{"id":"a61","name":"L’alliance des 33","desc":"Posséder 33 cartes bicolores.","t":3,"goal":33,"secret":false},{"id":"a62","name":"Tournez la page","desc":"Remplir 1 page de 12 cartes.","t":0,"goal":1,"secret":false},{"id":"a63","name":"Le premier chapitre","desc":"Remplir 3 pages de 12 cartes.","t":1,"goal":3,"secret":false},{"id":"a64","name":"Le grimoire des 33 pages","desc":"Remplir 33 pages de 12 cartes.","t":3,"goal":33,"secret":false},{"id":"a65","name":"Le miroir aux trois visages","desc":"Une même carte en 3 types.","t":3,"goal":3,"secret":true},{"id":"a66","name":"Les voix de l’écho","desc":"Une même carte en 3 langues.","t":3,"goal":3,"secret":true},{"id":"a67","name":"Le sanctuaire d’un monde","desc":"Une page entière du même TCG.","t":2,"goal":1,"secret":true},{"id":"a68","name":"La table des trois royaumes","desc":"Remplir une page avec exactement 3 TCG, à raison de 4 cartes par TCG.","t":3,"goal":1,"secret":true},{"id":"a69","name":"La couronne des trois mondes","desc":"Posséder au moins 33 cartes dans chacun de 3 TCG différents.","t":4,"goal":3,"secret":true},{"id":"a70","name":"Les trois voix du monde","desc":"Posséder au moins 33 cartes dans chacune de 3 langues différentes.","t":4,"goal":3,"secret":true},{"id":"a71","name":"Le blanc des oubliés","desc":"Une page entière sans couleur.","t":2,"goal":1,"secret":true},{"id":"a72","name":"Les marges de l’histoire","desc":"33 cartes avec une note personnelle.","t":3,"goal":33,"secret":true},{"id":"a73","name":"Le labyrinthe des répétitions","desc":"3 pages consécutives du même TCG.","t":4,"goal":1,"secret":true},{"id":"a74","name":"Le code des 33","desc":"3 cartes dont le nom contient le nombre 33.","t":2,"goal":3,"secret":true},{"id":"a75","name":"Le trône chromatique","desc":"Posséder au moins 33 cartes de chacune de 3 couleurs différentes.","t":4,"goal":3,"secret":true},{"id":"a76","name":"Le nombre de la Bête","desc":"Posséder 666 cartes.","t":4,"goal":666,"secret":true}];
 function groups(C,k){const m=new Map();for(const c of C){const values=k==='publisher'?cardPublishers(c).map(norm):[k==='rarity'?rarityKey(c[k]):k==='set'?setGroupKey(c.tcg,c.set):cardFieldKey(c,k)];for(const v of values.filter(Boolean)){if(!m.has(v))m.set(v,[]);m.get(v).push(c)}}return [...m.values()]}
 function distinct(C,k){return groups(C,k).length}function maxGroup(C,k){return groups(C,k).reduce((m,g)=>Math.max(m,g.length),0)}
 function maxColor(C){return Math.max(0,...Object.keys(cardPalette()).map(k=>C.filter(c=>cardColors(c).includes(k)).length))}
 function pages(C){return Array.from({length:Math.floor(C.length/12)},(_,i)=>C.slice(i*12,i*12+12))}
-function variant(C,k){let m=new Map();for(const c of C){let id=JSON.stringify([setGroupKey(c.tcg,c.set),norm(c.ref)]);if(!m.has(id))m.set(id,[]);m.get(id).push(c)}return [...m.values()].reduce((v,g)=>Math.max(v,distinct(g,k)),0)}
-const achievementChecks=[C=>C.length,C=>C.length,C=>C.length,C=>C.length,C=>C.length,C=>C.length,C=>C.length,C=>distinct(C,"tcg"),C=>distinct(C,"tcg"),C=>distinct(C,"tcg"),C=>distinct(C,"set"),C=>distinct(C,"set"),C=>distinct(C,"set"),C=>distinct(C,"lang"),C=>distinct(C,"lang"),C=>distinct(C,"lang"),C=>distinct(C,"rarity"),C=>distinct(C,"rarity"),C=>distinct(C,"rarity"),C=>distinct(C,"type"),C=>distinct(C,"type"),C=>distinct(C,"type"),C=>maxGroup(C,"tcg"),C=>maxGroup(C,"tcg"),C=>maxGroup(C,"tcg"),C=>trioGroups(C).length,C=>Math.max(0,...groups(C,"tcg").map(g=>distinct(g,"set"))),C=>new Set(C.filter(c=>norm(c.set)).map(c=>setGroupKey(c.tcg,c.set))).size,C=>maxGroup(C,"lang"),C=>maxGroup(C,"lang"),C=>maxGroup(C,"lang"),C=>maxGroup(C,"rarity"),C=>maxGroup(C,"rarity"),C=>maxGroup(C,"rarity"),C=>maxGroup(C,"type"),C=>maxGroup(C,"type"),C=>maxGroup(C,"type"),C=>countTcg(C,"tcg:pokemon"),C=>countTcg(C,"tcg:pokemon"),C=>countTcg(C,"tcg:onepiececardgame"),C=>countTcg(C,"tcg:onepiececardgame"),C=>countTcg(C,"tcg:dreamland"),C=>groups(C,"tcg").filter(g=>g.length>=3).length,C=>countTcg(C,"tcg:riftbound"),C=>countTcg(C,"tcg:riftbound"),C=>countTcg(C,"tcg:magicthegathering"),C=>countTcg(C,"tcg:magicthegathering"),C=>countTcg(C,"tcg:disneylorcana"),C=>countTcg(C,"tcg:disneylorcana"),C=>maxColor(C),C=>maxColor(C),C=>maxColor(C),C=>new Set(C.flatMap(cardColors)).size,C=>new Set(C.flatMap(cardColors)).size,C=>new Set(C.flatMap(cardColors)).size,C=>C.filter(c=>!cardColors(c).length).length,C=>C.filter(c=>!cardColors(c).length).length,C=>C.filter(c=>!cardColors(c).length).length,C=>C.filter(c=>cardColors(c).length===2).length,C=>C.filter(c=>cardColors(c).length===2).length,C=>C.filter(c=>cardColors(c).length===2).length,C=>Math.floor(C.length/12),C=>Math.floor(C.length/12),C=>Math.floor(C.length/12),C=>variant(C,"type"),C=>variant(C,"lang"),C=>pages(C).filter(p=>distinct(p,"tcg")===1).length,C=>pages(C).filter(p=>distinct(p,"tcg")===3&&maxGroup(p,"tcg")===4).length,C=>groups(C,"tcg").filter(g=>g.length>=33).length,C=>groups(C,"lang").filter(g=>g.length>=33).length,C=>pages(C).filter(p=>p.every(c=>!cardColors(c).length)).length,C=>C.filter(c=>c.notes.trim()).length,C=>pages(C).filter((p,i,ps)=>i>=2&&distinct([...ps[i-2],...ps[i-1],...p],"tcg")===1).length,C=>C.filter(c=>/\b33\b/.test(c.name)).length,C=>Object.keys(cardPalette()).filter(k=>C.filter(c=>cardColors(c).includes(k)).length>=33).length,C=>C.length];
+function legacyVariantProgress(C,k){let m=new Map();for(const c of C){let id=JSON.stringify([setGroupKey(c.tcg,c.set),norm(c.ref)]);if(!m.has(id))m.set(id,[]);m.get(id).push(c)}return [...m.values()].reduce((v,g)=>Math.max(v,distinct(g,k)),0)}
+const achievementChecks=[C=>C.length,C=>C.length,C=>C.length,C=>C.length,C=>C.length,C=>C.length,C=>C.length,C=>distinct(C,"tcg"),C=>distinct(C,"tcg"),C=>distinct(C,"tcg"),C=>distinct(C,"set"),C=>distinct(C,"set"),C=>distinct(C,"set"),C=>distinct(C,"lang"),C=>distinct(C,"lang"),C=>distinct(C,"lang"),C=>distinct(C,"rarity"),C=>distinct(C,"rarity"),C=>distinct(C,"rarity"),C=>distinct(C,"type"),C=>distinct(C,"type"),C=>distinct(C,"type"),C=>maxGroup(C,"tcg"),C=>maxGroup(C,"tcg"),C=>maxGroup(C,"tcg"),C=>trioGroups(C).length,C=>Math.max(0,...groups(C,"tcg").map(g=>distinct(g,"set"))),C=>new Set(C.filter(c=>norm(c.set)).map(c=>setGroupKey(c.tcg,c.set))).size,C=>maxGroup(C,"lang"),C=>maxGroup(C,"lang"),C=>maxGroup(C,"lang"),C=>maxGroup(C,"rarity"),C=>maxGroup(C,"rarity"),C=>maxGroup(C,"rarity"),C=>maxGroup(C,"type"),C=>maxGroup(C,"type"),C=>maxGroup(C,"type"),C=>countTcg(C,"tcg:pokemon"),C=>countTcg(C,"tcg:pokemon"),C=>countTcg(C,"tcg:onepiececardgame"),C=>countTcg(C,"tcg:onepiececardgame"),C=>countTcg(C,"tcg:dreamland"),C=>groups(C,"tcg").filter(g=>g.length>=3).length,C=>countTcg(C,"tcg:riftbound"),C=>countTcg(C,"tcg:riftbound"),C=>countTcg(C,"tcg:magicthegathering"),C=>countTcg(C,"tcg:magicthegathering"),C=>countTcg(C,"tcg:disneylorcana"),C=>countTcg(C,"tcg:disneylorcana"),C=>maxColor(C),C=>maxColor(C),C=>maxColor(C),C=>new Set(C.flatMap(cardColors)).size,C=>new Set(C.flatMap(cardColors)).size,C=>new Set(C.flatMap(cardColors)).size,C=>C.filter(c=>!cardColors(c).length).length,C=>C.filter(c=>!cardColors(c).length).length,C=>C.filter(c=>!cardColors(c).length).length,C=>C.filter(c=>cardColors(c).length===2).length,C=>C.filter(c=>cardColors(c).length===2).length,C=>C.filter(c=>cardColors(c).length===2).length,C=>Math.floor(C.length/12),C=>Math.floor(C.length/12),C=>Math.floor(C.length/12),C=>trioVariationProgress(trioRows(C).map(row=>row.cards.map(trioVariantKey)),1),C=>trioVariationProgress(trioRows(C).map(row=>row.cards.map(trioVariantKey)),0),C=>pages(C).filter(p=>distinct(p,"tcg")===1).length,C=>pages(C).filter(p=>distinct(p,"tcg")===3&&maxGroup(p,"tcg")===4).length,C=>groups(C,"tcg").filter(g=>g.length>=33).length,C=>groups(C,"lang").filter(g=>g.length>=33).length,C=>pages(C).filter(p=>p.every(c=>!cardColors(c).length)).length,C=>C.filter(c=>c.notes.trim()).length,C=>pages(C).filter((p,i,ps)=>i>=2&&distinct([...ps[i-2],...ps[i-1],...p],"tcg")===1).length,C=>C.filter(c=>/\b33\b/.test(c.name)).length,C=>Object.keys(cardPalette()).filter(k=>C.filter(c=>cardColors(c).includes(k)).length>=33).length,C=>C.length];
 function temporalDays(){return [...new Set((state.journal?.entries||[]).filter(e=>e.kind==='acquisitions'&&e.cards?.length).map(e=>e.day).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)))].sort()}
 function dayNumber(d){return Date.parse(d+'T00:00:00Z')/86400000}
 function temporalAge(){const d=(state.journal?.entries||[]).find(e=>e.kind==='foundation')?.day;return d?Math.max(0,dayNumber(journalDay())-dayNumber(d)):0}
@@ -3469,7 +3498,7 @@ const temporalDefs=[
 const secretFlavors={'nature-secret-a':'Deux mondes en parfaite harmonie.','nature-secret-b':'Une découverte inattendue.','time-secret-a':'Un instant suspendu.'};
 const temporalDescriptions=["Attendre 7 jours depuis la fondation de l’expédition.", "Attendre 30 jours depuis la fondation de l’expédition.", "Attendre 90 jours depuis la fondation de l’expédition.", "Attendre 180 jours depuis la fondation de l’expédition.", "Attendre 365 jours depuis la fondation de l’expédition.", "Attendre 730 jours depuis la fondation de l’expédition.", "Ajouter des cartes lors de 3 jours distincts.", "Ajouter des cartes lors de 13 jours distincts.", "Ajouter des cartes lors de 33 jours distincts.", "Ajouter des cartes lors de 100 jours distincts.", "Ajouter une carte après un intervalle d’au moins 30 jours entre deux jours d’acquisition.", "Ajouter une carte après un intervalle d’au moins 90 jours entre deux jours d’acquisition.", "Ajouter au moins une carte par jour pendant 3 jours consécutifs.", "Ajouter des cartes lors de 12 mois distincts.", "Ajouter des cartes dans chacun des quatre trimestres de l’année.", "Ajouter une carte le 3 mars.", "Ajouter une carte à 00h33.", "Ajouter des cartes lors de 2 années civiles différentes."];
 temporalDefs.forEach(([name,t,goal,fn],i)=>{achievements.push({id:'time'+(i+1),name,t,goal,secret:true,desc:temporalDescriptions[i],flavor:'Une trace du temps dans votre expédition.'});achievementChecks.push(fn)});
-const trioDefs=[['trio3','La triple alliance',1,3,false,'Posséder 3 trios distincts.',C=>trioGroups(C).length],['trio13','Les treize trinités',2,13,false,'Posséder 13 trios distincts.',C=>trioGroups(C).length],['trioUltimate','Le quatrième mousquetaire',0,1,false,'Posséder un Trio Ultime.',C=>trioGroups(C).filter(g=>g.length>=4).length],['trioSecret1','Les couronnes du quatuor',3,3,true,'Posséder 3 Trios Ultimes.',C=>trioGroups(C).filter(g=>g.length>=4).length],['trioSecret2','Les trois mondes en miroir',3,3,true,'Posséder des trios dans 3 TCG différents.',C=>new Set(trioGroups(C).map(g=>norm(g[0].tcg))).size]];trioDefs.forEach(([id,name,t,goal,secret,desc,fn])=>{achievements.push({id,name,t,goal,secret,desc});achievementChecks.push(fn)});
+const trioDefs=[['trio3','La triple alliance',1,3,false,'Posséder 3 trios distincts.',C=>trioGroups(C).length],['trio13','Les treize trinités',2,13,false,'Posséder 13 trios distincts.',C=>trioGroups(C).length],['trioUltimate','Le quatrième mousquetaire',0,1,false,'Posséder un Trio sublimé.',C=>trioGroups(C).filter(g=>g.length>=4).length],['trioSecret1','Les couronnes du quatuor',3,3,true,'Posséder 3 Trios sublimés.',C=>trioGroups(C).filter(g=>g.length>=4).length],['trioSecret2','Les trois mondes en miroir',3,3,true,'Posséder des trios dans 3 TCG différents.',C=>new Set(trioGroups(C).map(g=>tcgCanonical(g[0].tcg))).size]];trioDefs.forEach(([id,name,t,goal,secret,desc,fn])=>{achievements.push({id,name,t,goal,secret,desc});achievementChecks.push(fn)});
 let achievementReady=false,achievementQueue=[];
 const illustratorAchievements=[
   ['illustrator-gallery','La Galerie des signatures',2,33,'Réunir des cartes illustrées par 33 personnes différentes.',cards=>illustratorRows(cards).length],
@@ -3485,18 +3514,35 @@ for(const [id,name,t,goal,desc,check,secret=false] of illustratorAchievements){
 
 // Exploits des Reflets (les secrets restent masqués jusqu’au déblocage).
 const refletAchievements=[
- ['reflet-first','Premier Écho',0,1,'Découvrir un groupe de Reflets.',C=>refletGroups(C).ordinary.length,false],
- ['reflet-three','Galerie des Glaces',1,3,'Découvrir trois groupes de Reflets.',C=>refletGroups(C).ordinary.length,false],
- ['reflet-five','Le jeu des miroirs',2,5,'Découvrir cinq groupes de Reflets.',C=>refletGroups(C).ordinary.length,false],
- ['reflet-ten','Mille visages',3,10,'Découvrir dix groupes de Reflets.',C=>refletGroups(C).ordinary.length,false],
- ['reflet-33','Le palais des Reflets',4,33,'Découvrir trente-trois groupes de Reflets.',C=>refletGroups(C).ordinary.length,false],
+ ['reflet-first','Premier Écho',0,1,'Découvrir un groupe de Reflets.',C=>refletGroups(C).multiverse.length,false],
+ ['reflet-three','Galerie des Glaces',1,3,'Découvrir trois groupes de Reflets.',C=>refletGroups(C).multiverse.length,false],
+ ['reflet-five','Le jeu des miroirs',2,5,'Découvrir cinq groupes de Reflets.',C=>refletGroups(C).multiverse.length,false],
+ ['reflet-ten','Mille visages',3,10,'Découvrir dix groupes de Reflets.',C=>refletGroups(C).multiverse.length,false],
+ ['reflet-33','Le palais des Reflets',4,33,'Découvrir trente-trois groupes de Reflets.',C=>refletGroups(C).multiverse.length,false],
  ['reflet-multi-first','De l’autre côté du miroir',3,1,'Découvrir un Reflet Multiversel.',C=>refletGroups(C).multiverse.length,true],
  ['reflet-multi-three','Les frontières effacées',4,3,'Découvrir trois Reflets Multiversels.',C=>refletGroups(C).multiverse.length,true]
 ];
 for(const [id,name,t,goal,desc,check,secret] of refletAchievements){achievements.push({id,name,t,goal,desc,secret,hideSecretProgress:secret});achievementChecks.push(check);}
 const refletAchievementIds=new Set(refletAchievements.map(([id])=>id));
 function reconcileJournal(entries,cards){const ids=new Map(cards.map(c=>[String(c.id),c]));const fields=['name','ref','tcg','set','lang','type'];let removed=0,repaired=0,uncertain=0;const cleaned=entries.map(e=>{if(e.kind!=='acquisitions')return e;return {...e,cards:(e.cards||[]).flatMap(c=>{if(c.id!=null&&ids.has(String(c.id)))return [{...c,id:ids.get(String(c.id)).id}];if(c.id!=null){removed++;return []}const matches=cards.filter(x=>fields.every(k=>cardFieldKey(x,k)===cardFieldKey(c,k)));if(matches.length===1){repaired++;return [{...c,id:matches[0].id}]}uncertain++;return [c]})}}).filter(e=>e.kind!=='acquisitions'||e.cards.length||e.note);return {cleaned,removed,repaired,uncertain}}
-function auditAchievements(){const old=state.journal.entries;const {cleaned,removed,repaired,uncertain}=reconcileJournal(old,state.cards);let valid;try{state.journal.entries=cleaned;valid=achievements.filter((a,i)=>prestigeAchievementIds.has(a.id)?state.achievements.includes(a.id):refletAchievementIds.has(a.id)&&state.achievements.includes(a.id)||achievementChecks[i](state.cards)>=a.goal)}finally{state.journal.entries=old}const set=new Set(valid.map(a=>a.id)),lost=achievements.filter(a=>state.achievements.includes(a.id)&&!set.has(a.id)),titles=lost.filter(a=>Object.prototype.hasOwnProperty.call(collectorTitles,a.id));const d=document.createElement('dialog');d.innerHTML=`<h2>Vérification des exploits</h2><p>Exploits valides : ${valid.length}</p><p>Exploits à reverrouiller : ${lost.length}</p><p>Titres concernés : ${titles.length}</p><p>Acquisitions supprimées à retirer du journal : ${removed}</p><p>Anciennes acquisitions à relier : ${repaired}</p><p>Acquisitions incertaines conservées : ${uncertain}</p><p class="muted">Les cartes ne seront pas modifiées. Les acquisitions identifiées de cartes absentes seront retirées du journal. Les anciennes entrées sans identifiant seront reliées si la correspondance est unique, sinon conservées. Les souvenirs scellés restent inchangés.</p><div class="row"><button id="auditCancel">Annuler</button><button id="auditApply" style="background:#15803d;color:white">Appliquer</button></div>`;document.body.append(d);d.addEventListener('close',()=>d.remove());d.querySelector('#auditCancel').onclick=()=>d.close();d.querySelector('#auditApply').onclick=()=>{state.journal.entries=cleaned;state.achievements=valid.map(a=>a.id);if(!set.has(state.collectorTitle))state.collectorTitle='';achievementQueue=achievementQueue.filter(a=>set.has(a.id));save();d.close();render()};d.showModal()}
+function auditAchievements(){
+ const old=state.journal.entries;
+ const {cleaned,removed,repaired,uncertain}=reconcileJournal(old,state.cards);
+ let valid;
+ try{
+  state.journal.entries=cleaned;
+  valid=achievements.filter((achievement,i)=>{
+   const {id,goal}=achievement;
+   if(prestigeAchievementIds.has(id))return state.achievements.includes(id);
+   if(state.achievements.includes(id)&&(refletAchievementIds.has(id)||
+      trioAchievementIds.has(id)&&cleaned.some(entry=>isAchievementEntry(entry,achievement))))return true;
+   const progress=achievementChecks[i](state.cards);
+   return progress>=goal&&!treasureAchievementBlocked(achievement,progress);
+  });
+ }finally{
+  state.journal.entries=old;
+ }
+ const set=new Set(valid.map(a=>a.id)),lost=achievements.filter(a=>state.achievements.includes(a.id)&&!set.has(a.id)),titles=lost.filter(a=>Object.prototype.hasOwnProperty.call(collectorTitles,a.id));const d=document.createElement('dialog');d.innerHTML=`<h2>Vérification des exploits</h2><p>Exploits valides : ${valid.length}</p><p>Exploits à reverrouiller : ${lost.length}</p><p>Titres concernés : ${titles.length}</p><p>Acquisitions supprimées à retirer du journal : ${removed}</p><p>Anciennes acquisitions à relier : ${repaired}</p><p>Acquisitions incertaines conservées : ${uncertain}</p><p class="muted">Les cartes ne seront pas modifiées. Les acquisitions identifiées de cartes absentes seront retirées du journal. Les anciennes entrées sans identifiant seront reliées si la correspondance est unique, sinon conservées. Les souvenirs scellés restent inchangés.</p><div class="row"><button id="auditCancel">Annuler</button><button id="auditApply" style="background:#15803d;color:white">Appliquer</button></div>`;document.body.append(d);d.addEventListener('close',()=>d.remove());d.querySelector('#auditCancel').onclick=()=>d.close();d.querySelector('#auditApply').onclick=()=>{state.journal.entries=cleaned;state.achievements=valid.map(a=>a.id);if(!set.has(state.collectorTitle))state.collectorTitle='';achievementQueue=achievementQueue.filter(a=>set.has(a.id));save();d.close();render()};d.showModal()}
 // Exploits des Échoppes, dont trois secrets à progression masquée.
 const shopAchievements=[
  ['shop-first','Le Premier Comptoir',0,1,'Obtenir une carte provenant d’une Échoppe.',C=>shopRows(C).length,false],
@@ -3511,11 +3557,15 @@ const shopAchievements=[
 ];
 for(const [id,name,t,goal,desc,check,secret=false] of shopAchievements){achievements.push({id,name,t,goal,desc,secret,hideSecretProgress:secret});achievementChecks.push(check)}
 
-const trioAchievementIds=new Set(['a26',...trioDefs.map(([id])=>id)]);
+const trioAchievementIds=new Set(['a26','a65','a66',...trioDefs.map(([id])=>id)]);
+function trioVariationProgress(groups,column){
+ return groups.reduce((max,keys)=>Math.max(max,new Set(keys.map(key=>JSON.parse(key)[column])).size),0);
+}
 function trioAchievementProgress(id,rows){
+ if(id==='a65'||id==='a66')return trioVariationProgress(rows.map(row=>row.cards.map(trioVariantKey)),id==='a65'?1:0);
  const trios=rows.filter(row=>row.cards.length>=3);
  if(id==='trioUltimate'||id==='trioSecret1')return trios.filter(row=>row.cards.length>=4).length;
- if(id==='trioSecret2')return new Set(trios.map(row=>norm(row.cards[0].tcg))).size;
+ if(id==='trioSecret2')return new Set(trios.map(row=>tcgCanonical(row.cards[0].tcg))).size;
  return trios.length;
 }
 function trioHistory(){
@@ -3539,18 +3589,21 @@ function trioHistory(){
 function isAchievementEntry(entry,achievement){
  return entry.kind==='achievement'&&(entry.achievementId===achievement.id||entry.name===achievement.name);
 }
-function reconcileTrioAchievements(previousReviews){
+function reconcileTrioAchievements(previousReviews,regularization=false){
  const current=trioRows(state.cards);
- const previous=trioRows(state.cards,previousReviews);
- const history=trioHistory();
+ const previous=regularization
+  ?(state.trioReviews?.length?[]:groupIllustratorWorks(state.cards).map(cards=>({cards})))
+  :trioRows(state.cards,previousReviews);
+ const history=regularization?null:trioHistory();
  const relocked=new Set();
  const corrections=state.trioAchievementCorrections||={};
  for(const achievement of achievements.filter(a=>trioAchievementIds.has(a.id))){
   const {id,goal}=achievement;
-  const before=trioAchievementProgress(id,previous);
+  const before=regularization&&(id==='a65'||id==='a66')
+   ?legacyVariantProgress(state.cards,id==='a65'?'type':'lang'):trioAchievementProgress(id,previous);
   const after=trioAchievementProgress(id,current);
   const entries=state.journal.entries.filter(entry=>isAchievementEntry(entry,achievement));
-  for(const entry of entries){
+  for(const entry of regularization?[]:entries){
    const stamp=Date.parse(entry.at||entry.day);
    if(!Number.isFinite(stamp))continue;
    const cards=history.before(stamp);
@@ -3568,7 +3621,7 @@ function reconcileTrioAchievements(previousReviews){
    state.achievements=state.achievements.filter(value=>value!==id);
    relocked.add(id);
   }
-  if(after>=goal&&!dated&&Object.hasOwn(corrections,id))restoreTrioAchievementEntry(achievement,history);
+  if(!regularization&&after>=goal&&!dated&&Object.hasOwn(corrections,id))restoreTrioAchievementEntry(achievement,history);
  }
  return relocked;
 }
@@ -3594,15 +3647,60 @@ function restoreTrioAchievementEntry(achievement,history=trioHistory()){
 }
 
 registerArtifactAchievements(achievements,achievementChecks);
+function regularizeTreasureAchievements(historical){
+ if(state.treasureAchievementBaseline)return;
+ const blocked={};
+ if(state.tcgAchievementMigration){
+  const relocked=reconcileTrioAchievements(null,true);
+  achievementQueue=achievementQueue.filter(a=>!relocked.has(a.id));
+  if(relocked.has(state.collectorTitle))state.collectorTitle='';
+  for(const [i,achievement] of achievements.entries()){
+   const {id,goal,name}=achievement;
+   if(!trioAchievementIds.has(id)&&!refletAchievementIds.has(id))continue;
+   if(state.achievements.includes(id)||historical.has(id)||historical.has(name))continue;
+   const progress=achievementChecks[i](state.cards);
+   if(progress>=goal)blocked[id]=progress;
+  }
+ }
+ state.treasureAchievementBaseline={blocked};
+}
+function treasureAchievementBlocked(achievement,progress,update=false){
+ const blocked=state.treasureAchievementBaseline?.blocked;
+ if(!blocked||!Object.hasOwn(blocked,achievement.id))return false;
+ if(progress>=achievement.goal)return true;
+ if(update)delete blocked[achievement.id];
+ return false;
+}
+function treasureAdvanceBlockedAchievements(before,after,events){
+ const blocked=state.treasureAchievementBaseline?.blocked;
+ if(!blocked)return;
+ for(const [id,initial] of Object.entries(blocked)){
+  const kind=refletAchievementIds.has(id)?'reflet':'trio';
+  if(!events.some(event=>event.kind===kind&&event.added.length))continue;
+  const progress=rows=>{
+   const groups=rows.filter(row=>row.kind===kind);
+   if(id==='a65'||id==='a66')return trioVariationProgress(groups.map(row=>row.variants||[]),id==='a65'?1:0);
+   if(id==='trioUltimate'||id==='trioSecret1')return groups.filter(row=>row.ids.length>=4).length;
+   if(id==='trioSecret2')return new Set(groups.flatMap(row=>row.worlds)).size;
+   return groups.length;
+  };
+  const reached=progress(after);
+  if(reached>initial&&reached>progress(before))delete blocked[id];
+ }
+}
+
 function checkAchievements(){
  const cards=state.cards;
  state.achievements=Array.isArray(state.achievements)?state.achievements:[];
  const historical=new Set(state.journal?.entries.filter(e=>e.kind==='achievement').map(e=>e.achievementId||e.name));
+ regularizeTreasureAchievements(historical);
  const restoring=!state.tcgAchievementMigration&&!!state.achievements.length;
  const before=state.achievements.length;
  const fresh=[];
  achievements.forEach((a,i)=>{
-   if(prestigeAchievementIds.has(a.id)||state.achievements.includes(a.id)||achievementChecks[i](cards)<a.goal)return;
+   if(prestigeAchievementIds.has(a.id)||state.achievements.includes(a.id))return;
+   const progress=achievementChecks[i](cards);
+   if(treasureAchievementBlocked(a,progress,true)||progress<a.goal)return;
    state.achievements.push(a.id);
    if(historical.has(a.id)||historical.has(a.name))return;
    if(Object.hasOwn(state.trioAchievementCorrections||{},a.id)){
@@ -3639,7 +3737,7 @@ function journalRenameTCG(o,n){const j=state.journal;if(!j)return;const a=journa
 function journalMerchantEra(){const j=state.journal;if(!j||!Array.isArray(j.entries)||j.entries.some(e=>e.kind==='merchant-era'))return;journalAdd('merchant-era',{version:'2.4.2'});save()}
 function journalLegendsEra(){const j=state.journal;if(!j||!Array.isArray(j.entries)||j.entries.some(e=>e.kind==='legends-era'))return;journalAdd('legends-era',{version:'2.7.0',day:'2026-11-24',at:'2026-11-24T13:00:00+01:00'});save()}
 function journalInit(){if(state.journal&&Array.isArray(state.journal.entries)&&Number.isInteger(state.journal.next)){migrateJournalTCG(state.journal);journalMerchantEra();journalLegendsEra();exEra();return;}state.journal={next:1,entries:[],tcgIdentityVersion:2,seenTCG:[...new Set(state.cards.map(c=>journalTCGKey(c.tcg)))],high:state.cards.length};journalAdd('foundation',{count:state.cards.length,tcgs:distinct(state.cards,'tcg'),earned:achievements.filter(a=>state.achievements?.includes(a.id)).length});journalMerchantEra();journalLegendsEra();exEra();save()}
-function journalAcquisition(c,now=new Date()){registerTcg(c.tcg);journalInit();const j=state.journal,day=journalDay(now);let e=j.entries.find(e=>e.kind==='acquisitions'&&e.day===day);if(!e)e=journalAdd('acquisitions',{day,at:now.toISOString(),cards:[]});e.cards.push({id:c.id,at:now.toISOString(),explorationId:c.explorationId??null,name:c.name,ref:c.ref,tcg:c.tcg,set:c.set,lang:c.lang,type:c.type,rarity:c.rarity,tcc:c.tcc===true,colors:cardColors(c),boosterChooser:c.boosterChooser||'',origin:c.origin||'',donor:c.donor||'',shop:renownEligible(c)?c.shop:''});const k=journalTCGKey(c.tcg);if(k&&!j.seenTCG.includes(k)){j.seenTCG.push(k);journalAdd('tcg',{name:c.tcg})}const n=state.cards.length;for(const m of [33,111,333,666,999,3333])if(j.high<m&&n>=m)journalAdd('milestone',{count:m});j.high=Math.max(j.high,n)}
+function journalAcquisition(c,now=new Date()){treasureRecordAcquiredCard(c);registerTcg(c.tcg);journalInit();const j=state.journal,day=journalDay(now);let e=j.entries.find(e=>e.kind==='acquisitions'&&e.day===day);if(!e)e=journalAdd('acquisitions',{day,at:now.toISOString(),cards:[]});e.cards.push({id:c.id,at:now.toISOString(),explorationId:c.explorationId??null,name:c.name,ref:c.ref,tcg:c.tcg,set:c.set,lang:c.lang,type:c.type,rarity:c.rarity,tcc:c.tcc===true,colors:cardColors(c),boosterChooser:c.boosterChooser||'',origin:c.origin||'',donor:c.donor||'',shop:renownEligible(c)?c.shop:''});const k=journalTCGKey(c.tcg);if(k&&!j.seenTCG.includes(k)){j.seenTCG.push(k);journalAdd('tcg',{name:c.tcg})}const n=state.cards.length;for(const m of [33,111,333,666,999,3333])if(j.high<m&&n>=m)journalAdd('milestone',{count:m});j.high=Math.max(j.high,n)}
 let journalMonthSelection='';
 const journalLostArchives='archives';
 const journalLostArchivesTitle='Les Archives perdues';
@@ -4386,11 +4484,12 @@ function quizMeetsThreshold(cadence) {
   return fixed+(state.cards.length?Object.keys(binderQuizCounts).length:0)>=binderQuizThreshold[cadence];
 }
 
+const trioQuizCountQuestion='Combien de Trios sont recensés dans votre collection ?';
 const binderQuizCounts={
   'Combien de TCG sont représentés dans votre collection ?': index=>new Set(state.cards.map(index.world).filter(Boolean)).size,
   'Combien de langues sont représentées dans votre collection ?': ()=>new Set(state.cards.map(card=>card.lang).filter(Boolean)).size,
   'Combien de cartes compte votre collection ?': ()=>state.cards.length,
-  'Combien de Trios sont recensés dans votre collection ?': (index,trios)=>trios.length
+  [trioQuizCountQuestion]: (index,trios)=>trios.length
 };
 
 function quizDistinctOptions(values) {
@@ -4611,7 +4710,7 @@ function* buildBinderQuizCatalog() {
       const members=new Set(group);
       const anchors=questShuffle(group.filter(card=>cardSet.has(card)));
       const first=anchors[0], second=title==='complète ce Trio'?anchors[1]:null;
-      const answer=anchors.find(card=>card!==first&&card!==second&&(groups!==reflets.multiverse||world(card)!==world(first)));
+      const answer=anchors.find(card=>card!==first&&card!==second&&(groups!==reflets.multiverse||refletPair(first,card)));
       if(!answer) continue;
       const wrong=[], used=new Set([norm(label(answer))]);
       for(const card of cards){
@@ -4962,6 +5061,43 @@ function questQuiz(count,valid=()=>true,catalog=binderQuizCatalog()) {
     if(valid(question)) questions.push(question);
   }
   return questions;
+}
+function regularizeTreasureQuestQuestions(){
+ const rpg=state.rpg;
+ if(rpg.treasureQuestionRules===2)return false;
+ const decks=[];
+ for(const cadence of ['daily','weekly','monthly']){
+  const quest=rpg.quests[cadence];
+  if(!quest||quest.done||quest.failed||quest.period!==questPeriod(cadence))continue;
+  if(Array.isArray(quest.qs))decks.push({questions:quest.qs,start:quest.index??0});
+  for(const task of quest.tasks||[]){
+   if(task.kind==='quiz'&&!task.done&&!task.failed&&Array.isArray(task.questions)){
+    decks.push({questions:task.questions,start:task.progress??0});
+   }
+  }
+ }
+ const urgent=rpg.urgent;
+ if(['pending','quiz'].includes(urgent?.status)&&Array.isArray(urgent.questions)){
+  decks.push({questions:urgent.questions,start:urgent.index??0});
+ }
+ let catalog;
+ for(const {questions,start} of decks){
+  const used=new Set(questions.map(question=>question.text));
+  for(let i=start;i<questions.length;i++){
+   const question=questions[i];
+   if(!question||question.category!=='relationships'&&question.text!==trioQuizCountQuestion)continue;
+   catalog??=binderQuizCatalog();
+   const same=catalog.find(entry=>entry.text===question.text);
+   if(same?.answer===question.answer)continue;
+   const replacement=same?quizMaterialize(same):questQuiz(1,
+    candidate=>rpgUrgentQuestionValid(candidate)&&!used.has(candidate.text),catalog)[0];
+   if(!replacement)return false;
+   used.add(replacement.text);
+   questions[i]=replacement;
+  }
+ }
+ rpg.treasureQuestionRules=2;
+ return true;
 }
 function binderQuizQuest(cadence) {
   return {kind:'endlessQuiz',score:binderQuizThreshold[cadence],target:cadence==='weekly'?2:1,progress:0,done:false};
