@@ -122,6 +122,15 @@ function bindBinderIntegrity(prestige){
      <ul class="integrity-list" id="integrity-reviewed-fields"></ul>
     </div>
    </details>
+   <details class="settings-accordion settings-subaccordion" id="integrity-acronyms">
+    <summary>Acronymes des sets</summary>
+    <div class="settings-body">
+     <p id="integrity-acronym-summary" role="status"></p>
+     <label for="integrity-acronym-set">Set à vérifier</label>
+     <select id="integrity-acronym-set"></select>
+     <button type="button" id="integrity-open-set">Ouvrir le réglage de l’acronyme</button>
+    </div>
+   </details>
    <details class="settings-accordion settings-subaccordion" id="integrity-prestige">
     <summary>Calibration du Prestige</summary>
     <div class="settings-body">
@@ -133,6 +142,38 @@ function bindBinderIntegrity(prestige){
   </div>`;
  view.querySelector('h2').after(pane);
  const get=selector=>pane.querySelector(selector);
+ const acronymFold=get('#integrity-acronyms'),acronymChoice=get('#integrity-acronym-set');
+ const acronymButton=get('#integrity-open-set');
+ function refreshSetAcronyms(){
+  if(!acronymFold.open)return;
+  const statuses=setAcronymStatuses(),previous=acronymChoice.value;
+  const toReview=setEntries().filter(entry=>{
+   const row=statuses.get(entry.id);
+   return row.status==='missing'||row.conflict;
+  }).sort((a,b)=>a.name.localeCompare(b.name,'fr'));
+  const conflicts=toReview.filter(entry=>statuses.get(entry.id).conflict).length;
+  const missing=toReview.length-conflicts;
+  get('#integrity-acronym-summary').textContent=toReview.length?
+   missing+' à renseigner · '+conflicts+' en conflit':'Tous les statuts d’acronyme sont renseignés.';
+  acronymChoice.replaceChildren(...toReview.map(entry=>{
+   const status=statuses.get(entry.id);
+   return new Option(setChoiceLabel(entry,status)+(status.conflict?' · Conflit':''),entry.id);
+  }));
+  if(toReview.some(entry=>entry.id===previous))acronymChoice.value=previous;
+  acronymChoice.disabled=acronymButton.disabled=!toReview.length;
+ }
+ acronymFold.addEventListener('toggle',refreshSetAcronyms);
+ pane.refreshSetAcronyms=refreshSetAcronyms;
+ acronymButton.onclick=()=>{
+  const sets=$('#sets-v2');
+  if(!sets||!acronymChoice.value)return;
+  binderOpenFold(sets);
+  sets.selectAcronymSet(acronymChoice.value);
+  const target=$('#sv-abbr');
+  binderOpenFold(target.closest('details'));
+  (target.disabled?$('#sv-no-acronym'):target).focus({preventScroll:true});
+  target.scrollIntoView({block:'nearest'});
+ };
  const calibration=get('#integrity-prestige');
  calibration.addEventListener('toggle',()=>{
   if(!calibration.open)return;

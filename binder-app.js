@@ -1,6 +1,6 @@
 // Single public version after the System awakening.
-const binderRelease = '3.10.5';
-const binderDevelopmentCount = 438;
+const binderRelease = '3.10.6';
+const binderDevelopmentCount = 439;
 const binderEra = 'L’Essence du Prestige';
 function binderVersion() { return binderRelease; }
 const fields={ref:'Référence',name:'Nom',rarity:'Rareté',type:'Type',tcg:'TCG',publisher:'Éditeur',illustrator:'Illustrateur',set:'Set',lang:'Langue',notes:'Notes'}, keys=['tcg','set','rarity','type','lang','publisher','illustrator'];const optionalCardLists=new Set(['publisher','illustrator']);let state,page='collection',query='',sort='binder',filters={},currentPage=1,pageSize=33;const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])), norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim(), ordered=a=>[...new Set(a)].sort((a,b)=>a.localeCompare(b,'fr',{numeric:true,sensitivity:'base'}));
@@ -159,8 +159,13 @@ document.addEventListener('visibilitychange',syncFinishShineVisibility);
 syncFinishShineVisibility();
 function rarityShort(v){return state.rarityAliases?.[v]||v}function flags(l){return state.flags[l]||({FR:'🇫🇷',EN:'🇬🇧',JP:'🇯🇵',JA:'🇯🇵',KO:'🇰🇷',DE:'🇩🇪',ES:'🇪🇸',IT:'🇮🇹',PT:'🇵🇹',ZH:'🇨🇳',CN:'🇨🇳',US:'🇺🇸'}[String(l).toUpperCase()]||l)}function duplicate(c){return state.cards.find(x=>x.id!==c.id&&(x.firstEdition===true)===(c.firstEdition===true)&&['tcg','set','ref','lang','type'].every(k=>cardFieldKey(x,k)===cardFieldKey(c,k)))}function options(k){return ordered(state.lists[k]||[])}
 function setFamilyFor(tcg,set){return (state.setFamilies||[]).find(f=>tcgCanonical(f.tcg)===tcgCanonical(tcg)&&f.members.some(n=>norm(n)===norm(set)))}
-function setAbbr(tcg,set){const f=setFamilyFor(tcg,set),rules=state.setAbbreviations||[];return f?(f.abbr||rules.find(x=>tcgCanonical(x.tcg)===tcgCanonical(tcg)&&f.members.some(n=>norm(n)===norm(x.set)))?.abbr||''):rules.find(x=>tcgCanonical(x.tcg)===tcgCanonical(tcg)&&norm(x.set)===norm(set))?.abbr||''}
-function syncSetAcronym(tcg,members,abbr){state.setAbbreviations=(state.setAbbreviations||[]).filter(r=>!(tcgCanonical(r.tcg)===tcgCanonical(tcg)&&members.some(n=>norm(n)===norm(r.set))));if(abbr)for(const member of members)state.setAbbreviations.push({tcg,set:member,abbr});const f=(state.setFamilies||[]).find(f=>tcgCanonical(f.tcg)===tcgCanonical(tcg)&&members.some(n=>f.members.includes(n)));if(f)f.abbr=abbr||''}
+function setAbbr(tcg,set){
+ const family=setFamilyFor(tcg,set),rules=state.setAbbreviations||[];
+ if(family?.abbr)return family.abbr;
+ const world=tcgCanonical(tcg);
+ return rules.find(row=>row.abbr&&tcgCanonical(row.tcg)===world&&
+  (family?family.members.some(name=>norm(name)===norm(row.set)):norm(row.set)===norm(set)))?.abbr||'';
+}
 function setDisplay(tcg,set){const a=setAbbr(tcg,set);return set+(a?' ['+a+']':'')}
 function referenceAliases(k){state.referenceAliases=state.referenceAliases||{};return state.referenceAliases[k]||(state.referenceAliases[k]={})}
 function resolveReference(k,v){return resolveReferenceIn(state,k,v)}
@@ -2060,6 +2065,30 @@ if(integrityIssues){
  $('#f-position').nextElementSibling.hidden=true;
  bindIntegrityEditor($('#form'),integrityIssues);
 }
+const setAcronymHint=document.createElement('small');
+setAcronymHint.className='muted';
+setAcronymHint.setAttribute('aria-live','polite');
+$('#choices-set').after(setAcronymHint);
+const acronymStatuses=setAcronymStatuses();
+function updateSetAcronymHint(){
+ const t=$('#f-tcg').value,name=$('#f-set').value;
+ const world=tcgCanonical(t),entry=setEntry(t,name,true);
+ let status=acronymStatuses.get(entry?.id);
+ if(!entry&&world&&norm(name)){
+  const matches=setEntries().filter(candidate=>tcgCanonical(candidate.tcg)===world&&
+   norm(acronymStatuses.get(candidate.id)?.codes[0])===norm(name));
+  if(matches.length===1)status=acronymStatuses.get(matches[0].id);
+ }
+ setAcronymHint.textContent=status?.conflict?'Acronyme à vérifier dans les Réglages':
+  status?.status==='filled'?'Acronyme · '+status.codes[0]:
+  status?.status==='absent'?'Absence d’acronyme déclarée':status?'Acronyme à renseigner':'';
+ setAcronymHint.hidden=!status;
+}
+for(const field of ['set','tcg']){
+ $('#f-'+field).addEventListener('input',updateSetAcronymHint);
+ $('#choices-'+field).addEventListener('click',()=>queueMicrotask(updateSetAcronymHint));
+}
+updateSetAcronymHint();
 const rarityInput=$('#f-rarity');const rarityHint=document.createElement('small');rarityHint.style.display='block';rarityInput.after(rarityHint);function updateRarityHint(){const v=rarityInput.value.trim();const full=rarityFull(v);rarityHint.textContent=full&&full!==v?'Nom affiché : '+full:'';}rarityInput.addEventListener('input',updateRarityHint);$('#choices-rarity').addEventListener('click',()=>updateRarityHint());updateRarityHint();let publisherManual=!!c||!!carry.publisher;let lastPublisherSuggestion='';function suggestPublisher(){if(publisherManual||selfPublishedInput.checked)return;const el=$('#f-publisher');if(el.value&&el.value!==lastPublisherSuggestion)return;lastPublisherSuggestion=publisherSuggestion($('#f-tcg').value,setInputValue($('#f-tcg').value,$('#f-set').value));el.value=lastPublisherSuggestion;}selfPublishedInput.addEventListener('change',suggestPublisher);suggestPublisher();let yearManual=!!c;function suggestYear(){if(!yearManual){$('#f-year').value=yearSuggestion($('#f-tcg').value,setInputValue($('#f-tcg').value,$('#f-set').value),$('#f-lang').value);$('#f-month').value=monthSuggestion($('#f-tcg').value,setInputValue($('#f-tcg').value,$('#f-set').value),$('#f-lang').value);}}$('#f-year').oninput=$('#f-month').onchange=()=>yearManual=true;suggestYear();function commit(more){if(!c&&state.rpg?.awake){rpgQuest('daily');rpgQuest('weekly');rpgQuest('monthly')}if(!c&&rpgSanctionActive('add')){rpgNotice('ACCÈS REFUSÉ','Ajout de carte interdit pendant la sanction.');return}let position=Number($('#f-position').value);if(!Number.isInteger(position)||position<1||position>state.cards.length+(c?0:1)){$('#error').textContent='Position invalide.';return}let y=$('#f-year').value;if(y&&!validYear(y)){$('#error').textContent='Année invalide.';return}let m=$('#f-month').value;if(m&&!validMonth(m)){$('#error').textContent='Mois invalide.';return}if(m&&!y){$('#error').textContent='Renseigne une année avant le mois.';return}
 const exact=releaseInput?.value;
 if(exact&&(!prestigeValidDate(exact)||!validYear(exact.slice(0,4))||y&&exact.slice(0,4)!==y||m&&Number(exact.slice(5,7))!==Number(m))){
@@ -2310,10 +2339,11 @@ function settingsV2(){
 
 function bindSetsV2(){
  const pane=document.createElement('details');pane.className='settings-accordion';pane.id='sets-v2';
- pane.innerHTML='<summary>Sets</summary><div class="settings-body"><label>Choisir un set</label><select id="sv-set"></select><label>TCG lié</label><select id="sv-tcg"></select><button id="sv-tcg-save">Enregistrer le TCG</button><label>Acronyme</label><input id="sv-abbr" placeholder="Ex. OP18"><button id="sv-abbr-save">Enregistrer l’acronyme</button><label>Renommer</label><input id="sv-name" placeholder="Nouveau nom du set"><button id="sv-rename">Renommer</button><label>Fusionner avec</label><select id="sv-merge"></select><button id="sv-merge-save">Fusionner</button><h3>Regrouper</h3><p class="muted">Les noms restent distincts sur les cartes. Un regroupement compte pour un set dans les statistiques.</p><div id="sv-group-current"></div><div id="sv-group-choices"></div><button id="sv-group-add">+ Ajouter un set</button><label>Nom du regroupement</label><input id="sv-group-name" placeholder="Ex. OP18"><button id="sv-group-save">Enregistrer le regroupement</button><h3>Date de sortie</h3><label>Langue</label><select id="sv-lang"></select><label>Mois</label><select id="sv-month"></select><label>Année</label><input id="sv-year" type="number" min="1800" max="9999" placeholder="AAAA"><button id="sv-date-save">Enregistrer la date</button><h3>Éditeur associé</h3><label>Éditeur</label><select id="sv-publisher"></select><button id="sv-publisher-save">Enregistrer l’éditeur</button><h3>Alias connus</h3><div id="sv-aliases"></div><label>Ajouter un alias</label><input id="sv-alias-input" placeholder="Nom alternatif"><button id="sv-alias-add">Ajouter</button></div>';
+ pane.innerHTML='<summary>Sets</summary><div class="settings-body"><div class="row"><label for="sv-acronym-filter">Filtrer les sets</label><select id="sv-acronym-filter" style="width:auto;max-width:100%"><option value="all">Tous</option><option value="missing">À renseigner</option><option value="absent">Sans acronyme</option></select></div><label for="sv-set">Choisir un set</label><select id="sv-set" aria-describedby="sv-acronym-legend"></select><small class="muted" id="sv-acronym-legend">[?] À renseigner · [—] Pas d’acronyme</small><label>TCG lié</label><select id="sv-tcg"></select><button id="sv-tcg-save">Enregistrer le TCG</button><label for="sv-abbr">Acronyme</label><input id="sv-abbr" placeholder="Ex. OP18"><label class="relic-check"><input id="sv-no-acronym" type="checkbox"> Pas d’acronyme</label><small id="sv-abbr-conflict" class="muted" role="status" hidden></small><button id="sv-abbr-save">Enregistrer l’acronyme</button><label>Renommer</label><input id="sv-name" placeholder="Nouveau nom du set"><button id="sv-rename">Renommer</button><label>Fusionner avec</label><select id="sv-merge"></select><button id="sv-merge-save">Fusionner</button><h3>Regrouper</h3><p class="muted">Les noms restent distincts sur les cartes. Un regroupement compte pour un set dans les statistiques.</p><div id="sv-group-current"></div><div id="sv-group-choices"></div><button id="sv-group-add">+ Ajouter un set</button><label>Nom du regroupement</label><input id="sv-group-name" placeholder="Ex. OP18"><button id="sv-group-save">Enregistrer le regroupement</button><h3>Date de sortie</h3><label>Langue</label><select id="sv-lang"></select><label>Mois</label><select id="sv-month"></select><label>Année</label><input id="sv-year" type="number" min="1800" max="9999" placeholder="AAAA"><button id="sv-date-save">Enregistrer la date</button><h3>Éditeur associé</h3><label>Éditeur</label><select id="sv-publisher"></select><button id="sv-publisher-save">Enregistrer l’éditeur</button><h3>Alias connus</h3><div id="sv-aliases"></div><label>Ajouter un alias</label><input id="sv-alias-input" placeholder="Nom alternatif"><button id="sv-alias-add">Ajouter</button></div>';
  $('#view').append(pane);
- const create=document.createElement('section');create.className='section';create.innerHTML='<h3>Créer un regroupement à l’avance</h3><p class="muted">Prépare les noms du même set avant d’ajouter les cartes. Un seul set sera compté pour les succès.</p><label>TCG</label><select id="sv-create-tcg"></select><label>Nom du regroupement / acronyme</label><input id="sv-create-name" placeholder="Ex. OP18"><div id="sv-create-members"></div><button id="sv-create-add">+ Ajouter un nom de set</button><p><button id="sv-create-save">Créer le regroupement</button></p>';pane.querySelector('.settings-body').prepend(create);
+ const create=document.createElement('section');create.className='section';create.innerHTML='<h3>Créer un regroupement à l’avance</h3><p class="muted">Prépare les noms du même set avant d’ajouter les cartes. Un seul set sera compté pour les succès.</p><label>TCG</label><select id="sv-create-tcg"></select><label for="sv-create-name">Nom du regroupement</label><input id="sv-create-name"><label for="sv-create-abbr">Acronyme (facultatif)</label><input id="sv-create-abbr" placeholder="Ex. OP18"><label class="relic-check"><input id="sv-create-no-acronym" type="checkbox"> Pas d’acronyme</label><div id="sv-create-members"></div><button id="sv-create-add">+ Ajouter un nom de set</button><p><button id="sv-create-save">Créer le regroupement</button></p>';pane.querySelector('.settings-body').prepend(create);
  const ce=id=>$('#sv-create-'+id);
+ ce('no-acronym').onchange=()=>{ce('abbr').disabled=ce('no-acronym').checked};
  const standalone=document.createElement('section');
  standalone.innerHTML='<label for="sv-new-tcg">TCG du nouveau set</label><select id="sv-new-tcg"></select><label for="sv-new-name">Nom du nouveau set</label><input id="sv-new-name"><button id="sv-create-single" type="button">Créer le set</button>';
  const addTcg=standalone.querySelector('#sv-new-tcg');
@@ -2338,11 +2368,18 @@ function bindSetsV2(){
   if(families.some(f=>tcgCanonical(f.tcg)===tcgCanonical(t)&&(norm(f.name)===norm(label)||f.members.some(n=>members.some(member=>norm(n)===norm(member)))))){
    alert('Un regroupement ou un membre existe déjà pour ce TCG.');return;
   }
+  const value=setAcronymEditorValue(ce('abbr'),ce('no-acronym'));
+  if(!value)return;
+  const inherited=combineSetAcronyms(t,members);
+  if(inherited.conflict||inherited.abbr&&(value.absent||value.abbr&&norm(value.abbr)!==norm(inherited.abbr))||
+     inherited.absent&&value.abbr){
+   alert('Ces sets ont des indications d’acronyme incompatibles. Vérifie-les avant de les regrouper.');return;
+  }
   if(!confirm('Créer le regroupement « '+label+' » avec '+members.length+' noms ?'))return;
   for(const name of members)registerSet(t,name);
   state.setFamilies=[...families,{id:'set:'+Date.now(),tcg:t,name:label,members}];
-  syncSetAcronym(t,members,label);syncSetList();save();
-  ce('name').value='';ce('members').innerHTML='';addMember();addMember();
+  syncSetAcronym(t,members,value.abbr||inherited.abbr,value.absent||inherited.absent);syncSetList();save();
+  ce('name').value='';ce('abbr').value='';ce('no-acronym').checked=false;ce('abbr').disabled=false;ce('members').innerHTML='';addMember();addMember();
   setSelect(setEntry(t,members[0]).id);
  };
  const el=id=>$('#sv-'+id),entry=()=>setEntries().find(item=>item.id===el('set').value);
@@ -2350,22 +2387,34 @@ function bindSetsV2(){
  const family=()=>setFamilyFor(tcg(),selected());
  const sameTCG=()=>setNamesFor(tcg());
  const aliasNames=()=>entry()?.aliases||[];
- function refreshSetLabels(){
-  for(const option of el('set').options)option.textContent=setChoiceLabel(setEntries().find(item=>item.id===option.value));
- }
+ let statuses;
  function setSelect(preferred=el('set').value){
-  el('set').innerHTML=setChoices(preferred);el('set').dispatchEvent(new Event('change'));
+  statuses=setAcronymStatuses();
+  const choices=setChoices(preferred,'',statuses,el('acronym-filter').value);
+  el('set').innerHTML=choices||'<option value="">Aucun set dans ce filtre</option>';
+  el('set').disabled=!choices;
+  el('set').dispatchEvent(new Event('change'));
  }
+ pane.selectAcronymSet=id=>{el('acronym-filter').value='all';setSelect(id)};
+ el('acronym-filter').onchange=()=>setSelect();
+ el('no-acronym').onchange=()=>{el('abbr').disabled=el('no-acronym').checked};
  function drawGroup(count=1,chosen=[]){const available=sameTCG().filter(n=>n!==selected());el('group-choices').innerHTML=Array.from({length:count},(_,i)=>'<label>Set à regrouper '+(i+1)+'</label><select data-group-choice="'+i+'"><option value="">Choisir un set</option>'+available.map(n=>'<option value="'+esc(n)+'" '+(chosen[i]===n?'selected':'')+'>'+esc(n)+'</option>').join('')+'</select>').join('')}
  function drawAliases(){const names=aliasNames();el('aliases').innerHTML=names.length?names.map((n,i)=>'<div class="row" style="justify-content:space-between;align-items:center;padding:5px 0"><span>'+esc(n)+'</span><button data-remove-set-alias="'+i+'">×</button></div>').join(''):'<p class="muted">Aucun alias enregistré.</p>';el('aliases').querySelectorAll('[data-remove-set-alias]').forEach(b=>b.onclick=()=>{const a=aliasNames()[Number(b.dataset.removeSetAlias)];if(!a||!confirm('Retirer cet alias ?'))return;entry().aliases=entry().aliases.filter(alias=>alias!==a);invalidateSetIndex();save();drawAliases()})}
  function showDate(){const rule=state.yearRules.find(r=>tcgCanonical(r.tcg)===tcgCanonical(tcg())&&norm(r.set)===norm(selected())&&norm(r.lang)===norm(el('lang').value));el('year').value=rule?.year||'';el('month').value=rule?.month||''}
  function show(){
   const name=selected();el('tcg').innerHTML='<option value="">Choisir un TCG</option>'+options('tcg').map(t=>'<option value="'+esc(t)+'">'+esc(t)+'</option>').join('');el('tcg').value=tcgLabel(tcgCanonical(tcg()),tcg());
-  el('abbr').value=setAbbr(tcg(),name);
+  const status=statuses.get(entry()?.id);
+  el('abbr').value=setAbbr(tcg(),name)||status?.codes[0]||'';
+  el('no-acronym').checked=status?.status==='absent';
+  el('no-acronym').disabled=el('abbr-save').disabled=!tcg();
+  el('abbr').disabled=!tcg()||el('no-acronym').checked;
+  el('abbr-conflict').hidden=!status?.conflict;
+  el('abbr-conflict').textContent=status?.conflict?'Indications contradictoires · '+
+   [...status.codes,...(status.absent?['absence déclarée']:[])].join(' · '):'';
   el('name').value=name;
   el('merge').innerHTML='<option value="">Choisir un autre set du même TCG</option>'+sameTCG().filter(n=>n!==name).map(n=>'<option value="'+esc(n)+'">'+esc(n)+'</option>').join('');
   const f=family();el('group-current').innerHTML=f?'<p><strong>'+esc(f.name)+'</strong> : '+esc(f.members.join(' · '))+'</p><button id="sv-group-unlink">Délier ce regroupement</button>':'<p class="muted">Aucun regroupement.</p>';
-  if(f)el('group-unlink').onclick=()=>{if(!confirm('Délier ce regroupement ? Aucune carte ne sera modifiée.'))return;state.setFamilies=state.setFamilies.filter(x=>x!==f);save();show()};
+  if(f)el('group-unlink').onclick=()=>{if(!confirm('Délier ce regroupement ? Aucune carte ne sera modifiée.')||!preserveSetFamilyAcronym(f))return;state.setFamilies=state.setFamilies.filter(x=>x!==f);save();show()};
   el('group-name').value=f?.name||'';
   drawGroup(Math.max(1,(f?.members.length||1)-1),f?.members.filter(n=>n!==name)||[]);
   el('lang').innerHTML='<option value="*">Toutes les langues</option>'+options('lang').map(n=>'<option value="'+esc(n)+'">'+esc(n)+'</option>').join('');
@@ -2393,7 +2442,21 @@ function bindSetsV2(){
   current.tcg=dest;
   invalidateSetIndex();save(true);render();
  };
- el('abbr-save').onclick=()=>{const name=selected(),t=tcg();if(!name||!t)return;const abbr=el('abbr').value.trim(),f=setFamilyFor(t,name);if(f)syncSetAcronym(t,f.members,abbr);else{state.setAbbreviations=(state.setAbbreviations||[]).filter(r=>!(tcgCanonical(r.tcg)===tcgCanonical(t)&&norm(r.set)===norm(name)));if(abbr)state.setAbbreviations.push({tcg:t,set:name,abbr})}save();refreshSetLabels();alert('Acronyme enregistré.')};
+ el('abbr-save').onclick=()=>{
+  const current=entry(),t=tcg();
+  if(!current||!t)return;
+  const value=setAcronymEditorValue(el('abbr'),el('no-acronym'));
+  if(!value)return;
+  const status=statuses.get(current.id);
+  if(status.codes.length&&(!value.abbr||status.conflict)&&
+     !confirm(value.abbr?'Remplacer les indications d’acronyme contradictoires par cet identifiant ?':
+      'Supprimer l’acronyme existant pour cette extension et ses noms regroupés ?'))return;
+  const members=family()?.members||[current.name];
+  syncSetAcronym(t,members,value.abbr,value.absent);
+  save();
+  setSelect(current.id);
+  $('#binder-integrity')?.refreshSetAcronyms?.();
+ };
  function changeSet(dest,merge){
   const current=entry(),t=tcg(),src=selected();
   dest=dest.trim();
@@ -2403,6 +2466,8 @@ function bindSetsV2(){
   if(!merge&&target&&target!==current){alert('Ce nom existe déjà pour ce TCG. Utilise Fusionner.');return}
   if(merge)dest=target.name;
   const sourceFamily=family(),targetFamily=setFamilyFor(t,dest);
+  const acronym=merge?combineSetAcronyms(t,[src,dest]):null;
+  if(acronym?.conflict){alert('Les indications d’acronyme sont incompatibles. Vérifie-les avant la fusion.');return;}
   if(merge&&sourceFamily&&targetFamily&&sourceFamily!==targetFamily){alert('Les sets sont dans des regroupements distincts. Délie un regroupement avant de fusionner.');return}
   const belongs=record=>setEditionKey(record.tcg,record.set)===current.id;
   const affected=state.cards.filter(belongs);
@@ -2432,7 +2497,9 @@ function bindSetsV2(){
     retained.name=dest;
     retained.aliases=[...new Set([...retained.aliases,...current.aliases,src])].filter(alias=>norm(alias)!==norm(dest));
     if(merge)state.setRegistry=state.setRegistry.filter(item=>item!==current);
-    invalidateSetIndex();syncSetList();
+    invalidateSetIndex();
+    if(acronym&&(acronym.abbr||acronym.absent))syncSetAcronym(t,setFamilyFor(t,dest)?.members||[dest],acronym.abbr,acronym.absent);
+    syncSetList();
   },['set','setGroup'],current.id);
  }
  el('rename').onclick=()=>changeSet(el('name').value,false);
@@ -2444,8 +2511,13 @@ function bindSetsV2(){
   if(members.some(n=>!setEntry(t,n))){alert('Tous les sets doivent appartenir au même TCG.');return}
   const previous=family(),conflict=(state.setFamilies||[]).find(f=>f!==previous&&tcgCanonical(f.tcg)===tcgCanonical(t)&&f.members.some(n=>members.some(member=>norm(n)===norm(member))));
   if(conflict){alert('Un set appartient déjà à un autre regroupement.');return}
+  const acronym=combineSetAcronyms(t,members);
+  if(acronym.conflict){alert('Les indications d’acronyme sont incompatibles. Vérifie-les avant de regrouper ces sets.');return;}
+  if(previous&&!preserveSetFamilyAcronym(previous))return;
   state.setFamilies=(state.setFamilies||[]).filter(f=>f!==previous);
-  state.setFamilies.push({id:previous?.id||'set:'+Date.now(),tcg:t,name:groupName,members});syncSetAcronym(t,members,previous?.abbr||setAbbr(t,name)||groupName);save();setSelect();alert('Regroupement enregistré.');
+  state.setFamilies.push({id:previous?.id||'set:'+Date.now(),tcg:t,name:groupName,members});
+  if(acronym.abbr||acronym.absent)syncSetAcronym(t,members,acronym.abbr,acronym.absent);
+  save();setSelect();alert('Regroupement enregistré.');
  };
  el('month').innerHTML='<option value="">Mois inconnu</option>'+Array.from({length:12},(_,i)=>'<option value="'+(i+1)+'">'+monthText(i+1)+'</option>').join('');
  el('lang').onchange=showDate;
@@ -3266,6 +3338,8 @@ function organizeSettingsV2(){
   const affected=state.cards.filter(c=>norm(c.set)===norm(name)&&tcgCanonical(c.tcg)===tcgCanonical(tcg));
   if(affected.length){alert('Suppression impossible : « '+name+' » est utilisé par '+affected.length+' carte'+(affected.length>1?'s':'')+'.\n\nFusionne ce set ou modifie les cartes concernées avant de le supprimer. Aucune carte n’a été modifiée.');return}
   if(!confirm('Supprimer définitivement le set « '+name+' » du TCG « '+tcg+' » ?\n\nSes correspondances et son appartenance à un regroupement seront retirées. Les autres sets et cartes seront conservés.'))return;
+  const family=setFamilyFor(tcg,name);
+  if(family&&!preserveSetFamilyAcronym(family))return;
   state.setRegistry=state.setRegistry.filter(entry=>entry!==current);
   syncSetList();
   state.setAbbreviations=(state.setAbbreviations||[]).filter(r=>!(tcgCanonical(r.tcg)===tcgCanonical(tcg)&&norm(r.set)===norm(name)));
@@ -3294,12 +3368,13 @@ function organizeSettingsV2(){
   box.querySelectorAll('[data-remove-member]').forEach(button=>button.onclick=()=>{
    const member=f.members[Number(button.dataset.removeMember)];
    if(!member||!confirm('Retirer « '+member+' » du regroupement « '+f.name+' » ?\nLe set et ses cartes restent conservés.'))return;
+   if(!preserveSetFamilyAcronym(f))return;
    const id=getEntry()?.id;
    f.members=f.members.filter(n=>n!==member);
    if(f.members.length<2)state.setFamilies=state.setFamilies.filter(g=>g!==f);
    save();render();reopen(id);
   });
-  box.querySelector('#sv-group-unlink').onclick=()=>{const id=getEntry()?.id;if(!confirm('Délier ce regroupement ? Les sets et cartes restent conservés.'))return;state.setFamilies=state.setFamilies.filter(g=>g!==f);save();render();reopen()};
+  box.querySelector('#sv-group-unlink').onclick=()=>{const id=getEntry()?.id;if(!confirm('Délier ce regroupement ? Les sets et cartes restent conservés.')||!preserveSetFamilyAcronym(f))return;state.setFamilies=state.setFamilies.filter(g=>g!==f);save();render();reopen()};
  }
  function reopen(preferred){
   const pane=document.querySelector('#sets-v2');if(!pane)return;pane.open=true;
@@ -3324,9 +3399,12 @@ function organizeSettingsV2(){
   const duplicate=(state.setFamilies||[]).some(g=>g!==existing&&tcgCanonical(g.tcg)===tcgCanonical(t)&&norm(g.name)===norm(label));
   if(duplicate){alert('Un regroupement porte déjà ce nom pour ce TCG.');return}
   if(!confirm((existing?'Rattacher':'Créer le regroupement « '+label+' » et y rattacher')+' « '+name+' »'+(existing?' au regroupement « '+label+' »':' avec « '+base+' »')+' ?'))return;
-  if(existing){existing.members.push(name);syncSetAcronym(t,existing.members,existing.abbr||setAbbr(t,base)||existing.name)}
-  else{state.setFamilies=[...(state.setFamilies||[]),{id:'set:'+Date.now(),tcg:t,name:label,members:[base,name]}];syncSetAcronym(t,[base,name],setAbbr(t,base)||label)}
+  const acronym=combineSetAcronyms(t,[base,name]);
+  if(acronym.conflict){alert('Les indications d’acronyme sont incompatibles. Vérifie-les avant de rattacher le set.');return;}
   if(isNew){registerSet(t,name);syncSetList()}
+  if(existing)existing.members.push(name);
+  else state.setFamilies=[...(state.setFamilies||[]),{id:'set:'+Date.now(),tcg:t,name:label,members:[base,name]}];
+  if(acronym.abbr||acronym.absent)syncSetAcronym(t,existing?.members||[base,name],acronym.abbr,acronym.absent);
   const id=getEntry()?.id;save();render();reopen(id);alert(existing?'Set ajouté au regroupement.':'Regroupement créé avec les deux sets. Aucune carte modifiée.');
  }
  extra.querySelector('#sv-existing-member-save').onclick=()=>attach(dropdown.value,false);
@@ -3999,7 +4077,6 @@ function releaseGap(yearGap,monthGap){
   const months=monthGap===null?0:monthGap%12;
   return [years||monthGap===null?`${years} ${years===1?'an':'ans'}`:'',months||monthGap===0?`${months} mois`:''].filter(Boolean).join(' ');
 }
-function bindSetAbbreviations(){const el=document.createElement('section');el.innerHTML='<p class="muted">Associe une abréviation officielle à chaque set. Elle sera affichée sur les cartes, sans changer le nom enregistré.</p><label>TCG</label><select id="abbr-tcg"></select><label>Set</label><select id="abbr-set"></select><label>Abréviation (facultative)</label><input id="abbr-code" placeholder="Ex. OP18" maxlength="40"><p><button id="abbr-save">Enregistrer</button></p>';$('#view').append(settingsAccordion('Sets : abréviations','set-abbreviations',[el]));const t=$('#abbr-tcg'),a=$('#abbr-set'),c=$('#abbr-code');t.innerHTML=options('tcg').map(v=>'<option value="'+esc(v)+'">'+esc(v)+'</option>').join('');function refreshSets(){const names=setNamesFor(t.value);a.innerHTML=names.map(v=>'<option value="'+esc(v)+'">'+esc(setDisplay(t.value,v))+'</option>').join('');refreshCode()}function refreshCode(){c.value=setAbbr(t.value,a.value)}t.onchange=refreshSets;a.onchange=refreshCode;refreshSets();$('#abbr-save').onclick=()=>{if(!t.value||!a.value)return;state.setAbbreviations=Array.isArray(state.setAbbreviations)?state.setAbbreviations:[];state.setAbbreviations=state.setAbbreviations.filter(x=>!(norm(x.tcg)===norm(t.value)&&norm(x.set)===norm(a.value)));if(c.value.trim())state.setAbbreviations.push({tcg:t.value,set:a.value,abbr:c.value.trim()});save();render()}}
 function bindTimeSettings(){const el=document.createElement('section');el.innerHTML=`<p class="muted">Mois et année de sortie du set. Le mois est facultatif et les anciennes années sont conservées.</p><label>TCG</label><select id="time-tcg">${options('tcg').map(x=>`<option>${esc(x)}</option>`).join('')}</select><label>Set</label><select id="time-set"></select><label>Langue</label><select id="time-lang"><option value="*">Toutes les langues</option>${options('lang').map(x=>`<option>${esc(x)}</option>`).join('')}</select><label>Année</label><input id="time-year" type="number" min="1800" max="9999"><label>Mois du set (facultatif)</label><select id="time-month"><option value="">Mois inconnu</option>${Array.from({length:12},(_,i)=>`<option value="${i+1}">${monthText(i+1)}</option>`).join('')}</select><p><button id="time-save">Enregistrer l’association</button></p><label class="relic-check"><input type="checkbox" id="time-overwrite"> Remplacer les dates déjà renseignées</label><button id="time-fill">Pour celles déjà présentes</button><p id="time-count" class="muted"></p><hr><p class="muted">Appliquer les correspondances enregistrées à toutes les cartes. Les valeurs renseignées dans les associations sont prioritaires.</p><button id="time-sync-all">Synchroniser toutes les dates de sortie</button><div id="time-rules"></div>`;$('#view').append(settingsAccordion('Dates de sortie : associations','time-rules',[el]));const t=$('#time-tcg'),s=$('#time-set'),l=$('#time-lang'),y=$('#time-year'),m=$('#time-month');const matching=()=>state.cards.filter(c=>c.tcg===t.value&&c.set===s.value&&(l.value==='*'||c.lang===l.value));const ruleFor=c=>l.value==='*'?state.yearRules.find(r=>r.tcg===t.value&&r.set===s.value&&r.lang===c.lang&&r.lang!=='*'):null;const targetYear=c=>ruleFor(c)?.year||y.value;const targetMonth=c=>ruleFor(c)?.month||m.value;const targets=()=>matching().filter(c=>{const yr=targetYear(c),mo=targetMonth(c);return (!validYear(c.year)||$('#time-overwrite').checked||String(c.year)===String(yr)&&!validMonth(c.month))&&(String(c.year||'')!==String(yr)||String(c.month||'')!==String(mo));});function count(){$('#time-count').textContent=targets().length+' carte(s) à modifier.';}function show(){y.value=yearSuggestion(t.value,s.value,l.value);m.value=monthSuggestion(t.value,s.value,l.value);count();}function refresh(){s.innerHTML=ordered(state.cards.filter(c=>c.tcg===t.value).map(c=>c.set).filter(Boolean)).map(x=>`<option>${esc(x)}</option>`).join('');show();}t.onchange=refresh;s.onchange=l.onchange=show;y.oninput=m.onchange=$('#time-overwrite').onchange=count;refresh();function persist(){if(!t.value||!s.value||!l.value||!validYear(y.value)||m.value&&!validMonth(m.value)){alert('Choisis un TCG, un set et une année valide.');return false;}state.yearRules=state.yearRules.filter(r=>!(r.tcg===t.value&&r.set===s.value&&r.lang===l.value));state.yearRules.push({tcg:t.value,set:s.value,lang:l.value,year:y.value,month:m.value});save();return true;}$('#time-save').onclick=()=>{if(persist()){draw();count();alert('Association enregistrée.');}};$('#time-sync-all').onclick=()=>{const changes=[];for(const c of state.cards){const yr=yearSuggestion(c.tcg,c.set,c.lang),mo=monthSuggestion(c.tcg,c.set,c.lang);const newYear=validYear(yr)?String(yr):String(c.year||'');const newMonth=validMonth(mo)?String(Number(mo)):String(c.month||'');if(newYear!==String(c.year||'')||newMonth!==String(c.month||''))changes.push({c,newYear,newMonth});}if(!changes.length){alert('Toutes les cartes sont déjà synchronisées avec les correspondances enregistrées.');return;}const both=changes.filter(x=>String(x.c.year||'')!==x.newYear&&String(x.c.month||'')!==x.newMonth).length;const yearsOnly=changes.filter(x=>String(x.c.year||'')!==x.newYear&&String(x.c.month||'')===x.newMonth).length;const monthsOnly=changes.length-both-yearsOnly;if(!confirm(changes.length+' carte(s) à mettre à jour selon les correspondances enregistrées.\\n'+both+' : mois et année\\n'+yearsOnly+' : année uniquement\\n'+monthsOnly+' : mois uniquement\\nLes dates déjà renseignées seront remplacées lorsque la correspondance fournit une valeur. Confirmer ?'))return;for(const {c,newYear,newMonth} of changes){c.year=newYear;c.month=newMonth;}save();render();alert(changes.length+' carte(s) synchronisée(s).');};$('#time-fill').onclick=()=>{if(!validYear(y.value)){alert('Année invalide.');return;}const cards=targets();if(!cards.length){alert('Aucune carte à modifier.');return;}if(!confirm(`${cards.length} ${cards.length===1?'carte va être modifiée':'cartes vont être modifiées'}. Date : ${m.value?monthText(m.value)+' ':''}${y.value}. Confirmer ?`))return;if(!persist())return;cards.forEach(c=>{c.year=targetYear(c);c.month=targetMonth(c);});save();render();};function draw(){$('#time-rules').innerHTML=state.yearRules.map((r,i)=>`<p><small>${esc(r.tcg)} · ${esc(r.set)} · ${r.lang==='*'?'Toutes les langues':esc(r.lang)} → ${esc(setDate(r,true))}</small> <button data-time-remove="${i}">×</button></p>`).join('');el.querySelectorAll('[data-time-remove]').forEach(b=>b.onclick=()=>{state.yearRules.splice(+b.dataset.timeRemove,1);save();show();draw();});}draw();}
 const timeDefs=[['time-first','Le premier écho',0,1,'Renseigner une année de sortie.',C=>C.filter(c=>validYear(c.year)).length],['time-old','Vestige du passé',2,1,'Posséder une carte sortie avant 2000.',C=>C.filter(c=>validYear(c.year)&&+c.year<2000).length],['time-ten','Les Archives du Temps',2,10,'Posséder des cartes de 10 années différentes.',C=>years(C).length],['time-twenty','À travers les âges',3,20,'Posséder des cartes de 20 années différentes.',C=>years(C).length],['time-decades','Trois décennies d’histoire',3,3,'Posséder des cartes de trois décennies différentes.',C=>new Set(years(C).map(y=>Math.floor(y/10))).size],['time-hundred','Le Gardien des Archives',2,100,'Renseigner 100 années de sortie de cartes.',C=>C.filter(c=>validYear(c.year)).length],['time-secret-a','Les aiguilles immobiles',3,1,'Posséder exactement 33 cartes sorties la même année.',C=>Number(years(C).some(y=>C.filter(c=>+c.year===y).length===33)),true]];for(const [id,name,t,goal,desc,fn,secret=false] of timeDefs){achievements.push({id,name,t,goal,desc,secret});achievementChecks.push(fn);}
 
