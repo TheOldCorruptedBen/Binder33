@@ -6820,3 +6820,67 @@ html.viz-report-open,html.viz-report-open body,html.viz-report-open main {
  45%,62% { opacity:1; }
  75%,100% { transform:translateX(215%); opacity:0; }
 }
+
+/* mobile-viewport.css */
+:root {
+  --binder-navigation-gap: 24px;
+  --binder-dialog-top: max(12px, env(safe-area-inset-top, 0px));
+  --binder-dialog-bottom: max(12px, env(safe-area-inset-bottom, 0px));
+  --binder-navigation-offset: var(--binder-navigation-bottom, 0px);
+  scroll-padding-bottom: calc(var(--binder-bottom-inset, 54px + env(safe-area-inset-bottom, 0px))
+    + var(--binder-navigation-offset) + var(--binder-navigation-gap));
+}
+
+body {
+  padding-bottom: calc(var(--binder-bottom-inset, 54px + env(safe-area-inset-bottom, 0px))
+    + var(--binder-navigation-offset));
+}
+
+main { padding-bottom: var(--binder-navigation-gap); }
+body > nav { bottom: var(--binder-navigation-offset); }
+
+:root[data-binder-keyboard]:not(:has(dialog:modal)) {
+  --binder-navigation-offset: max(var(--binder-navigation-bottom, 0px), var(--binder-keyboard-scroll-room, 0px));
+}
+
+/* Keep the measured footprint while the keyboard opens or closes. */
+:root[data-binder-keyboard] body > nav { visibility: hidden; }
+
+@media (max-width: 700px), (pointer: coarse) {
+  :root dialog[open] {
+    position: fixed;
+    top: calc(var(--binder-viewport-top, 0px) + var(--binder-dialog-top));
+    bottom: calc(var(--binder-viewport-bottom, 0px) + var(--binder-dialog-bottom));
+    margin-block: auto;
+    max-height: 90vh;
+    max-height: calc(var(--binder-viewport-height, 100dvh) - var(--binder-dialog-top) - var(--binder-dialog-bottom));
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    scroll-padding-block: 12px;
+  }
+
+  #editor[open]:has(> .row:first-child > #close) {
+    scroll-padding-top: 68px;
+  }
+
+  #editor[open] > .row:first-child:has(> #close) {
+    position: sticky;
+    top: -1px;
+    z-index: 1;
+    background: #191919;
+    padding-block: 2px 6px;
+  }
+
+  #editor[open] > .row:first-child > h2 { margin-bottom: 0; }
+  #editor[open] > .row:first-child > #close {
+    min-width: 44px;
+    min-height: 44px;
+    flex-shrink: 0;
+  }
+
+  #editor[open] :is(button[type=submit], #more) { min-height: 44px; }
+
+  :root :is(textarea, input:is(:not([type]), [type=text], [type=search], [type=email], [type=url], [type=tel], [type=password], [type=number])) {
+    font-size: max(16px, 1em);
+  }
+}

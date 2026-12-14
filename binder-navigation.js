@@ -184,19 +184,6 @@ function binderStartRoute(){
  return null;
 }
 
-// Scroll targets remain visible behind the sticky Prism and fixed navigation.
-if(typeof ResizeObserver==='function'){
- const header=document.getElementById('stats-period-header'),nav=document.querySelector('body > nav');
- const chrome=new ResizeObserver(entries=>{
-  const style=document.documentElement.style;
-  for(const {target} of entries){
-   style.setProperty(target===header?'--binder-top-inset':'--binder-bottom-inset',target.offsetHeight+'px');
-  }
- });
- chrome.observe(header);
- chrome.observe(nav);
-}
-
 window.addEventListener('popstate',binderNavigateFromURL);
 window.addEventListener('hashchange',binderNavigateFromURL);
 document.addEventListener('click',event=>{

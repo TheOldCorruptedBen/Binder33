@@ -1,6 +1,6 @@
 'use strict';
 // RELEASE START
-const RELEASE = '9a5ba02656223a02e609';
+const RELEASE = 'c63982c76ff8af82666a';
 const REQUIRED = {
  "achievement-art.js": "sha256-MYRQra9hsIymLjMka3k/1QczqQcMc/tVWr951YyM3O0=",
  "achievements-notice.js": "sha256-o9YqAolz/ygolk8ycA9IqCnteHXduvNhxHArmBa/0uE=",
@@ -10,12 +10,13 @@ const REQUIRED = {
  "artifacts.js": "sha256-J64HsCUvQsrMJYnKn8GkxOXAWSKGWidmLttSEUP9dyY=",
  "artisans-period.js": "sha256-XGbbkDOlwCKoLYPa0wlw4WfEiJzOb1BeavwIY1XSbEg=",
  "artisans-worlds.js": "sha256-/kOwI4wixRcBEu94XbLerIuu+SgRd1vDiTv9Tm3dkO0=",
- "binder-app.js": "sha256-WSZ23ZHCNRceDaq55AlwKV4a8PoJNcfJTtyOl7dVAn0=",
+ "binder-app.js": "sha256-SgrExk8Fpaet5WJ5PyebWhkJj7qxBHF3Q6szl/NouuU=",
  "binder-folds.js": "sha256-daWH0IARdaQBnX//CNWi9VcwvdYGy5wI4aGKTLqW4z8=",
  "binder-integrity.js": "sha256-t5P0FH2fbx1OkcVK9w7GabrX2tmlXjWozLoGgs/2jlI=",
- "binder-navigation.js": "sha256-su7wt9qZkmkC/WC/brsBuzDQoWKpEx7jwT+MVAqQDOc=",
+ "binder-navigation.js": "sha256-WUGKkp09ySv5VpiA4DdlWTSp1faQnNLiMOwN+GRpgoo=",
  "binder-storage.js": "sha256-mORSvif62WgrBf5UoNsnMBi2mmWsw/D2SZjBtWQZ1Uo=",
- "binder-styles.css": "sha256-G7umKXMjSHHpjI+tzFyOe5kJb4YsZ1BNZ50EkYHzfxg=",
+ "binder-styles.css": "sha256-Frrr/WKaYOI/P/lQU59D5huphY1JO7/5uSWwFadaEzQ=",
+ "binder-viewport.js": "sha256-0qThfIG2kxOH8se57ngyWXCV3LVtO9ZOPIjs6/1XC48=",
  "card-list.js": "sha256-4dYXxo5415I4srZNS1ifNna+YHNLis1BktCI+pP0tqM=",
  "cards.json": "sha256-T1PNoYwrqgwDVLtfmj7L5e0Sq02OEbqHPC8RFhICuUU=",
  "chronicles-activity.js": "sha256-3fiFlGO/J2VcLKTyKTF8Pz650CdbYjeqgu6+rWhHZk8=",
@@ -26,7 +27,7 @@ const REQUIRED = {
  "companion-route.js": "sha256-SErHMBKeBWEI2Mf7xKpyJSiN8SVzdlpkA3PnuP5qnwc=",
  "exploration-mission.js": "sha256-5jF03mEh0LkZze07biYApYQkMw1cLiNJnVvByUKGXTw=",
  "icon.png": "sha256-jN8mEjlVTNJTsdZ+46CqFL+381yp8oGy3AVFY6XLgqE=",
- "index.html": "sha256-onj+CuqlB8ziFxrBe4s18NGPP8Z7RlizGnp7J5CeUdE=",
+ "index.html": "sha256-1Wa7lBtetE5wguHwmN1LkB3kOdDUUlSMoJeYdFknaPw=",
  "journal-capsules.js": "sha256-BvTOhCz0dbzGhl/8JMf1/qTbeZXQLjFvyXthWxoZBm8=",
  "journal-chronicles.js": "sha256-lSLOlb6SMl/P4gyg02sFinUFqJSItOqV9uW3LQLZ4Es=",
  "journal-discoveries.js": "sha256-hmI1iBi0na1Nb5e9T/6ZjUml3wuDnnUcH5c9hQbNTNM=",

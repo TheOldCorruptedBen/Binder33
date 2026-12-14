@@ -14,7 +14,7 @@ STYLES = """
 artifacts prestige statistics stats-home stats-curiosities system annual
 expedition-view worlds-atlas companion-route treasures-gallery artisans-worlds
 time-echoes chronicles achievements journal-view journal-chronicles
-journal-travel journal-time journal-heritage binder-integrity card-list
+journal-travel journal-time journal-heritage binder-integrity card-list mobile-viewport
 """.split()
 EXTRA = ('cards.json', 'tcg-list.json', 'shop-map-countries.json', 'shop-map-france.json')
 
