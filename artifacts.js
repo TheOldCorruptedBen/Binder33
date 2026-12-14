@@ -502,6 +502,7 @@ const artifactSprites = {
 };
 
 function artifactSvg(id, illustrated=false) {
+  if(id===sealedB33Artifact)return sealedB33Art(artifactDefinition(id).sprite,'artifact-icon artifact-engraving');
   if(illustrated) {
     const pixels=artifactSprites[id].map(([color,path])=>'<path fill="'+color+'" d="'+path+'"/>').join('');
     return '<svg class="artifact-icon artifact-engraving" viewBox="0 0 40 40" shape-rendering="crispEdges" aria-hidden="true"><rect width="40" height="40" fill="#092427"/>'+pixels+'</svg>';
@@ -518,8 +519,9 @@ function artifactAvailable(id, date=new Date()) {
   const entry=state.rpg?.artifacts?.[id];
   if(!entry||artifactIsBroken(id,entry,date)) return false;
   const definition=artifactDefinition(id), day=artifactDay(date);
+  if(!definition)return false;
   switch(definition.type) {
-    case 'stock': return entry.quantity>0;
+    case 'stock': case 'commemorative': case 'commemorative-ornament': return entry.quantity>0;
     case 'date': return Number(day.slice(-2))+Number(day.slice(5,7))===33 && entry.lastUsed!==day;
     case 'month': return entry.lastUsed!==day.slice(0,7);
     case 'recharge': return +date >= (entry.usedAt||0)+definition.recharge;
@@ -605,10 +607,11 @@ function artifactExploration() {
 }
 
 function animateArtifactUse(id,button,done=()=>{}) {
-  if(!artifactDefinitions[id]) return done();
+  const definition=artifactDefinition(id);
+  if(!definition) return done();
   const icon=button?.closest('.artifact-card')?.querySelector('.artifact-card-icon')||button?.querySelector('.artifact-icon');
   if(!icon||matchMedia('(prefers-reduced-motion: reduce)').matches) return done();
-  const kind=artifactDefinitions[id].type==='stock'?'break':'glitch';
+  const kind=['stock','commemorative'].includes(definition.type)?'break':'glitch';
   if(button) button.disabled=true;
   icon.classList.add('artifact-'+kind);
   if(kind==='break') {
@@ -626,6 +629,7 @@ function animateArtifactUse(id,button,done=()=>{}) {
 
 function artifactUse(id,button) {
   if(document.querySelector('dialog[data-companion-quiz][open]')) return;
+  if(id===sealedB33Artifact)return sealedB33UseArtifact(button);
   const entry=state.rpg?.artifacts?.[id];
   if(!entry||artifactIsBroken(id,entry)) return;
   if(id==='hourglass') return extendDailyQuest(button);
@@ -698,7 +702,8 @@ function artifactPanel() {
         definition.type==='month'&&!artifactAvailable(id,now)?'Disponible le mois prochain':'';
       const condition=artifactConditions[id]||artifactOrigin(id,entry.source);
       const muted=!ready&&id!=='dormant';
-      const equipped=id==='ornament'&&state.rpg.artifactOrnament;
+      const equipped=id==='ornament'&&state.rpg.artifactOrnament||
+        definition.type==='commemorative-ornament'&&state.sealedB33Event.equipped;
       const availability=equipped?'Équipé':ready?'Disponible':id==='dormant'?'Inactif':'Indisponible';
       return `<details name="binder-artifact-cards" data-artifact-card="${id}" ${expandedArtifact===id?'open':''} style="--artifact-charge:${recharging?progress*100:0}%" class="artifact-card${recharging?' artifact-timed':''}${muted?' artifact-unavailable':''}${equipped?' artifact-equipped':''}">
         <summary class="artifact-card-layout">
@@ -719,7 +724,7 @@ function artifactPanel() {
           <hr class="artifact-divider">
           ${condition?`<small class="artifact-source">${esc(condition)}</small>`:''}
           <p class="artifact-quote">« ${esc(artifactQuotes[id]||definition.description.replace(/^« | »$/g,''))} »</p>
-          ${id==='ornament'?artifactButton(id,state.rpg.artifactOrnament?'Retirer':'Équiper'):canUse?artifactButton(id,'Utiliser l’artefact'):''}
+          ${id==='ornament'||definition.type==='commemorative-ornament'?artifactButton(id,equipped?'Retirer':'Équiper'):canUse?artifactButton(id,'Utiliser l’artefact'):''}
         </div>
       </details>`;
   }).join('');
@@ -975,8 +980,9 @@ function artifactJournalStory(id) {
 }
 
 function registerArtifactAchievements(definitions, checks) {
-  const count=()=>Object.keys(state.rpg?.artifacts||{}).length;
-  const uses=()=>Object.values(state.rpg?.artifacts||{}).filter(entry=>entry.uses>0).length;
+  const progressionArtifacts=()=>Object.entries(state.rpg?.artifacts||{}).filter(([id])=>id!==sealedB33Artifact);
+  const count=()=>progressionArtifacts().length;
+  const uses=()=>progressionArtifacts().filter(([,entry])=>entry.uses>0).length;
   const entries=[
     [{id:'artifact-first',name:'Premier contact',t:0,goal:1,secret:false,desc:'Découvrir un artefact.'},count],
     [{id:'artifact-use',name:'De la théorie à la pratique',t:1,goal:1,secret:false,desc:'Utiliser un artefact.'},uses],
@@ -994,6 +1000,10 @@ let showBrokenArtifacts=false;
 
 function artifactDefinition(id) {
   const definition=state.rpg?.artifacts?.[id]?.definition;
+  if(id===sealedB33Artifact){
+    const type={victory:'commemorative',defeat:'commemorative-ornament'}[sealedB33Receipt()?.status];
+    return type&&definition?.type===type&&Array.isArray(definition.sprite)?definition:null;
+  }
   return artifactDefinitions[id]||
     (definition&&['ornament','trace'].includes(definition.art)?{...definition,type:'stock'}:null);
 }
@@ -1030,7 +1040,7 @@ function brokenArtifactIcon(id) {
 }
 
 function brokenArtifactPanel(inventory) {
-  const cards=Object.entries(inventory).filter(([,entry])=>entry.brokenAt&&entry.history).map(([id,entry])=>
+  const cards=Object.entries(inventory).filter(([id,entry])=>entry.brokenAt&&entry.history&&(id!==sealedB33Artifact||artifactDefinition(id))).map(([id,entry])=>
     '<details name="binder-artifact-cards" data-artifact-card="'+esc(id)+'" class="artifact-card artifact-unavailable" '+
     (expandedArtifact===id?'open':'')+'><summary class="artifact-card-layout"><div class="artifact-card-icon">'+
     brokenArtifactIcon(id)+'</div><div class="artifact-card-info"><strong>'+esc(entry.history.name)+

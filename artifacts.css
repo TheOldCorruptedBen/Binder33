@@ -133,3 +133,14 @@
 .season-galette path { fill: #b97831; stroke: #f2d189; stroke-width: 1.4; }
 .season-awakening { color: var(--season-color); }
 .season-dialog input[type="number"] { max-width: 85px; }
+
+.sealed-b33-dialog { max-width:min(28rem, calc(100vw - 2rem)); text-align:center; }
+.sealed-b33-dialog p { line-height:1.55; }
+.sealed-b33-art { display:block; height:clamp(7rem, 27vw, 11rem); margin:0 auto 1rem; }
+@media (prefers-reduced-motion:no-preference) {
+ .sealed-b33-dialog[open] .sealed-b33-art { animation:sealed-b33-reveal 800ms ease-out both; }
+ @keyframes sealed-b33-reveal {
+  from { opacity:0; transform:translateY(.6rem) scale(.93); }
+  to { opacity:1; transform:none; }
+ }
+}

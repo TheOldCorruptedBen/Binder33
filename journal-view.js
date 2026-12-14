@@ -31,7 +31,7 @@ const journalEngravings = {
 };
 
 const journalSystemKinds = new Set([
- 'awakening', 'advent-release', 'artifact-discovery', 'season-discovery', 'artifact-fracture', 'expedition'
+ 'awakening', 'advent-release', 'artifact-discovery', 'season-discovery', 'artifact-fracture', 'expedition', 'sealed-b33-event'
 ]);
 
 let journalSection = 'home';
@@ -47,6 +47,7 @@ function journalEngraving(name) {
 function journalVisibleEntries() {
  return state.journal.entries.filter(entry=>{
   if(['artifact-layout','artifact-inscriptions'].includes(entry.kind))return false;
+  if(entry.kind==='sealed-b33-event')return Boolean(sealedB33Receipt());
   if(entry.kind!=='achievement')return true;
   const achievement=journalAchievementMatch(entry);
   return achievement||entry.secret?state.achievements.includes(achievement?.id||entry.achievementId):true;

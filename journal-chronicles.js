@@ -141,6 +141,7 @@ const journalEventStyles = {
  'prestige-era': ['prestige','monument'],
  awakening: ['awakening','monument'],
  'advent-release': ['transmission','monument'],
+ 'sealed-b33-event': ['transmission','featured'],
  'forgotten-memory': ['memory','featured'],
  tcg: ['globe','entry'],
  rivalry: ['rivalry','featured'],
