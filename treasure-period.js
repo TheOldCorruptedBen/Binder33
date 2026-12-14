@@ -1,4 +1,4 @@
-const treasureRulesVersion=3;
+const treasureRulesVersion=4;
 const treasureCategoryLabels={trio:'Trios',reflet:'Reflets',convergence:'Convergences',relic:'Reliques',vestige:'Vestiges'};
 const treasureEventLabels={constitution:'Constitution',sublimation:'Sublimation',enrichment:'Enrichissement',recognition:'Reconnaissance'};
 
@@ -153,9 +153,10 @@ function treasureLegacyHistory(window,sources,cutoff,archives){
   const stored=treasureHistoricalCard(card,id),current=live.get(String(id));
   // Restore a documented alias on the very same print without replacing its
   // other historical fields or mutating the recorded acquisition.
-  if(!verified(stored)||refletNameIdentity(stored).alias)return stored;
-  const identity=refletNameIdentity(current);
-  return identity.alias?{...stored,name:current.name,cardDetail:current.cardDetail}:stored;
+  if(!verified(stored))return stored;
+  const previous=refletNameIdentity(stored),identity=refletNameIdentity(current);
+  return !previous.alias&&!previous.detail&&!previous.inline&&(identity.alias||identity.detail||identity.inline)?
+   {...stored,name:current.name,cardDetail:current.cardDetail}:stored;
  };
  const base=(archives.cards||[]).map(card=>historical(card,card.id));
  const valid=card=>card?.name&&card?.tcg&&card?.ref&&Number.isSafeInteger(card.id);
@@ -448,6 +449,7 @@ function treasureGlobalSections(model){
  const reflets=treasureSituations(model);
  const convergentGroups=new Set(g.convergences.map(row=>row.cards));
  const multiverseOnly=g.multiverse.filter(cards=>!convergentGroups.has(cards));
+ const positions=new Map(state.cards.map((card,index)=>[card.id,index+1]));
  return `<section class="stat-panel atlas-section"><h3>Les Trios de l’Expédition</h3>
   <div class="treasure-exhibits treasure-pair">${treasureExhibit('trio','Trios classiques',g.trios.length-sublimed.length)}
    ${treasureExhibit('sublime','Trios sublimés',sublimed.length,4)}</div>
@@ -474,7 +476,7 @@ function treasureGlobalSections(model){
     detail:best.map(row=>esc(row.cards[0].name)).join(' · '),icon:'links',wide:true}]:[])
   ])}
   ${treasureScopeLink(treasureUniqueCards(g.multiverse.flat()).map(card=>String(card.id)),'Voir les cartes des Reflets multiversels')}
-  ${treasureReflectionDetails(g.ordinary,multiverseOnly)}${treasureConvergenceDetails(g.convergences)}
+  ${treasureReflectionDetails(g.ordinary,multiverseOnly,positions)}${treasureConvergenceDetails(g.convergences,positions)}
  </section>${treasureArtifactSection(g.relics,false,model)}${treasureArtifactSection(g.vestiges,true,model)}`;
 }
 

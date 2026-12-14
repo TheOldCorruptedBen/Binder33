@@ -1,6 +1,6 @@
 // Single public version after the System awakening.
-const binderRelease = '3.10.3';
-const binderDevelopmentCount = 436;
+const binderRelease = '3.10.4';
+const binderDevelopmentCount = 437;
 const binderEra = 'L’Essence du Prestige';
 function binderVersion() { return binderRelease; }
 const fields={ref:'Référence',name:'Nom',rarity:'Rareté',type:'Type',tcg:'TCG',publisher:'Éditeur',illustrator:'Illustrateur',set:'Set',lang:'Langue',notes:'Notes'}, keys=['tcg','set','rarity','type','lang','publisher','illustrator'];const optionalCardLists=new Set(['publisher','illustrator']);let state,page='collection',query='',sort='binder',filters={},currentPage=1,pageSize=33;const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])), norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim(), ordered=a=>[...new Set(a)].sort((a,b)=>a.localeCompare(b,'fr',{numeric:true,sensitivity:'base'}));
@@ -1438,29 +1438,30 @@ function showTrioReview(selectedId){
  });
 }
 
-function refletKey(value){return String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().replace(/\s+/g,' ').toLocaleLowerCase('fr');}
 function refletNameKey(value){
  return String(value??'').normalize('NFD').replace(/(\p{Script=Latin})\p{M}+/gu,'$1').normalize('NFC')
   .trim().replace(/\s+/gu,' ').toLocaleLowerCase('fr');
 }
+function refletDetailKey(value){
+ const key=refletNameKey(value);
+ return /\p{L}/u.test(key)?key:'';
+}
 function refletNameIdentity(card){
  const {name,translation}=binderCardNameParts(card.name);
- const detailKey=refletNameKey(card.cardDetail);
- const detailIdentity=/\p{L}/u.test(detailKey)?detailKey:'';
- const original=refletNameKey(name)||detailIdentity;
- const nonLatin=Array.from(original).some(char=>/\p{L}/u.test(char)&&!/\p{Script=Latin}/u.test(char));
- // Latin titles can contain meaningful brackets. Only the existing non-Latin
- // naming convention treats a suffix or the detail field as a translation.
- if(!nonLatin)return {original,detailIdentity};
- const labels=[...translation.matchAll(/\[([^\[\]]+)\]/gu)].map(match=>match[1]);
- const detail=typeof card.cardDetail==='string'&&!/[\[\]]/u.test(card.cardDetail)?card.cardDetail:'';
- const alias=refletNameKey(labels.length===1?labels[0]:labels.length===0?detail:'');
- return {original,alias:alias!==original&&/\p{L}/u.test(alias)?alias:'',explicit:labels.length===1,detailIdentity:labels.length?'':detailIdentity};
+ const detail=refletDetailKey(card.cardDetail);
+ const original=refletNameKey(name)||detail;
+ const labels=[...translation.matchAll(/\[([^\[\]]+)\]/gu)];
+ const alias=labels.length===1?refletDetailKey(labels[0][1]):'';
+ // Keep a Latin title intact. An inline detail on it needs corroboration
+ // from a recorded detail or name before it can connect other identities.
+ const inline=!translation&&String(name).match(/^[^\[\]]+\[([^\[\]]+)\]\s*$/u);
+ return {original,detail,alias,inline:inline?refletDetailKey(inline[1]):''};
 }
 function refletSameRecordedName(a,b){
  const previous=refletNameIdentity(a),current=refletNameIdentity(b);
- return Boolean(previous.original&&(previous.original===current.original||
-  previous.original===current.alias||current.original===previous.alias));
+ const recorded=identity=>[identity.original,identity.detail,identity.alias].filter(Boolean);
+ const left=recorded(previous),right=recorded(current);
+ return left.some(key=>right.includes(key)||key===current.inline)||right.includes(previous.inline);
 }
 function refletScript(name){
  if(/[\p{Script=Hiragana}\p{Script=Katakana}]/u.test(name))return 'japanese';
@@ -1472,42 +1473,31 @@ function refletScript(name){
  return /\p{Script=Latin}/u.test(name)?'latin':'other';
 }
 function refletIdentityGroups(cards){
- const originals=new Map(),claims=new Map(),details=new Map(),positions=new Map(cards.map((card,index)=>[card,index]));
+ const originals=new Map(),claims=new Map(),positions=new Map();
  for(const card of cards){
-  const {original,alias,explicit,detailIdentity}=refletNameIdentity(card);
+  const {original,detail,alias,inline}=refletNameIdentity(card);
   if(!original||!tcgCanonical(card.tcg))continue;
-  if(!originals.has(original))originals.set(original,{name:original,cards:[],aliases:new Map()});
+  positions.set(card,positions.size);
+  if(!originals.has(original))originals.set(original,{name:original,cards:[]});
   const group=originals.get(original);
   group.cards.push(card);
-  if(alias)group.aliases.set(alias,explicit||group.aliases.get(alias)||false);
-  if(detailIdentity){
-   if(!details.has(detailIdentity))details.set(detailIdentity,new Set());
-   details.get(detailIdentity).add(group);
+  for(const [key,source] of [[detail,'detail'],[alias,'alias'],[inline,'inline']]){
+   if(!key||key===original)continue;
+   if(!claims.has(key))claims.set(key,{groups:new Set(),details:false,aliases:false});
+   const claim=claims.get(key);
+   claim.groups.add(group);
+   if(source==='detail')claim.details=true;
+   if(source==='alias')claim.aliases=true;
   }
  }
- for(const group of originals.values()){
-  const anchored=[...group.aliases].filter(([alias])=>originals.has(alias));
-  const alternatives=anchored.length?anchored:[...group.aliases];
-  if(alternatives.length!==1)continue;
-  const [[alias,explicit]]=alternatives;
-  if(!claims.has(alias))claims.set(alias,[]);
-  claims.get(alias).push({group,explicit});
- }
  const candidates=new Map();
- for(const [alias,claimants] of claims){
-  const anchor=originals.get(alias);
-  const groups=[...(anchor?[anchor]:[]),...claimants.map(row=>row.group)];
-  if(groups.length<2||!anchor&&!claimants.every(row=>row.explicit))continue;
-  if(new Set(groups.map(group=>refletScript(group.name))).size!==groups.length)continue;
-  const signature=JSON.stringify(groups.map(group=>group.name).sort());
-  candidates.set(signature,groups);
- }
- // Exact identity details can connect titles. As with translations, competing
- // proposals stay separate rather than creating a chain of approximate matches.
- for(const groups of details.values()){
-  if(groups.size<2)continue;
-  const members=[...groups];
-  candidates.set(JSON.stringify(members.map(group=>group.name).sort()),members);
+ for(const [key,claim] of claims){
+  const anchor=originals.get(key);
+  if(!anchor&&!claim.details&&!claim.aliases)continue;
+  const groups=[...(anchor?[anchor]:[]),...claim.groups];
+  if(groups.length<2)continue;
+  if(!claim.details&&!anchor&&new Set(groups.map(group=>refletScript(group.name))).size!==groups.length)continue;
+  candidates.set(JSON.stringify(groups.map(group=>group.name).sort()),groups);
  }
  // Discard overlapping proposals instead of following chains of aliases.
  const usage=new Map();

@@ -8,7 +8,9 @@ function binderCardEvidence(){
  const archives=new Set((sources.archives.cards||[]).map(card=>String(card.id)));
  const {ordinary,multiverse,convergences}=refletGroups(state.cards);
  const memberIds=groups=>new Set(groups.flatMap(cards=>cards.map(card=>card.id)));
- binderCardListEvidence={dates,archives,reflets:memberIds(ordinary),multiverse:memberIds(multiverse),
+ const trios=new Map(trioRows(state.cards).filter(row=>row.cards.length>=3)
+  .flatMap(row=>row.members.map(card=>[card.id,row.cards.length])));
+ binderCardListEvidence={dates,archives,trios,reflets:memberIds(ordinary),multiverse:memberIds(multiverse),
   convergences:memberIds(convergences.map(group=>group.cards))};
  binderCardListSource=sources;
  return binderCardListEvidence;
@@ -117,9 +119,12 @@ function binderCardAcquisition(card,evidence,unavailable){
 function binderCardLocationDetails(card){
  const position=state.cards.indexOf(card)+1;
  const {binder,page,slot}=binderSlot(position);
- const acquisition=binderCardAcquisition(card,binderCardEvidence(),new Set(integrityUnavailable(card)));
+ const evidence=binderCardEvidence();
+ const acquisition=binderCardAcquisition(card,evidence,new Set(integrityUnavailable(card)));
+ const distinctions=binderCardDistinctions(card,evidence.trios.get(card.id),evidence);
  return `<p class="binder-card-location-details"><strong>Binder ${binder} · Page ${page} · Case ${slot}</strong></p>
-  ${acquisition?`<div class="binder-card-line binder-card-acquisition">${acquisition}</div>`:''}`;
+  ${acquisition?`<div class="binder-card-line binder-card-acquisition">${acquisition}</div>`:''}
+  ${distinctions?`<div class="binder-card-line binder-card-distinctions">${distinctions}</div>`:''}`;
 }
 
 function binderCardEntry(card,{position,trio,evidence,jewel,prestige}){

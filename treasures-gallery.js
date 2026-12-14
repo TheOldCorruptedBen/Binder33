@@ -134,9 +134,9 @@ function watchTreasuresGallery(gallery){
 }
 
 function treasureVariantBadge(kind,count){
- const pair=kind==='reflet'||kind==='multiverse';
+ const pair=['reflet','multiverse','convergence'].includes(kind);
  const color=kind==='multiverse'?' treasure-variants-multiverse':'';
- return `<span class="treasure-trio-variants${color}" role="img" aria-label="${count} ${kind==='reflet'?'références':pair?'cartes':'variantes'}">
+ return `<span class="treasure-trio-variants${color}" role="img" aria-label="${count} ${pair?'cartes':'variantes'}">
   ${treasureArt(pair?'pair':kind,count)}<small aria-hidden="true">×${atlasCount(count)}</small>
  </span>`;
 }
@@ -159,21 +159,28 @@ function treasureTrioDetails(groups,sublime=false){
   atlasPlural(rows.length,sublime?'Sublimé':'Trio'),content):'');
 }
 
-function treasureReflectionDetails(ordinary,multiverse){
+function treasureReferenceSummary(cards){
+ const refs=[...new Map(cards.filter(card=>norm(card.ref)).map(card=>[norm(card.ref),card.ref])).values()];
+ return atlasPlural(refs.length,'référence distincte','références distinctes')+(refs.length?' · '+esc(refs.join(' · ')):'');
+}
+
+function treasureReflectionDetails(ordinary,multiverse,positions){
  const total=ordinary.length+multiverse.length;
  const list=(groups,kind)=>groups.slice().sort((a,b)=>b.length-a.length||a[0].name.localeCompare(b[0].name,'fr')).map(g=>{
-  const positions=g.map(c=>state.cards.indexOf(c)+1).filter(p=>p>0).sort((a,b)=>a-b).map(p=>{const l=memoryLocation(p);return l.binder+'.'+l.page+'.'+l.slot;});
+  const locations=g.map(card=>positions.get(card.id)).filter(Boolean).sort((a,b)=>a-b).map(position=>{
+   const {binder,page,slot}=memoryLocation(position);
+   return `${binder}.${page}.${slot}`;
+  });
   const tcgs=[...new Set(g.map(c=>c.tcg))].join(' · ');
-  const refs=[...new Map(g.filter(card=>norm(card.ref)).map(card=>[norm(card.ref),card.ref])).values()];
   const ids=g.map(card=>String(card.id));
-  const title=g[0].name||g[0].cardDetail,description=kind==='multiverse'?'Reflet multiversel':'Reflet';
+  const title=g[0].name||g[0].cardDetail,description=kind==='multiverse'?'Reflet multiversel':'Reflet classique';
   const fact=(icon,label,content)=>`<span class="treasure-reflection-fact">
    <span>${statMetricGlyph(icon)}${label}</span><span>${content}</span></span>`;
   return `<button type="button" class="treasure-reflection-item" ${treasureScopeAttributes(ids,title)}
    aria-label="${esc(title)} · ${description} · ${statCardCount(g.length)}">
-   <span class="treasure-reflection-head"><strong>${esc(title)}</strong>${treasureVariantBadge(kind,kind==='reflet'?refs.length:g.length)}</span>
-   ${fact('worlds','TCG',esc(tcgs))}${fact('cards','Références',esc(refs.join(' · ')||'—'))}
-   ${positions.length?fact('layers','Emplacements',`<span class="trio-positions">${positions.map(position=>`<span>${esc(position)}</span>`).join('')}</span>`):''}
+   <span class="treasure-reflection-head"><strong>${esc(title)}</strong>${treasureVariantBadge(kind,g.length)}</span>
+   ${fact('worlds','TCG',esc(tcgs))}${fact('links','Références',treasureReferenceSummary(g))}
+   ${locations.length?fact('layers','Emplacements',`<span class="trio-positions">${locations.map(location=>`<span>${location}</span>`).join('')}</span>`):''}
    <svg class="treasure-item-arrow stat-metric-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
   </button>`;
  }).join('');
@@ -181,23 +188,24 @@ function treasureReflectionDetails(ordinary,multiverse){
  return details?atlasFold('reflets','Inventaire des Reflets',atlasPlural(total,'Reflet'),details):'';
 }
 
-function treasureConvergenceDetails(convergences){
+function treasureConvergenceDetails(convergences,positions){
  const groups=convergences.slice().sort((a,b)=>b.worlds-a.worlds||a.cards[0].name.localeCompare(b.cards[0].name,'fr'));
  const rows=groups.map(({cards,worlds},i)=>{
   const details=cards.map(card=>{
-   const position=memoryLocation(state.cards.indexOf(card)+1);
+   const position=positions.get(card.id),location=position?memoryLocation(position):null;
    const label=tcgLabel(tcgCanonical(card.tcg),card.tcg);
    return `<span class="trio-meta convergence-card">
-    <span>${esc(label)} · ${esc(card.ref)}</span>
-    <span class="trio-positions"><span>${position.binder}.${position.page}.${position.slot}</span></span>
+    <span>${esc(label)}${card.ref?' · '+esc(card.ref):''}</span>
+    ${location?`<span class="trio-positions" aria-label="Emplacement"><span>${location.binder}.${location.page}.${location.slot}</span></span>`:''}
    </span>`;
   }).join('');
   const title=cards[0].name||cards[0].cardDetail;
   return `<button type="button" class="stat-link trio-row trio-layout treasure-convergence-item"
    ${treasureScopeAttributes(cards.map(card=>String(card.id)),title)}
-   aria-label="${esc(title)} · Convergence · ${atlasPlural(worlds,'monde')}">
+   aria-label="${esc(title)} · Convergence · ${atlasPlural(worlds,'monde')} · ${statCardCount(cards.length)}">
    <span class="trio-name">${nexusIcon(i)}${esc(title)}</span>
-   <span class="trio-count">${atlasPlural(worlds,'monde')}</span>
+   <span class="trio-count">${treasureVariantBadge('convergence',cards.length)}</span>
+   <small class="trio-meta">${atlasPlural(worlds,'monde')} · ${treasureReferenceSummary(cards)}</small>
    ${details}
    <svg class="treasure-item-arrow stat-metric-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
   </button>`;
