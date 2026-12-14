@@ -8,17 +8,15 @@ function treasureGroups(cards){
   relics:cards.filter(card=>card.relic),vestiges:cards.filter(card=>card.vestige===true)};
 }
 function treasureTotals({trios,ordinary,multiverse,convergences,relics,vestiges}){
- // Ordinary and multiverse groups can share cards but not their membership.
- const reflections=new Set([...ordinary,...multiverse].map(group=>JSON.stringify(group.map(card=>card.id).sort((a,b)=>a-b))));
- return [trios.length,reflections.size,convergences.length,relics.length,vestiges.length];
+ return [trios.length,ordinary.length+multiverse.length,convergences.length,relics.length,vestiges.length];
 }
 function treasureCapsule(){
- return {version:2,totals:treasureTotals(treasureGroups(state.cards))};
+ return {version:treasureRulesVersion,totals:treasureTotals(treasureGroups(state.cards))};
 }
 function treasureBaseline(capsule=statsPreviousCapsule(),roster=statsCapsuleMembership(capsule)){
  if(capsule?.cards===0)return Array(5).fill(0);
  const recorded=capsule?.treasures?.totals;
- const baseline=Array.from({length:5},(_,i)=>i>=3||capsule?.treasures?.version===2?statsCount(recorded?.[i]):null);
+ const baseline=Array.from({length:5},(_,i)=>i>=3||capsule?.treasures?.version===treasureRulesVersion?statsCount(recorded?.[i]):null);
  if(baseline.every(n=>n!==null))return baseline;
  if(!roster)return baseline;
  const cards=new Map(roster.cards.map(card=>[card.id,card]));
@@ -37,9 +35,10 @@ function treasureBaseline(capsule=statsPreviousCapsule(),roster=statsCapsuleMemb
  // A review can alter membership but older seals do not date manual reviews.
  const sets=consistent('set'),names=consistent('name');
  const trioKnown=refs&&sets&&names&&consistent('lang')&&consistent('type')&&(!state.trioReviews?.length||groups.trios.length===detectTrios(historical).length);
- const reflectionsKnown=sets&&consistent('tcg')&&names;
+ const classicReflectionsKnown=refs&&names;
+ const convergenceKnown=consistent('tcg')&&names;
  // A card can be designated or unmarked long after acquisition.
- return baseline.map((value,i)=>value??([trioKnown,reflectionsKnown,reflectionsKnown][i]?totals[i]:null));
+ return baseline.map((value,i)=>value??([trioKnown,classicReflectionsKnown,convergenceKnown][i]?totals[i]:null));
 }
 const treasureCardShape='<rect x="36" y="12" width="48" height="66" rx="5"/><path d="m60 33 8 11-8 11-8-11zM44 21h9m14 48h9"/>';
 function treasureArt(kind,count=3){
@@ -137,7 +136,7 @@ function watchTreasuresGallery(gallery){
 function treasureVariantBadge(kind,count){
  const pair=kind==='reflet'||kind==='multiverse';
  const color=kind==='multiverse'?' treasure-variants-multiverse':'';
- return `<span class="treasure-trio-variants${color}" role="img" aria-label="${count} ${pair?'cartes':'variantes'}">
+ return `<span class="treasure-trio-variants${color}" role="img" aria-label="${count} ${kind==='reflet'?'références':pair?'cartes':'variantes'}">
   ${treasureArt(pair?'pair':kind,count)}<small aria-hidden="true">×${atlasCount(count)}</small>
  </span>`;
 }
@@ -165,15 +164,15 @@ function treasureReflectionDetails(ordinary,multiverse){
  const list=(groups,kind)=>groups.slice().sort((a,b)=>b.length-a.length||a[0].name.localeCompare(b[0].name,'fr')).map(g=>{
   const positions=g.map(c=>state.cards.indexOf(c)+1).filter(p=>p>0).sort((a,b)=>a-b).map(p=>{const l=memoryLocation(p);return l.binder+'.'+l.page+'.'+l.slot;});
   const tcgs=[...new Set(g.map(c=>c.tcg))].join(' · ');
-  const refs=[...new Set(g.map(c=>c.ref))].join(' · ');
+  const refs=[...new Map(g.filter(card=>norm(card.ref)).map(card=>[norm(card.ref),card.ref])).values()];
   const ids=g.map(card=>String(card.id));
-  const title=g[0].name,description=kind==='multiverse'?'Reflet multiversel':'Reflet';
+  const title=g[0].name||g[0].cardDetail,description=kind==='multiverse'?'Reflet multiversel':'Reflet';
   const fact=(icon,label,content)=>`<span class="treasure-reflection-fact">
    <span>${statMetricGlyph(icon)}${label}</span><span>${content}</span></span>`;
   return `<button type="button" class="treasure-reflection-item" ${treasureScopeAttributes(ids,title)}
    aria-label="${esc(title)} · ${description} · ${statCardCount(g.length)}">
-   <span class="treasure-reflection-head"><strong>${esc(title)}</strong>${treasureVariantBadge(kind,g.length)}</span>
-   ${fact('worlds','TCG',esc(tcgs))}${fact('cards','Références',esc(refs))}
+   <span class="treasure-reflection-head"><strong>${esc(title)}</strong>${treasureVariantBadge(kind,kind==='reflet'?refs.length:g.length)}</span>
+   ${fact('worlds','TCG',esc(tcgs))}${fact('cards','Références',esc(refs.join(' · ')||'—'))}
    ${positions.length?fact('layers','Emplacements',`<span class="trio-positions">${positions.map(position=>`<span>${esc(position)}</span>`).join('')}</span>`):''}
    <svg class="treasure-item-arrow stat-metric-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
   </button>`;
@@ -193,7 +192,7 @@ function treasureConvergenceDetails(convergences){
     <span class="trio-positions"><span>${position.binder}.${position.page}.${position.slot}</span></span>
    </span>`;
   }).join('');
-  const title=cards[0].name;
+  const title=cards[0].name||cards[0].cardDetail;
   return `<button type="button" class="stat-link trio-row trio-layout treasure-convergence-item"
    ${treasureScopeAttributes(cards.map(card=>String(card.id)),title)}
    aria-label="${esc(title)} · Convergence · ${atlasPlural(worlds,'monde')}">

@@ -6,9 +6,9 @@ function binderCardEvidence(){
  const dates=new Map(sources.acquisitions.filter(row=>row.id!=null&&!row.uncertain&&row.time)
   .map(row=>[row.id,row.time.day]));
  const archives=new Set((sources.archives.cards||[]).map(card=>String(card.id)));
- const {multiverse,convergences}=refletGroups(state.cards);
+ const {ordinary,multiverse,convergences}=refletGroups(state.cards);
  const memberIds=groups=>new Set(groups.flatMap(cards=>cards.map(card=>card.id)));
- binderCardListEvidence={dates,archives,multiverse:memberIds(multiverse),
+ binderCardListEvidence={dates,archives,reflets:memberIds(ordinary),multiverse:memberIds(multiverse),
   convergences:memberIds(convergences.map(group=>group.cards))};
  binderCardListSource=sources;
  return binderCardListEvidence;
@@ -85,8 +85,9 @@ function binderCardDistinctions(card,trio,evidence){
   trio?`<span class="binder-card-distinction">${trioMark(trio)}${trio>=4?'Trio sublimé':'Trio'} · ×${atlasCount(trio)}</span>`:'',
   card.relic?tag('relic','Relique légendaire'):'',
   card.vestige?tag('vestige','Vestige du Passé'):'',
-  evidence.multiverse.has(card.id)?tag('mirror','Reflet multiversel'):'',
-  evidence.convergences.has(card.id)?tag('mirror','Convergence'):''
+  evidence.reflets.has(card.id)?tag('mirror','Reflet classique'):'',
+  evidence.convergences.has(card.id)?tag('mirror','Convergence'):
+   evidence.multiverse.has(card.id)?tag('mirror','Reflet multiversel'):''
  ].filter(Boolean).join('');
 }
 

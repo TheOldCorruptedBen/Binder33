@@ -1,6 +1,6 @@
 'use strict';
 // RELEASE START
-const RELEASE = '798dd43edbd1cc5b5a1b';
+const RELEASE = 'b08da504bff309c371e8';
 const REQUIRED = {
  "achievement-art.js": "sha256-MYRQra9hsIymLjMka3k/1QczqQcMc/tVWr951YyM3O0=",
  "achievements-notice.js": "sha256-o9YqAolz/ygolk8ycA9IqCnteHXduvNhxHArmBa/0uE=",
@@ -10,13 +10,13 @@ const REQUIRED = {
  "artifacts.js": "sha256-88TZvp+KGmHEmHZPcmIa9MN1Nsh7FueboEfe2WJIaKo=",
  "artisans-period.js": "sha256-XGbbkDOlwCKoLYPa0wlw4WfEiJzOb1BeavwIY1XSbEg=",
  "artisans-worlds.js": "sha256-/kOwI4wixRcBEu94XbLerIuu+SgRd1vDiTv9Tm3dkO0=",
- "binder-app.js": "sha256-v3aKmDaEz0aVQCX2tNls3bXEDxxYkIxST3heBLYPcQA=",
+ "binder-app.js": "sha256-brTMn4CPv01CbudA4+UpIitPGeysh0kU1elhIF4JIN0=",
  "binder-folds.js": "sha256-daWH0IARdaQBnX//CNWi9VcwvdYGy5wI4aGKTLqW4z8=",
  "binder-integrity.js": "sha256-VFjBbsOOp4CA91qBAwFSehEORhMKCv2PG+Pe/KAgUJs=",
  "binder-navigation.js": "sha256-su7wt9qZkmkC/WC/brsBuzDQoWKpEx7jwT+MVAqQDOc=",
  "binder-storage.js": "sha256-mORSvif62WgrBf5UoNsnMBi2mmWsw/D2SZjBtWQZ1Uo=",
  "binder-styles.css": "sha256-2cMzQUDZA78IgO3yEK3B9tHvhjP9uT1Q7u3yYyRK8Q0=",
- "card-list.js": "sha256-oV8TJRBgRaQLWnRs6TVAlyWaQI4Te6iTlKnb9kTYffM=",
+ "card-list.js": "sha256-/b/5KLL7M5tf8r66DMc8uAURazIisGuGvj1FAk8z5dY=",
  "cards.json": "sha256-T1PNoYwrqgwDVLtfmj7L5e0Sq02OEbqHPC8RFhICuUU=",
  "chronicles-activity.js": "sha256-3fiFlGO/J2VcLKTyKTF8Pz650CdbYjeqgu6+rWhHZk8=",
  "chronicles-period.js": "sha256-IkVcYzNsW9ywSg8yZmfvgsCRzbDWQA86Kb9xLKEF5aI=",
@@ -24,9 +24,9 @@ const REQUIRED = {
  "companion-influence.js": "sha256-CIX6pMvDTmax6I8mb/t3FoAgWV376wqmOsSWxuM/zhU=",
  "companion-period.js": "sha256-/HFVaMB2uSBkvvQBrSWYBbOgYV9uFBxcltiUDRO748E=",
  "companion-route.js": "sha256-SErHMBKeBWEI2Mf7xKpyJSiN8SVzdlpkA3PnuP5qnwc=",
- "exploration-mission.js": "sha256-Zqk/l6qyQbWA3qq59uiabRIEi4iSL1FccLdv1Q6qfyg=",
+ "exploration-mission.js": "sha256-5jF03mEh0LkZze07biYApYQkMw1cLiNJnVvByUKGXTw=",
  "icon.png": "sha256-jN8mEjlVTNJTsdZ+46CqFL+381yp8oGy3AVFY6XLgqE=",
- "index.html": "sha256-RbhHy68UgGsoy7rRlXZZuaiscsw2Cy1ORlBXYzVQTis=",
+ "index.html": "sha256-ozEtMpzCIbEtnUj/hKyTyj4Tk8nbAvSd/vik3cErOvo=",
  "journal-capsules.js": "sha256-BvTOhCz0dbzGhl/8JMf1/qTbeZXQLjFvyXthWxoZBm8=",
  "journal-chronicles.js": "sha256-Tf8Inj7Vmu2r3TnEK+gf4ixjlHVDy5LF4o21sx82uO0=",
  "journal-discoveries.js": "sha256-hmI1iBi0na1Nb5e9T/6ZjUml3wuDnnUcH5c9hQbNTNM=",
@@ -62,8 +62,8 @@ const REQUIRED = {
  "tcg-list.json": "sha256-G1IELOVMxVEkz5KH75jbXhT7yohovxzRaOK9p2YKr38=",
  "time-echoes-period.js": "sha256-yP/VrIak05Iy6XNci6AuD1zF/sO9SVCv+p7u+l6eG/0=",
  "time-echoes.js": "sha256-Rc4ohN6TJ5lLeg7k7xSmtDpwZCuUub5OLGQHfZhNToI=",
- "treasure-period.js": "sha256-yWTwo5SqCR+9jXIhmfXSeRHVx7O9oUcvxoGvx3U9+dg=",
- "treasures-gallery.js": "sha256-MX2oCcZjpL4Fnigx1mGfY3Z+/l8vwnzsrAQu5gKsink=",
+ "treasure-period.js": "sha256-SrteHhpHbu0SzJbViPmfz+f9Zek9vmpsOx6yqKoS85k=",
+ "treasures-gallery.js": "sha256-Pbf2qn/wB/tE5BOKjszF1VeKLU5Ae/yNS8Fd5OWYjFo=",
  "worlds-atlas.js": "sha256-8X048tAqwiONyKc6SaHYQaS2+w/6Zg3UtGhXyaTOwjU=",
  "worlds-period.js": "sha256-QJY4yMxbA9IY+GBTcp0yexww8mHsry5vHLIgme9ekcE="
 };

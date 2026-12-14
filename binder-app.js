@@ -1,6 +1,6 @@
 // Single public version after the System awakening.
-const binderRelease = '3.10.2';
-const binderDevelopmentCount = 435;
+const binderRelease = '3.10.3';
+const binderDevelopmentCount = 436;
 const binderEra = 'L’Essence du Prestige';
 function binderVersion() { return binderRelease; }
 const fields={ref:'Référence',name:'Nom',rarity:'Rareté',type:'Type',tcg:'TCG',publisher:'Éditeur',illustrator:'Illustrateur',set:'Set',lang:'Langue',notes:'Notes'}, keys=['tcg','set','rarity','type','lang','publisher','illustrator'];const optionalCardLists=new Set(['publisher','illustrator']);let state,page='collection',query='',sort='binder',filters={},currentPage=1,pageSize=33;const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])), norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim(), ordered=a=>[...new Set(a)].sort((a,b)=>a.localeCompare(b,'fr',{numeric:true,sensitivity:'base'}));
@@ -1093,15 +1093,14 @@ function validTrioReviews(reviews){
  });
 }
 function trioPrintKey(card){
- return JSON.stringify([tcgCanonical(card.tcg),setEditionKey(card.tcg,card.set),norm(card.ref)]);
+ return trioKey(card);
 }
 function trioVariantKey(card){
- return JSON.stringify([norm(card.lang),norm(card.type)]);
+ return JSON.stringify([norm(card.lang),norm(card.type),setEditionKey(card.tcg,card.set)]);
 }
 function trioVariants(cards){
  const variants=new Map();
  for(const card of cards){
-  if(!norm(card.lang)||!norm(card.type))continue;
   const key=trioVariantKey(card);
   if(!variants.has(key))variants.set(key,card);
  }
@@ -1123,14 +1122,14 @@ function trioRows(cards,reviews=state.trioReviews||[]){
     }))return cached.rows;
  const buckets=new Map();
  for(const card of cards){
-  if(!norm(card.tcg)||!norm(card.set)||!norm(card.ref)||!norm(card.name))continue;
+  if(!norm(card.tcg)||!norm(card.ref))continue;
   const key=trioPrintKey(card);
   if(!buckets.has(key))buckets.set(key,[]);
   buckets.get(key).push(card);
  }
  const membersById=new Map(),rows=[];
  for(const bucket of buckets.values()){
-  for(const members of bucket.length===1?[bucket]:refletIdentityGroups(bucket)){
+  for(const members of refletIdentityGroups(bucket)){
    const ids=members.map(card=>card.id).filter(Number.isInteger);
    const id=ids.length?Math.min(...ids):members[0].annualKey;
    const row={id:'auto:'+id,original:true,members,excluded:[],reviewIds:[]};
@@ -1141,7 +1140,8 @@ function trioRows(cards,reviews=state.trioReviews||[]){
  const live=reviews.length?new Set(cards.map(card=>card.id)):null;
  for(const review of reviews){
   if(!review.original)continue;
-  const row=review.members.map(id=>membersById.get(id)).find(Boolean);
+  const row=review.members.map(id=>membersById.get(id)).find(Boolean)??
+   review.excluded.map(card=>membersById.get(card.id)).find(Boolean);
   if(!row){
    if(review.excluded.length)rows.push({...review,members:[],cards:[],reviewIds:[review.id]});
    continue;
@@ -1445,15 +1445,17 @@ function refletNameKey(value){
 }
 function refletNameIdentity(card){
  const {name,translation}=binderCardNameParts(card.name);
- const original=refletNameKey(name);
+ const detailKey=refletNameKey(card.cardDetail);
+ const detailIdentity=/\p{L}/u.test(detailKey)?detailKey:'';
+ const original=refletNameKey(name)||detailIdentity;
  const nonLatin=Array.from(original).some(char=>/\p{L}/u.test(char)&&!/\p{Script=Latin}/u.test(char));
  // Latin titles can contain meaningful brackets. Only the existing non-Latin
  // naming convention treats a suffix or the detail field as a translation.
- if(!nonLatin)return {original};
+ if(!nonLatin)return {original,detailIdentity};
  const labels=[...translation.matchAll(/\[([^\[\]]+)\]/gu)].map(match=>match[1]);
  const detail=typeof card.cardDetail==='string'&&!/[\[\]]/u.test(card.cardDetail)?card.cardDetail:'';
  const alias=refletNameKey(labels.length===1?labels[0]:labels.length===0?detail:'');
- return {original,alias:alias!==original&&/\p{L}/u.test(alias)?alias:'',explicit:labels.length===1};
+ return {original,alias:alias!==original&&/\p{L}/u.test(alias)?alias:'',explicit:labels.length===1,detailIdentity:labels.length?'':detailIdentity};
 }
 function refletSameRecordedName(a,b){
  const previous=refletNameIdentity(a),current=refletNameIdentity(b);
@@ -1470,14 +1472,18 @@ function refletScript(name){
  return /\p{Script=Latin}/u.test(name)?'latin':'other';
 }
 function refletIdentityGroups(cards){
- const originals=new Map(),claims=new Map(),positions=new Map(cards.map((card,index)=>[card,index]));
+ const originals=new Map(),claims=new Map(),details=new Map(),positions=new Map(cards.map((card,index)=>[card,index]));
  for(const card of cards){
-  const {original,alias,explicit}=refletNameIdentity(card);
+  const {original,alias,explicit,detailIdentity}=refletNameIdentity(card);
   if(!original||!tcgCanonical(card.tcg))continue;
   if(!originals.has(original))originals.set(original,{name:original,cards:[],aliases:new Map()});
   const group=originals.get(original);
   group.cards.push(card);
   if(alias)group.aliases.set(alias,explicit||group.aliases.get(alias)||false);
+  if(detailIdentity){
+   if(!details.has(detailIdentity))details.set(detailIdentity,new Set());
+   details.get(detailIdentity).add(group);
+  }
  }
  for(const group of originals.values()){
   const anchored=[...group.aliases].filter(([alias])=>originals.has(alias));
@@ -1496,6 +1502,13 @@ function refletIdentityGroups(cards){
   const signature=JSON.stringify(groups.map(group=>group.name).sort());
   candidates.set(signature,groups);
  }
+ // Exact identity details can connect titles. As with translations, competing
+ // proposals stay separate rather than creating a chain of approximate matches.
+ for(const groups of details.values()){
+  if(groups.size<2)continue;
+  const members=[...groups];
+  candidates.set(JSON.stringify(members.map(group=>group.name).sort()),members);
+ }
  // Discard overlapping proposals instead of following chains of aliases.
  const usage=new Map();
  for(const groups of candidates.values())for(const group of groups)usage.set(group,(usage.get(group)||0)+1);
@@ -1507,33 +1520,33 @@ function refletIdentityGroups(cards){
  }
  return [...new Set([...originals.values()].map(group=>merged.get(group)||group.cards))];
 }
-function refletEdition(card){
- return refletKey(resolveSetName(card.tcg,card.set));
-}
-function refletPair(a,b){
- const left=refletEdition(a),right=refletEdition(b);
- return Boolean(left&&right&&left!==right&&tcgCanonical(a.tcg)!==tcgCanonical(b.tcg));
-}
 const refletGroupsCache=new WeakMap();
 function refletGroups(cards){
- const rules=treasureIdentityRules(),cached=refletGroupsCache.get(cards);
- if(cached?.binder===state&&cached.rules===rules&&cached.inputs.length===cards.length&&
+ const cached=refletGroupsCache.get(cards),identityKey=JSON.stringify(state.tcgIdentities);
+ if(cached?.binder===state&&cached.identityKey===identityKey&&cached.inputs.length===cards.length&&
     cards.every((card,i)=>{
-     const [item,name,detail,tcg,set]=cached.inputs[i];
-     return card===item&&card.name===name&&card.cardDetail===detail&&card.tcg===tcg&&card.set===set;
+     const [item,name,detail,tcg,ref]=cached.inputs[i];
+     return card===item&&card.name===name&&card.cardDetail===detail&&card.tcg===tcg&&card.ref===ref;
     }))return cached.groups;
- const multiverse=[],convergences=[];
+ const ordinary=[],multiverse=[],convergences=[];
  for(const group of refletIdentityGroups(cards)){
-  const worlds=new Set(group.map(card=>tcgCanonical(card.tcg)));
-  if(worlds.size>=3)convergences.push({cards:group,worlds:worlds.size});
-  if(worlds.size<2)continue;
-  const editions=group.map(card=>({card,world:tcgCanonical(card.tcg),set:refletEdition(card)})).filter(row=>row.set);
-  const members=editions.filter(row=>editions.some(other=>other.world!==row.world&&other.set!==row.set));
-  if(members.length)multiverse.push(members.map(row=>row.card));
+  const byTcg=new Map();
+  for(const card of group){
+   const world=tcgCanonical(card.tcg);
+   if(!byTcg.has(world))byTcg.set(world,{refs:new Set(),cards:[]});
+   const scoped=byTcg.get(world),ref=norm(card.ref);
+   if(ref){
+    scoped.refs.add(ref);
+    scoped.cards.push(card);
+   }
+  }
+  for(const scoped of byTcg.values())if(scoped.refs.size>=2)ordinary.push(scoped.cards);
+  if(byTcg.size>=2)multiverse.push(group);
+  if(byTcg.size>=3)convergences.push({cards:group,worlds:byTcg.size});
  }
- const groups={ordinary:[],multiverse,convergences};
- refletGroupsCache.set(cards,{binder:state,rules,groups,
-  inputs:cards.map(card=>[card,card.name,card.cardDetail,card.tcg,card.set])});
+ const groups={ordinary,multiverse,convergences};
+ refletGroupsCache.set(cards,{binder:state,identityKey,groups,
+  inputs:cards.map(card=>[card,card.name,card.cardDetail,card.tcg,card.ref])});
  return groups;
 }
 function nexusIcon(index,viewBox='0 0 24 24'){
@@ -3514,11 +3527,11 @@ for(const [id,name,t,goal,desc,check,secret=false] of illustratorAchievements){
 
 // Exploits des Reflets (les secrets restent masqués jusqu’au déblocage).
 const refletAchievements=[
- ['reflet-first','Premier Écho',0,1,'Découvrir un groupe de Reflets.',C=>refletGroups(C).multiverse.length,false],
- ['reflet-three','Galerie des Glaces',1,3,'Découvrir trois groupes de Reflets.',C=>refletGroups(C).multiverse.length,false],
- ['reflet-five','Le jeu des miroirs',2,5,'Découvrir cinq groupes de Reflets.',C=>refletGroups(C).multiverse.length,false],
- ['reflet-ten','Mille visages',3,10,'Découvrir dix groupes de Reflets.',C=>refletGroups(C).multiverse.length,false],
- ['reflet-33','Le palais des Reflets',4,33,'Découvrir trente-trois groupes de Reflets.',C=>refletGroups(C).multiverse.length,false],
+ ['reflet-first','Premier Écho',0,1,'Découvrir un groupe de Reflets.',C=>refletGroups(C).ordinary.length,false],
+ ['reflet-three','Galerie des Glaces',1,3,'Découvrir trois groupes de Reflets.',C=>refletGroups(C).ordinary.length,false],
+ ['reflet-five','Le jeu des miroirs',2,5,'Découvrir cinq groupes de Reflets.',C=>refletGroups(C).ordinary.length,false],
+ ['reflet-ten','Mille visages',3,10,'Découvrir dix groupes de Reflets.',C=>refletGroups(C).ordinary.length,false],
+ ['reflet-33','Le palais des Reflets',4,33,'Découvrir trente-trois groupes de Reflets.',C=>refletGroups(C).ordinary.length,false],
  ['reflet-multi-first','De l’autre côté du miroir',3,1,'Découvrir un Reflet Multiversel.',C=>refletGroups(C).multiverse.length,true],
  ['reflet-multi-three','Les frontières effacées',4,3,'Découvrir trois Reflets Multiversels.',C=>refletGroups(C).multiverse.length,true]
 ];
@@ -3648,21 +3661,31 @@ function restoreTrioAchievementEntry(achievement,history=trioHistory()){
 
 registerArtifactAchievements(achievements,achievementChecks);
 function regularizeTreasureAchievements(historical){
- if(state.treasureAchievementBaseline)return;
+ if(state.treasureAchievementBaseline?.rules===treasureRulesVersion)return;
+ const previous=state.treasureAchievementBaseline;
  const blocked={};
  if(state.tcgAchievementMigration){
-  const relocked=reconcileTrioAchievements(null,true);
+  const relocked=previous?new Set():reconcileTrioAchievements(null,true);
   achievementQueue=achievementQueue.filter(a=>!relocked.has(a.id));
   if(relocked.has(state.collectorTitle))state.collectorTitle='';
   for(const [i,achievement] of achievements.entries()){
    const {id,goal,name}=achievement;
    if(!trioAchievementIds.has(id)&&!refletAchievementIds.has(id))continue;
-   if(state.achievements.includes(id)||historical.has(id)||historical.has(name))continue;
    const progress=achievementChecks[i](state.cards);
-   if(progress>=goal)blocked[id]=progress;
+   if(progress<goal){
+    if(!historical.has(id)&&!historical.has(name)&&state.achievements.includes(id)){
+     state.achievements=state.achievements.filter(value=>value!==id);
+     achievementQueue=achievementQueue.filter(value=>value.id!==id);
+     if(state.collectorTitle===id)state.collectorTitle='';
+    }
+    continue;
+   }
+   if(state.achievements.includes(id))continue;
+   if(historical.has(id)||historical.has(name))state.achievements.push(id);
+   else blocked[id]=progress;
   }
  }
- state.treasureAchievementBaseline={blocked};
+ state.treasureAchievementBaseline={rules:treasureRulesVersion,blocked};
 }
 function treasureAchievementBlocked(achievement,progress,update=false){
  const blocked=state.treasureAchievementBaseline?.blocked;
@@ -3678,7 +3701,8 @@ function treasureAdvanceBlockedAchievements(before,after,events){
   const kind=refletAchievementIds.has(id)?'reflet':'trio';
   if(!events.some(event=>event.kind===kind&&event.added.length))continue;
   const progress=rows=>{
-   const groups=rows.filter(row=>row.kind===kind);
+   const groups=rows.filter(row=>row.kind===kind&&(kind!=='reflet'||
+    row.form===(id.startsWith('reflet-multi-')?'multiverse':'ordinary')));
    if(id==='a65'||id==='a66')return trioVariationProgress(groups.map(row=>row.variants||[]),id==='a65'?1:0);
    if(id==='trioUltimate'||id==='trioSecret1')return groups.filter(row=>row.ids.length>=4).length;
    if(id==='trioSecret2')return new Set(groups.flatMap(row=>row.worlds)).size;
@@ -4710,7 +4734,9 @@ function* buildBinderQuizCatalog() {
       const members=new Set(group);
       const anchors=questShuffle(group.filter(card=>cardSet.has(card)));
       const first=anchors[0], second=title==='complète ce Trio'?anchors[1]:null;
-      const answer=anchors.find(card=>card!==first&&card!==second&&(groups!==reflets.multiverse||refletPair(first,card)));
+      const answer=anchors.find(card=>card!==first&&card!==second&&
+        (groups!==reflets.ordinary||norm(first.ref)!==norm(card.ref))&&
+        (groups!==reflets.multiverse||tcgCanonical(first.tcg)!==tcgCanonical(card.tcg)));
       if(!answer) continue;
       const wrong=[], used=new Set([norm(label(answer))]);
       for(const card of cards){
@@ -5064,7 +5090,7 @@ function questQuiz(count,valid=()=>true,catalog=binderQuizCatalog()) {
 }
 function regularizeTreasureQuestQuestions(){
  const rpg=state.rpg;
- if(rpg.treasureQuestionRules===2)return false;
+ if(rpg.treasureQuestionRules===treasureRulesVersion)return false;
  const decks=[];
  for(const cadence of ['daily','weekly','monthly']){
   const quest=rpg.quests[cadence];
@@ -5096,7 +5122,7 @@ function regularizeTreasureQuestQuestions(){
    questions[i]=replacement;
   }
  }
- rpg.treasureQuestionRules=2;
+ rpg.treasureQuestionRules=treasureRulesVersion;
  return true;
 }
 function binderQuizQuest(cadence) {

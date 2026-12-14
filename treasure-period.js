@@ -1,3 +1,4 @@
+const treasureRulesVersion=3;
 const treasureCategoryLabels={trio:'Trios',reflet:'Reflets',convergence:'Convergences',relic:'Reliques',vestige:'Vestiges'};
 const treasureEventLabels={constitution:'Constitution',sublimation:'Sublimation',enrichment:'Enrichissement',recognition:'Reconnaissance'};
 
@@ -7,19 +8,14 @@ function treasureUniqueCards(cards){
 
 function treasureInventory(groups){
  const members=(kind,key,cards,form=kind)=>({
-  key:kind+':'+key,kind,form,name:cards[0]?.name||'',cards:treasureUniqueCards(cards),
+  key:kind+':'+key,kind,form,name:cards[0]?.name||cards[0]?.cardDetail||'',cards:treasureUniqueCards(cards),
   worlds:[...new Set(cards.map(card=>tcgCanonical(card.tcg)).filter(Boolean))]
  });
- const reflections=new Map();
- for(const group of [...groups.ordinary.map(cards=>[cards,'ordinary']),...groups.multiverse.map(cards=>[cards,'multiverse'])]){
-  const [cards,form]=group,signature=JSON.stringify(cards.map(card=>String(card.id)).sort());
-  const name=refletKey(cards[0].name);
-  const key=form==='multiverse'?'multi:'+name:'ordinary:'+JSON.stringify([name,tcgCanonical(cards[0].tcg)]);
-  reflections.set(signature,members('reflet',key,cards,form));
- }
+ const nameKey=cards=>refletNameIdentity(cards[0]).original;
  return [...groups.trios.map(row=>({...members('trio',row.id,row.cards),variants:row.cards.map(trioVariantKey).sort()})),
-  ...reflections.values(),
-  ...groups.convergences.map(row=>members('convergence',refletKey(row.cards[0].name),row.cards)),
+  ...groups.ordinary.map(cards=>members('reflet','ordinary:'+JSON.stringify([nameKey(cards),tcgCanonical(cards[0].tcg)]),cards,'ordinary')),
+  ...groups.multiverse.map(cards=>members('reflet','multi:'+nameKey(cards),cards,'multiverse')),
+  ...groups.convergences.map(({cards})=>members('convergence',nameKey(cards),cards)),
   ...groups.relics.map(card=>members('relic',card.id,[card])),
   ...groups.vestiges.map(card=>members('vestige',card.id,[card]))];
 }
@@ -28,12 +24,6 @@ function treasureCompact(inventory){
  return inventory.map(({key,kind,form,name,cards,worlds,variants})=>({
   key,kind,form,name,ids:cards.map(card=>String(card.id)).sort(),worlds:[...worlds].sort(),...(variants?{variants}:{})
  })).sort((a,b)=>a.key.localeCompare(b.key));
-}
-
-function treasureOpeningKeys(previous,row){
- if(row.kind!=='reflet'||row.form!=='multiverse')return [];
- return previous.filter(old=>old.kind==='reflet'&&old.form==='ordinary'&&
-  old.ids.every(id=>row.ids.includes(id))).map(old=>old.key);
 }
 
 function treasureTransitions(before,after,operation){
@@ -58,11 +48,9 @@ function treasureTransitions(before,after,operation){
    if(operation.recorded&&operation.manual?.includes(current.kind))events.push({...current,event:'recognition',added,before:[]});
    continue;
   }
-  const linked=old?[]:treasureOpeningKeys(before,current);
-  const priorIds=old?.ids||before.filter(row=>linked.includes(row.key)).flatMap(row=>row.ids);
-  const event=!old&&!linked.length?'constitution':
+  const event=!old?'constitution':
    current.kind==='trio'&&old.ids.length<4&&current.ids.length>=4?'sublimation':'enrichment';
-  events.push({...current,event,added,before:[...new Set(priorIds)],opened:linked.length>0,linked,
+  events.push({...current,event,added,before:old?.ids||[],
    newWorlds:current.kind==='convergence'&&old?current.worlds.filter(world=>!old.worlds.includes(world)):[]});
  }
  return events;
@@ -95,7 +83,7 @@ function treasureBeginOperation(kind,card=null,previous=null){
  const manual=card?['relic','vestige'].filter(name=>card[name]===true&&previous?.[name]!==true):[];
  treasurePendingOperation={binder:state,kind,at,manual,recorded:true,
   ids:card?[String(card.id)]:[],cardId:card?String(card.id):null,
-  baseline:log?.rules===2?null:treasureCompact(treasureInventory(treasureGroups(state.cards)))};
+  baseline:log?.rules===treasureRulesVersion?null:treasureCompact(treasureInventory(treasureGroups(state.cards)))};
  return now;
 }
 
@@ -116,18 +104,18 @@ function treasureCaptureSave(){
   treasureTrackingBinder=state;
   treasureTrackingRows=log?treasureTrackedRows(log):null;
   treasureTrackingKey=key;
- }else if(!operation&&key===treasureTrackingKey&&log?.rules===2)return;
+ }else if(!operation&&key===treasureTrackingKey&&log?.rules===treasureRulesVersion)return;
  const before=operation?.baseline||treasureTrackingRows;
  if(!before)return;
  const after=treasureCompact(treasureInventory(treasureGroups(state.cards)));
  treasureTrackingRows=after;
  treasureTrackingKey=key;
- const stored=log&&log.rules!==2?treasureTrackedRows(log):before;
+ const stored=log&&log.rules!==treasureRulesVersion?treasureTrackedRows(log):before;
  const prior=new Map(stored.map(row=>[row.key,JSON.stringify(row)]));
  const latest=new Set(after.map(row=>row.key));
  const removed=stored.filter(row=>!latest.has(row.key)).map(row=>row.key);
  const upsert=after.filter(row=>prior.get(row.key)!==JSON.stringify(row));
- if(log?.rules===2&&!removed.length&&!upsert.length)return;
+ if(log?.rules===treasureRulesVersion&&!removed.length&&!upsert.length)return;
  const at=operation?.at||new Date().toISOString();
  const time=statsDocumentedTime(at);
  const events=operation?treasureTransitions(before,after,operation).filter(row=>statsDocumentedChange(row.event,row,time)):[];
@@ -135,8 +123,8 @@ function treasureCaptureSave(){
  const initial=log?.initial??before;
  const cause=operation?.kind==='acquisition'||operation?.kind==='review'?operation.kind:
   operation?.manual.length?'designation':'correction';
- const changes=[...(log?.changes||[]),{at,cause,removed,upsert,events,...(log?.rules!==2?{rules:2}:{})}];
- state.treasureHistory={version:1,rules:2,initialRules:log?log.initialRules??1:2,at:log?.at||at,initial,changes};
+ const changes=[...(log?.changes||[]),{at,cause,removed,upsert,events,...(log?.rules!==treasureRulesVersion?{rules:treasureRulesVersion}:{})}];
+ state.treasureHistory={version:1,rules:treasureRulesVersion,initialRules:log?log.initialRules??1:treasureRulesVersion,at:log?.at||at,initial,changes};
 }
 
 function treasureHistoricalCard(card,id){
@@ -176,14 +164,14 @@ function treasureLegacyHistory(window,sources,cutoff,archives){
  const cards=new Map([...base,...past].filter(valid).map(card=>[String(card.id),card]));
  const events=[];
  const groups=()=>treasureLegacyGroups([...cards.values()],reviews);
- let previous=groups(),indeterminate=within.uncertain.length>0,reflectionsUncertain=indeterminate;
+ let previous=groups(),indeterminate=within.uncertain.length>0;
  const basis=archives.complete&&!before.uncertain.length&&[...base,...past].every(valid);
  const rows=within.included.filter(row=>row.time.start<cutoff);
  const orders=new Map(rows.map((row,index)=>[row.id,index]));
  const dates=new Map(rows.map(row=>[row.id,row]));
  for(const row of rows){
   const card=historical(row.fields,row.id);
-  if(!valid(card)){indeterminate=reflectionsUncertain=true;continue;}
+  if(!valid(card)){indeterminate=true;continue;}
   cards.set(row.id,card);
   const next=groups();
   if(basis)for(const event of treasureTransitions(previous,next,{kind:'acquisition',ids:[row.id]})){
@@ -193,15 +181,11 @@ function treasureLegacyHistory(window,sources,cutoff,archives){
     return !earlier||earlier===row||orders.get(id)<orders.get(row.id)&&statsAcquisitionOrderKnown(earlier,row);
    });
    if(event.added.length===1&&attributable)events.push({...event,time:row.time});
-   else{
-    indeterminate=true;
-    if(event.kind==='reflet'||event.kind==='convergence')reflectionsUncertain=true;
-   }
+   else indeterminate=true;
   }
   previous=next;
  }
- return {rows:previous,events,complete:false,uncertain:!basis||indeterminate||reviews.size>0,
-  reflectionsComplete:basis&&window.coverage!=='unknown'&&!reflectionsUncertain&&[...cards.values()].every(verified)};
+ return {rows:previous,events,complete:false,uncertain:!basis||indeterminate||reviews.size>0};
 }
 
 function treasureHistoricalWindow(window,context,sources){
@@ -212,7 +196,6 @@ function treasureHistoricalWindow(window,context,sources){
  let events=[...(legacy?.events||[])];
  let historicalCards;
  const validate=row=>{
-  if(row.kind==='reflet'&&row.form==='ordinary')return null;
   if(!['trio','reflet','convergence'].includes(row.kind))return row;
   historicalCards??=new Map([...(context.archives.cards||[]).map(card=>[String(card.id),card]),
    ...sources.acquisitions.filter(record=>!record.uncertain).map(record=>[record.id,{...record.fields,id:Number(record.id)}])]);
@@ -221,8 +204,9 @@ function treasureHistoricalWindow(window,context,sources){
   let members;
   if(row.kind==='trio')members=detectTrios(cards);
   else{
-   const {multiverse,convergences}=refletGroups(cards);
-   members=row.kind==='reflet'?multiverse:convergences.map(group=>group.cards);
+   const {ordinary,multiverse,convergences}=refletGroups(cards);
+   members=row.kind==='convergence'?convergences.map(group=>group.cards):
+    row.form==='ordinary'?ordinary:multiverse;
   }
   if(members.length!==1)return null;
   const ids=members[0].map(card=>String(card.id));
@@ -233,12 +217,12 @@ function treasureHistoricalWindow(window,context,sources){
  };
  let historicalUncertainty=false;
  if(tracking){
-  let oldRules=log.initialRules!==2;
+  let oldRules=(log.initialRules??1)<2;
   const legacyRows=new Set(oldRules?log.initial.map(row=>row.key):[]);
   for(const change of log.changes){
    const at=statsExactTime(change.at);
    if(!Number.isFinite(at)||at>=window.end)continue;
-   if(change.rules===2)oldRules=false;
+   if(change.rules>=2)oldRules=false;
    for(const key of change.removed||[]){
     rows.delete(key);
     legacyRows.delete(key);
@@ -262,16 +246,6 @@ function treasureHistoricalWindow(window,context,sources){
    else{rows.delete(key);historicalUncertainty=true;}
   }
  }
- if(tracking){
-  const reconstructed=treasureLegacyHistory(window,sources,Infinity,context.archives);
-  if(reconstructed.reflectionsComplete){
-   const reflection=row=>row.kind==='reflet'||row.kind==='convergence';
-   for(const [key,row] of rows)if(reflection(row))rows.delete(key);
-   for(const row of reconstructed.rows.filter(reflection))rows.set(row.key,row);
-   events=[...events.filter(row=>!reflection(row)),...reconstructed.events.filter(reflection)]
-    .sort((a,b)=>a.time.start-b.time.start);
-  }
- }
  const seen=new Set(events.filter(event=>event.event==='recognition').map(event=>event.key));
  for(const entry of sources.activities){
   if(entry.entry.kind!=='vestige'||entry.entry.cardId==null||!entry.time||entry.time.end>window.end||entry.time.end>start)continue;
@@ -288,12 +262,16 @@ function treasureHistoricalWindow(window,context,sources){
 function treasureEventMetrics(history){
  const events=history.events;
  const lineage=new Map(events.filter(event=>event.opened&&event.linked?.length===1).map(event=>[event.key,event.linked[0]]));
- const touched=new Set(events.map(event=>lineage.get(event.key)||event.key)).size;
+ // A convergence is counted once in cross-family totals, even when the
+ // same acquisition also constitutes a Reflet multiversel.
+ const familyKey=event=>event.kind==='convergence'?
+  'reflet:multi:'+event.key.slice('convergence:'.length):lineage.get(event.key)||event.key;
+ const touched=new Set(events.map(familyKey)).size;
  const cards=new Set(events.flatMap(event=>event.added)).size;
  const count=(kind,event)=>new Set(events.filter(row=>row.kind===kind&&row.event===event).map(row=>row.key)).size;
  const counts=Object.keys(treasureCategoryLabels).map(kind=>count(kind,['vestige','relic'].includes(kind)?'recognition':'constitution'));
- const newGroups=new Set(events.filter(event=>event.event==='constitution'||event.event==='recognition').map(event=>event.key));
- const distinct=kind=>new Set(events.filter(event=>event.event===kind).map(event=>event.key)).size;
+ const newGroups=new Set(events.filter(event=>event.event==='constitution'||event.event==='recognition').map(familyKey));
+ const distinct=kind=>new Set(events.filter(event=>event.event===kind).map(familyKey)).size;
  return {counts,touched,cards,eventCount:events.length,newCount:newGroups.size,sublimations:distinct('sublimation'),enrichments:distinct('enrichment'),
   recognitions:distinct('recognition'),constitutions:distinct('constitution')};
 }
@@ -304,7 +282,7 @@ function treasureFootprint(rows,cards,prestige){
  for(const row of rows)for(const id of row.ids){
   if(!ids.has(id))continue;
   if(!membership.has(id))membership.set(id,new Set());
-  membership.get(id).add(row.kind);
+  membership.get(id).add(row.kind==='convergence'?'reflet':row.kind);
   if(row.kind==='reflet'||row.kind==='convergence'){
    links.add(id);
    if(row.form==='multiverse'||row.kind==='convergence'){
@@ -384,7 +362,7 @@ function treasureOverview(model){
  const metrics=monthly?treasureEventMetrics(history):null;
  const previous=monthly?treasureEventMetrics(model.prior):null;
  const global=monthly?null:treasureTotals(model.groups);
- const tallies=monthly?[metrics.newCount,...metrics.counts]:[statsMeasures.sum(global),...global];
+ const tallies=monthly?[metrics.newCount,...metrics.counts]:[statsMeasures.sum(global)-global[2],...global];
  const labels=monthly?['Nouveaux Trésors documentés','Trios constitués','Reflets constitués','Convergences constituées','Reliques reconnues','Vestiges reconnus']:
   ['Trésors constitués','Trios','Reflets','Convergences','Reliques','Vestiges'];
  const eligible=monthly&&history.complete&&model.prior.complete&&statsMeasureEligibility(model.context,'acquisitions').eligible;
@@ -468,6 +446,8 @@ function treasureGlobalSections(model){
  const max=Math.max(0,...g.convergences.map(row=>row.worlds));
  const best=g.convergences.filter(row=>row.worlds===max);
  const reflets=treasureSituations(model);
+ const convergentGroups=new Set(g.convergences.map(row=>row.cards));
+ const multiverseOnly=g.multiverse.filter(cards=>!convergentGroups.has(cards));
  return `<section class="stat-panel atlas-section"><h3>Les Trios de l’Expédition</h3>
   <div class="treasure-exhibits treasure-pair">${treasureExhibit('trio','Trios classiques',g.trios.length-sublimed.length)}
    ${treasureExhibit('sublime','Trios sublimés',sublimed.length,4)}</div>
@@ -480,7 +460,8 @@ function treasureGlobalSections(model){
   ])}${treasureTrioDetails(g.trios.filter(row=>row.cards.length===3))}${treasureTrioDetails(sublimed,true)}
  </section>
  <section class="stat-panel atlas-section"><h3>Les Reflets et les Convergences</h3>
-  <div class="treasure-exhibits">${treasureExhibit('multiverse','Reflets',g.multiverse.length)}
+  <div class="treasure-exhibits">${treasureExhibit('reflet','Reflets classiques',g.ordinary.length)}
+   ${treasureExhibit('multiverse','Reflets multiversels',g.multiverse.length)}
    ${treasureExhibit('convergence','Convergences',g.convergences.length)}</div>
   ${statMetricTiles([
    {label:'Cartes reflétées',value:atlasCount(linked.length),icon:'cards'},
@@ -492,7 +473,8 @@ function treasureGlobalSections(model){
    ...(best.length?[{label:'Convergences les plus étendues',value:atlasPlural(max,'monde'),
     detail:best.map(row=>esc(row.cards[0].name)).join(' · '),icon:'links',wide:true}]:[])
   ])}
-  ${treasureReflectionDetails(g.ordinary,g.multiverse)}${treasureConvergenceDetails(g.convergences)}
+  ${treasureScopeLink(treasureUniqueCards(g.multiverse.flat()).map(card=>String(card.id)),'Voir les cartes des Reflets multiversels')}
+  ${treasureReflectionDetails(g.ordinary,multiverseOnly)}${treasureConvergenceDetails(g.convergences)}
  </section>${treasureArtifactSection(g.relics,false,model)}${treasureArtifactSection(g.vestiges,true,model)}`;
 }
 

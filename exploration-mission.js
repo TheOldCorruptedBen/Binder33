@@ -92,7 +92,8 @@ function explorationMissionTreasures(cards,acquired) {
  return [
   ['Trio',discovered('trio','constitution',row=>row.ids.length===3)],
   ['Trio sublimé',exUnique([...discovered('trio','constitution',row=>row.ids.length>=4),...discovered('trio','sublimation')])],
-  ['Reflet multiversel',discovered('reflet')],
+  ['Reflet classique',discovered('reflet','constitution',row=>row.form==='ordinary')],
+  ['Reflet multiversel',discovered('reflet','constitution',row=>row.form==='multiverse')],
   ['Convergence des Mondes',discovered('convergence')]
  ];
 }
