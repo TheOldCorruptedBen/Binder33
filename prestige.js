@@ -16,7 +16,33 @@ const prestigeHonors = [
 ];
 const prestigeDiamondPath = '<path d="M6 4h12l4 6-10 11L2 10zM2 10h20M6 4l3 6 3 11 3-11 3-6"/>';
 const prestigeDiamond = '<svg class="prestige-diamond" viewBox="0 0 24 24" aria-hidden="true">'+prestigeDiamondPath+'</svg>';
-const prestigeEmblem = '<svg class="prestige-emblem" viewBox="0 0 80 80" aria-hidden="true"><path d="M40 3 67 14 77 40 66 66 40 77 14 66 3 40 14 14zM40 10l21 9 9 21-9 21-21 9-21-9-9-21 9-21z"/><g transform="translate(16 15) scale(2)">'+prestigeDiamondPath+'</g></svg>';
+const prestigeMonthlyEmblem = '<svg class="prestige-emblem" viewBox="0 0 80 80" aria-hidden="true"><path d="M40 3 67 14 77 40 66 66 40 77 14 66 3 40 14 14zM40 10l21 9 9 21-9 21-21 9-21-9-9-21 9-21z"/><g transform="translate(16 15) scale(2)">'+prestigeDiamondPath+'</g></svg>';
+const prestigeEmblemOrnaments = [
+  '<path d="M40 15 57.68 22.32 65 40 57.68 57.68 40 65 22.32 57.68 15 40 22.32 22.32Z"/>',
+  '<path d="M40 8 62.63 17.37 72 40 62.63 62.63 40 72 17.37 62.63 8 40 17.37 17.37Z"/>',
+  '<path d="M52.08 10.83l1.72-4.16M69.17 27.92l4.16-1.72M69.17 52.08l4.16 1.72M52.08 69.17l1.72 4.16M27.92 69.17l-1.72 4.16M10.83 52.08l-4.16 1.72M10.83 27.92l-4.16-1.72M27.92 10.83l-1.72-4.16"/>',
+  '<path class="prestige-emblem-fine" d="M40 14v-3m26 29h3M40 66v3M14 40h-3M58.4 21.6l2-2m-2 38.8 2 2m-38.8-2-2 2m2-38.8-2-2"/>',
+  '<path class="prestige-emblem-fine" d="M40 2l2 2-2 2-2-2zM78 40l-2 2-2-2 2-2zM40 78l-2-2 2-2 2 2zM2 40l2-2 2 2-2 2z"/>',
+  '<path class="prestige-emblem-fine" d="M22 13 13 22m45-9 9 9m0 36-9 9m-45-9 9 9M24 8l-1 4M56 8l1 4m15 12-4-1m4 33-4 1M56 72l1-4m-33 4-1-4M8 56l4 1M8 24l4-1"/>',
+  '<path class="prestige-emblem-fine" d="M24 4Q31 1 36 2m8 0q5-1 12 2m20 20q3 7 2 12m0 8q1 5-2 12M56 76q-7 3-12 2m-8 0q-5 1-12-2M4 56q-3-7-2-12m0-8q-1-5 2-12M14 14h2m-1-1v2m49-1h2m-1-1v2m-1 50h2m-1-1v2m-51-1h2m-1-1v2"/>'
+];
+const prestigeHaloStrength = [.28,.43,.48,.54,.60,.66];
+
+function prestigeEmblem(index, reveal=false) {
+  const halo = index>=2;
+  const gradient = reveal?'prestige-reveal-light':'prestige-global-light';
+  const light = halo||reveal?`<defs><radialGradient id="${gradient}">
+    <stop stop-color="#f8d990"/><stop offset="60%" stop-color="#e7c173" stop-opacity=".35"/>
+    <stop offset="100%" stop-color="#e7c173" stop-opacity="0"/>
+  </radialGradient></defs>`:'';
+  return `<svg class="prestige-emblem prestige-emblem-ranked" viewBox="0 0 80 80" aria-hidden="true">${light}
+    ${halo?`<circle class="prestige-emblem-halo" cx="40" cy="40" r="40" fill="url(#${gradient})"
+      style="--prestige-halo:${prestigeHaloStrength[index-2]}"/>`:''}
+    ${reveal?`<circle class="prestige-emblem-arrival" cx="40" cy="40" r="40" fill="url(#${gradient})"/>`:''}
+    ${prestigeEmblemOrnaments.slice(0,Math.max(0,index)).join('')}
+    <g transform="translate(16 15) scale(2)">${prestigeDiamondPath}</g>
+  </svg>`;
+}
 const prestigeNumber = n => (prestigeNumber.formatter??=statsDisplayNumber(2)).format(n);
 const prestigeMark = n => '<span class="prestige-mark" aria-label="Prestige '+prestigeNumber(n)+'">'+prestigeDiamond+' '+prestigeNumber(n)+'</span>';
 
@@ -158,7 +184,7 @@ function prestigeHonorPresentation(){
   state.prestigeHonorNotices=pending.slice(1);
   try{persistBinderMetadata();}
   catch{state.prestigeHonorNotices=pending;return;}
-  if(event)openPrestigeDialog(prestigeEmblem+'<h2 id="prestige-honor-title">'+esc(event.level)+' · '+
+  if(event)openPrestigeDialog(prestigeEmblem(prestigeHonors.findIndex(([,roman])=>roman===event.level),true)+'<h2 id="prestige-honor-title">'+esc(event.level)+' · '+
     esc(event.title)+'</h2><p>Nouveau niveau honorifique</p>','prestige-reveal','prestige-honor-title','Poursuivre');
   else queueMicrotask(prestigeHonorPresentation);
 }

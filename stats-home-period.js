@@ -145,7 +145,7 @@ function statsHomePrestigeMarkup(context){
   snapshot.basis==='historical'?'<p class="b33-home-note">Valeurs conservées à la clôture</p>':'<p class="b33-home-note">Valeurs enregistrées à l’acquisition</p>';
  const jewelTitle=monthly?'Joyau du mois':'Joyau du Binder';
  return `<section class="stat-panel prestige-panel" data-home-prestige-panel>
-  <h3>${monthly?'Prestige des acquisitions':'Prestige du Binder'}</h3>${prestigeEmblem}
+  <h3>${monthly?'Prestige des acquisitions':'Prestige du Binder'}</h3>${honor?prestigeEmblem(honor.index):prestigeMonthlyEmblem}
   ${honor?`<p class="prestige-title"><strong>${snapshot.level}</strong> · ${esc(snapshot.title)}</p>
   <small>Plus haut rang atteint · Prestige ${historic[1]}</small>
   <progress aria-label="Progression honorifique" max="1" value="${honor.progress}"></progress>
