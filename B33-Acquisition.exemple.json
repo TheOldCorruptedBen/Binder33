@@ -1,0 +1,83 @@
+{
+  "format": "B33-Acquisition",
+  "schemaVersion": "1.0",
+  "cards": [
+    {
+      "tcg": "Chroniques Astrales (fictif)",
+      "set": "Les Mondes oubliés",
+      "setAcronym": {
+        "status": "known",
+        "value": "LMO"
+      },
+      "publisher": "Astral Games (fictif)",
+      "publisherSecondary": null,
+      "name": "Le Gardien du seuil",
+      "cardDetail": null,
+      "ref": "LMO-033",
+      "rarity": "UnCommon (UC)",
+      "type": "Standard",
+      "lang": "FR",
+      "illustrator": "Artiste fictif",
+      "illustratorSecondary": null,
+      "illustratorUncredited": false,
+      "selfPublished": false,
+      "month": 11,
+      "year": 2026,
+      "colors": [
+        "Bleu",
+        "Violet"
+      ],
+      "firstEdition": true
+    },
+    {
+      "tcg": "Chroniques Astrales (fictif)",
+      "set": "Les Mondes oubliés",
+      "setAcronym": {
+        "status": "known",
+        "value": "LMO"
+      },
+      "publisher": "Astral Games (fictif)",
+      "publisherSecondary": null,
+      "name": "The Guardian of the Threshold",
+      "cardDetail": "Le Gardien du seuil",
+      "ref": "LMO-033",
+      "rarity": "UnCommon (UC)",
+      "type": "Foil",
+      "lang": "EN",
+      "illustrator": "Artiste fictif",
+      "illustratorSecondary": null,
+      "illustratorUncredited": false,
+      "selfPublished": false,
+      "month": 11,
+      "year": 2026,
+      "colors": [
+        "Bleu",
+        "Violet"
+      ],
+      "firstEdition": false
+    },
+    {
+      "tcg": "Chroniques Astrales (fictif)",
+      "set": "Les Archives du ciel",
+      "setAcronym": {
+        "status": "absent"
+      },
+      "publisher": "Astral Games (fictif)",
+      "publisherSecondary": null,
+      "name": "L’Éclat du ciel",
+      "cardDetail": null,
+      "ref": "0033/0100",
+      "rarity": "Uncommon (U)",
+      "type": "Standard",
+      "lang": "FR",
+      "illustrator": null,
+      "illustratorSecondary": null,
+      "illustratorUncredited": true,
+      "selfPublished": false,
+      "month": null,
+      "year": null,
+      "colors": [],
+      "firstEdition": null
+    }
+  ]
+}

@@ -60,3 +60,12 @@ body > nav { bottom: var(--binder-navigation-offset); }
     font-size: max(16px, 1em);
   }
 }
+
+/* Assisted acquisition: retain the normal editor and its safe-area layout. */
+#scribe-acquisition progress,.scribe-editor-progress progress { display:block;width:100%;height:12px;accent-color:#22a34a; }
+#scribe-acquisition button,#scribe-acquisition #scribe-actions button { min-height:44px;margin-block:6px; }
+.scribe-editor-progress { background:#252525;border:1px solid #444;border-radius:10px;padding:10px;margin-bottom:12px; }
+.scribe-editor-progress p { margin:0 0 8px; }
+.scribe-reference { border-bottom:1px solid #383838;padding-bottom:8px; }
+.scribe-reference p { overflow-wrap:anywhere; }
+#scribe-acronym-code[hidden],#scribe-color-review[hidden],#form #more[hidden],#form button[hidden] { display:none!important; }

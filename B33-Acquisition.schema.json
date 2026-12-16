@@ -1,0 +1,449 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:b33:acquisition:1.0",
+  "title": "B33-Acquisition 1.0 — Le Scribe des Explorations",
+  "description": "Format d’acquisition assistée distinct des sauvegardes. Une fiche par carte physique, aucune donnée de progression. Contrôle de cohérence de la date, de taille (512 Kio) et du référentiel également effectué par Binder.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "schemaVersion",
+    "cards"
+  ],
+  "properties": {
+    "format": {
+      "const": "B33-Acquisition"
+    },
+    "schemaVersion": {
+      "const": "1.0"
+    },
+    "cards": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 500,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "tcg",
+          "set",
+          "name",
+          "ref",
+          "rarity",
+          "type",
+          "lang"
+        ],
+        "properties": {
+          "tcg": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500,
+                "pattern": "^(?![\\s\\S]*[\\x00-\\x1f])\\S(?:[\\s\\S]*\\S)?$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "set": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500,
+                "pattern": "^(?![\\s\\S]*[\\x00-\\x1f])\\S(?:[\\s\\S]*\\S)?$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rarity": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500,
+                "pattern": "^(?![\\s\\S]*[\\x00-\\x1f])\\S(?:[\\s\\S]*\\S)?$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500,
+                "pattern": "^(?![\\s\\S]*[\\x00-\\x1f])\\S(?:[\\s\\S]*\\S)?$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lang": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500,
+                "pattern": "^(?![\\s\\S]*[\\x00-\\x1f])\\S(?:[\\s\\S]*\\S)?$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "publisher": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500,
+                "pattern": "^(?![\\s\\S]*[\\x00-\\x1f])\\S(?:[\\s\\S]*\\S)?$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "publisherSecondary": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500,
+                "pattern": "^(?![\\s\\S]*[\\x00-\\x1f])\\S(?:[\\s\\S]*\\S)?$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "illustrator": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500,
+                "pattern": "^(?![\\s\\S]*[\\x00-\\x1f])\\S(?:[\\s\\S]*\\S)?$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "illustratorSecondary": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500,
+                "pattern": "^(?![\\s\\S]*[\\x00-\\x1f])\\S(?:[\\s\\S]*\\S)?$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cardDetail": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500,
+                "pattern": "^(?![\\s\\S]*[\\x00-\\x1f])\\S(?:[\\s\\S]*\\S)?$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "pattern": "^(?![\\s\\S]*[\\x00-\\x1f])\\S(?:[\\s\\S]*\\S)?$"
+          },
+          "ref": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "pattern": "^(?![\\s\\S]*[\\x00-\\x1f])\\S(?:[\\s\\S]*\\S)?$"
+          },
+          "firstEdition": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "selfPublished": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "illustratorUncredited": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "setAcronym": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "const": "known"
+                  },
+                  "value": {
+                    "allOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 500,
+                        "pattern": "^(?![\\s\\S]*[\\x00-\\x1f])\\S(?:[\\s\\S]*\\S)?$"
+                      },
+                      {
+                        "not": {
+                          "pattern": "^(?:\\[\\s*[?—]\\s*\\]|[?—])$"
+                        }
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "status",
+                  "value"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "enum": [
+                      "absent",
+                      "unknown"
+                    ]
+                  }
+                },
+                "required": [
+                  "status"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          },
+          "year": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1800,
+            "maximum": 9999
+          },
+          "month": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "maximum": 12
+          },
+          "releaseDate": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Si renseignée, ses mois et année doivent correspondre à month et year."
+          },
+          "colors": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "array",
+                "maxItems": 2,
+                "uniqueItems": true,
+                "items": {
+                  "allOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 500,
+                      "pattern": "^(?![\\s\\S]*[\\x00-\\x1f])\\S(?:[\\s\\S]*\\S)?$"
+                    },
+                    {
+                      "not": {
+                        "const": "Sans"
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "required": [
+                "month"
+              ],
+              "properties": {
+                "month": {
+                  "not": {
+                    "type": "null"
+                  }
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "year"
+              ],
+              "properties": {
+                "year": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "required": [
+                "releaseDate"
+              ],
+              "properties": {
+                "releaseDate": {
+                  "not": {
+                    "type": "null"
+                  }
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "year",
+                "month"
+              ],
+              "properties": {
+                "year": {
+                  "type": "integer"
+                },
+                "month": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "required": [
+                "illustratorUncredited"
+              ],
+              "properties": {
+                "illustratorUncredited": {
+                  "const": true
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "illustrator": {
+                  "type": "null"
+                },
+                "illustratorSecondary": {
+                  "type": "null"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "required": [
+                "selfPublished"
+              ],
+              "properties": {
+                "selfPublished": {
+                  "const": true
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "publisher": {
+                  "type": "null"
+                },
+                "publisherSecondary": {
+                  "type": "null"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "required": [
+                "illustratorSecondary"
+              ],
+              "properties": {
+                "illustratorSecondary": {
+                  "not": {
+                    "type": "null"
+                  }
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "illustrator"
+              ],
+              "properties": {
+                "illustrator": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "required": [
+                "publisherSecondary"
+              ],
+              "properties": {
+                "publisherSecondary": {
+                  "not": {
+                    "type": "null"
+                  }
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "publisher"
+              ],
+              "properties": {
+                "publisher": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

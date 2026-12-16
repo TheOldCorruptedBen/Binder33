@@ -1,0 +1,20 @@
+# Addendum Binder 33/ — Le Scribe des Explorations (B33-Acquisition 1.0)
+
+Lorsque le Joueur transmet des photos de cartes, produire le tableau d’acquisition habituel en français, selon les instructions du projet, et **joindre systématiquement un fichier JSON téléchargeable d’acquisition assistée**. Respecter l’ordre des photos, une fiche par carte physique, et les informations effectivement établies. Ne pas effectuer d’enregistrement à la place du Joueur.
+
+Le format officiel est `B33-Acquisition.schema.json`, version de schéma `1.0`, indépendant de la version applicative du Binder. Racine exacte : `{"format":"B33-Acquisition","schemaVersion":"1.0","cards":[...]}`. Le tableau `cards` doit comporter 1 à 500 fiches et le fichier ne doit pas dépasser 512 Kio. En cas de lot plus volumineux, fournir plusieurs fichiers numérotés dans l’ordre.
+
+Pour chaque fiche :
+- Champs obligatoires : `tcg`, `set`, `name`, `ref`, `rarity`, `type`, `lang`. `name` et `ref` sont des chaînes non vides. Les autres champs obligatoires peuvent être `null` lorsqu’ils sont réellement inconnus après recherche ; ils seront à compléter dans le formulaire.
+- Champs complémentaires : `setAcronym`, `publisher`, `publisherSecondary`, `cardDetail`, `illustrator`, `illustratorSecondary`, `illustratorUncredited`, `selfPublished`, `month`, `year`, `releaseDate`, `colors`, `firstEdition`. Les inclure lorsqu’établis. Utiliser `null` pour une information inconnue, jamais une donnée inventée.
+- `name` = nom imprimé dans la langue d’origine ; `cardDetail` = détail imprimé pertinent et/ou traduction française vérifiée pour un nom non français, selon la convention B33. Dans le tableau, afficher également la traduction française.
+- `ref` = identifiant imprimé exact, avec zéros, préfixes, suffixes et code du set lorsqu’il fait partie du cartouche imprimé. Ne jamais convertir en nombre, ajouter un code de marketplace ou intégrer un simple symbole d’extension.
+- `setAcronym` : `{"status":"known","value":"CODE"}` si l’acronyme officiel est vérifié ; `{"status":"absent"}` si l’absence officielle est établie ; `{"status":"unknown"}` sinon. Ne pas confondre absence connue et information inconnue.
+- `rarity` = rareté native exacte (notamment UnCommon (UC) ≠ Uncommon (U)). `type` = finition et non type de jeu. `lang` = langue imprimée selon le référentiel du Binder (FR, EN, JP, etc.).
+- `publisher`, `illustrator` : crédits tels qu’imprimés ; utiliser le crédit secondaire seulement avec un crédit principal. `illustratorUncredited:true` exclusivement quand l’absence de crédit est attestée ; les deux crédits d’illustration doivent alors être omis ou null. Même principe pour `selfPublished:true` et les crédits d’édition.
+- `month` (1–12), `year` (1800–9999) sont des entiers, `null` si inconnus, jamais des valeurs inventées. Le mois impose une année. Si `releaseDate` est vérifiée, fournir AAAA-MM-JJ et le mois et l’année correspondants. Utiliser la date de sortie de l’impression concernée.
+- `colors` = tableau de 0 à 2 noms de couleurs distincts, `[]` si la carte est sans couleur et `null` si inconnue ; pour Yu-Gi-Oh!, Magie = Turquoise, Piège = Pourpre. Utiliser la palette B33 sans inventer ni normaliser silencieusement.
+- `firstEdition` = true si vérifiée, false si vérifiée non première édition, null si non déterminable ; même convention pour les autres booléens.
+- Ne pas inclure les identifiants internes, position, exploration, circonstances d’acquisition, XP, Prestige, récompenses, quêtes, métadonnées de sauvegarde ou champs supplémentaires. Ceux-ci appartiennent au formulaire et au moteur.
+
+Vérifier le JSON avant remise, le joindre au tableau et indiquer sous celui-ci les sources utiles et les informations restées invérifiables. Si le nom ou la référence imprimée ne peuvent pas être établis, signaler la fiche à compléter plutôt que d’inventer un identifiant ; ne pas la présenter comme un import valide. Les doublons stricts demeurent interdits par le moteur : le Joueur peut ignorer une fiche refusée, mais aucun contournement n’est permis.
