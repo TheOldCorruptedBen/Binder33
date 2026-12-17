@@ -35,56 +35,57 @@ function curiosityDiversity(cards,distributions,add){
  const count=cards.length;
  const editions=set.groups.length;
  if(!set.missing.length&&count>=8&&editions*5>=count*4)
-  add('worlds','edition-dispersion',curiosityCount(editions,'extension'),
-   editions===count?`Les ${curiosityCount(count,'carte')} viennent toutes d’extensions différentes.`:
-    `Parmi ${curiosityCount(count,'carte')}, presque chaque carte ouvre une extension différente.`,
+  add('worlds','edition-dispersion','Un décor à chaque page',
+   editions===count?`Vos ${curiosityCount(count,'carte')} viennent toutes d’extensions différentes : chaque pièce ouvre une nouvelle porte.`:`${curiosityCount(editions,'extension')} pour ${curiosityCount(count,'carte')} : presque chaque découverte change le décor de votre collection.`,
    'Une collection qui change souvent de décor.');
  const solo=tcg.groups.filter(group=>group.cards.length===1).length;
  if(!tcg.missing.length&&solo>=3&&solo*2>=tcg.groups.length)
-  add('worlds','single-worlds',curiosityCount(solo,'monde'),
-   `Une seule carte représente chacun de ces mondes, sur les ${tcg.groups.length} univers recensés.`);
+  add('worlds','single-worlds','Les ambassadeurs solitaires',
+   `${curiosityCount(solo,'univers','univers')} sur les ${tcg.groups.length} recensés ne disposent que d’une seule carte pour raconter leur histoire.`);
  for(const world of tcg.groups){
   const label=world.label, local=world.cards;
   const localSets=atlasFeatureGroups(local,atlasPeriodDimensions.set);
   if(local.length>=4&&!localSets.missing.length&&localSets.groups.length===local.length)
-   add('worlds','world-single-editions',label,`Les ${curiosityCount(local.length,'carte')} de cet univers viennent toutes d’extensions différentes.`,'',world.key);
+   add('worlds','world-single-editions','Jamais le même décor',
+   `Dans ${label}, vos ${curiosityCount(local.length,'carte')} correspondent toutes à des extensions différentes. Chaque pièce ouvre un nouveau chapitre.`,'',world.key);
  }
  for(const language of lang.groups){
   const worlds=tcgCounts(language.cards);
   const known=language.cards.filter(card=>tcgCanonical(card.tcg)).length;
   if(worlds.length>=3&&known===language.cards.length)
-   add('languages','language-worlds',curiosityCount(worlds.length,'monde'),
-    `${language.label} relie ${curiosityCount(language.cards.length,'carte')} venues de ces univers.`,'',language.key);
+   add('languages','language-worlds','Une langue sans frontières',
+   `La langue ${language.label} relie ${curiosityCount(language.cards.length,'carte')} venues de ${curiosityCount(worlds.length,'univers','univers')} différents.`,'',language.key);
  }
  for(const [key,group] of curiosityGroups(cards,card=>norm(card.ref)&&tcgCanonical(card.tcg)&&
    JSON.stringify([tcgCanonical(card.tcg),norm(card.ref),norm(card.name)]))){
   const languages=atlasFeatureGroups(group,atlasPeriodDimensions.lang).groups;
   if(languages.length>=2&&group[0].name)
-   add('languages','multilingual-print',curiosityCount(languages.length,'langue'),
-    `${group[0].name} (${group[0].ref}) porte la même référence chez ${group[0].tcg} en ${languages.map(row=>row.label).join(', ')}.`,'',key);
+   add('languages','multilingual-print','Une identité, plusieurs voix',
+   `Dans ${group[0].tcg}, ${group[0].name} conserve la référence ${group[0].ref} en ${languages.map(row=>row.label).join(', ')}. Le numéro traverse les langues.`,'',key);
  }
  for(const group of rarity.groups){
   const worlds=tcgCounts(group.cards);
   const native=new Set(group.cards.map(card=>norm(resolveReference('rarity',card.rarity))));
   if(native.size>=2&&worlds.length>=2)
-   add('rarities','rarity-family',curiosityCount(native.size,'appellation'),
-    `Le regroupement « ${group.label} » réunit ces raretés sur ${curiosityCount(group.cards.length,'carte')} issues de ${curiosityCount(worlds.length,'monde')}.`,'',group.key);
+   add('rarities','rarity-family','Une rareté aux mille noms',
+   `Sous le regroupement « ${group.label} », ${native.size} appellations différentes cohabitent sur ${curiosityCount(group.cards.length,'carte')} issues de ${curiosityCount(worlds.length,'univers','univers')}.`,'',group.key);
  }
  if(rarity.groups.length>1&&!rarity.missing.length){
   const sole=rarity.groups.filter(group=>group.cards.length===1);
-  if(sole.length>=2)add('rarities','single-rarities',curiosityCount(sole.length,'rareté'),
-   `Chacune de ces familles de rareté n’est représentée que par une seule carte.`);
+  if(sole.length>=2)add('rarities','single-rarities','Les raretés solitaires',
+   `${curiosityCount(sole.length,'famille de rareté','familles de rareté')} ne sont représentées que par une seule carte chacune. Ces pièces portent seules les couleurs de leur famille.`);
  }
  for(const group of type.groups){
   const years=releaseTimeline(group.cards).rows;
   const span=years.length>1?years.at(-1).year-years[0].year:0;
-  if(span>=10)add('types','type-through-time',curiosityCount(span,'an'),
-   `Le type « ${group.label} » se retrouve sur des cartes dont les années de sortie documentées vont de ${years[0].year} à ${years.at(-1).year}.`,'',group.key);
+  if(span>=10)add('types','type-through-time','Une matière qui traverse les âges',
+   `La finition « ${group.label} » accompagne vos cartes de ${years[0].year} à ${years.at(-1).year} : ${curiosityCount(span,'an')} séparent ces années de sortie documentées.`,'',group.key);
  }
  if(!type.missing.length)for(const group of type.groups.filter(group=>group.cards.length===1)){
   const [card]=group.cards;
   if(card.name&&validYear(card.year)&&type.groups.length>=3)
-   add('types','sole-type',group.label,`${card.name}, sortie en ${card.year}, est la seule carte de ce type parmi les cartes observées.`,'',group.key);
+   add('types','sole-type','Une finition sans jumelle',
+   `${card.name}, sortie en ${card.year}, est la seule pièce observée à arborer la finition « ${group.label} ».`,'',group.key);
  }
  for(const [key,group] of curiosityGroups(cards,card=>{
   const colors=atlasColorKeys(card);
@@ -92,77 +93,78 @@ function curiosityDiversity(cards,distributions,add){
  })){
   const worlds=tcgCounts(group);
   if(worlds.length>=2)
-   add('colors','shared-palette',JSON.parse(key).join(' et '),
-    `Ce duo de couleurs se retrouve sur ${curiosityCount(group.length,'carte')} dans ${curiosityCount(worlds.length,'monde')}.`,'',key);
+   add('colors','shared-palette','Le dialogue des couleurs',
+   `Le duo ${JSON.parse(key).join(' et ')} traverse ${curiosityCount(worlds.length,'univers','univers')} : ${curiosityCount(group.length,'carte')} en partagent la palette.`,'',key);
   else if(group.length===1&&!color.missing.length&&count>=8&&group[0].name)
-   add('colors','unique-palette',JSON.parse(key).join(' et '),
-    `${group[0].name} est la seule carte observée à associer ces deux couleurs.`,'',key);
+   add('colors','unique-palette','Une alliance sans pareille',
+   `${group[0].name} est la seule carte observée à unir ${JSON.parse(key).join(' et ')}. Une association qui n’a pas encore trouvé son écho.`,'',key);
  }
  for(const group of color.groups){
   const worlds=tcgCounts(group.cards);
   const known=cards.length-color.missing.length;
   if(worlds.length>=3&&group.cards.length*3<=known)
-   add('colors','palette-worlds',group.label,
-    `Cette couleur relie ${curiosityCount(group.cards.length,'carte')} dans ${curiosityCount(worlds.length,'monde')}, dont ${worlds.slice(0,2).map(([name])=>name).join(' et ')}.`,'',group.key);
+   add('colors','palette-worlds','Un pigment voyageur',
+   `La couleur ${group.label} traverse ${curiosityCount(worlds.length,'univers','univers')} sur ${curiosityCount(group.cards.length,'carte')}, dont les mondes ${worlds.slice(0,2).map(([name])=>name).join(' et ')}.`,'',group.key);
  }
  const dual=cards.filter(card=>atlasColorKeys(card)?.length===2);
  if(dual.length&&color.groups.length>=2){
   const known=cards.length-color.missing.length;
-  if(dual.length*5<=known)add('colors','two-palette',curiosityCount(dual.length,'carte bicolore','cartes bicolores'),
-   `Sur les ${curiosityCount(known,'carte')} au spectre renseigné, seules celles-ci portent deux couleurs.`,
+  if(dual.length*5<=known)add('colors','two-palette','Les alliances chromatiques',
+   `Sur ${curiosityCount(known,'carte')} au spectre renseigné, seules ${curiosityCount(dual.length,'carte')} réunissent deux couleurs.`,
    dual.length===1&&dual[0].name?`${dual[0].name} forme à elle seule ce duo chromatique.`:'');
  }
  const [game,collectible]=natureCounts(cards);
  if(game>=3&&game===collectible)
-  add('worlds','balanced-natures','À parts égales',`Parmi les cartes observées, les cartes de jeu et les cartes de collection comptent chacune ${curiosityCount(game,'exemplaire')}.`);
+  add('worlds','balanced-natures','Deux passions à parts égales',
+   `Les cartes de jeu et les cartes de collection se répondent dans un parfait équilibre : ${curiosityCount(game,'exemplaire')} de chaque nature parmi les pièces observées.`);
 }
 
-function curiosityTimeAndTreasure(context,cards,add){
+function curiosityTimeAndTreasure(context,cards,add,prestige=statsPeriodPrestigeModel(context)){
  const {rows,oldest,newest,monthGap}=releaseTimeline(cards);
  if(monthGap>=60&&oldest.name&&newest.name)
-  add('age','release-span',releaseGap(0,monthGap),
-   `C’est l’écart entre les sorties documentées de ${oldest.name} (${setDate(oldest,true)}) et ${newest.name} (${setDate(newest,true)}).`);
+  add('age','release-span','Une traversée du temps',
+   `${releaseGap(0,monthGap)} séparent les sorties documentées de ${oldest.name} (${setDate(oldest,true)}) et ${newest.name} (${setDate(newest,true)}). Votre Binder réunit ces deux époques.`);
  else if(rows.length>1&&rows.at(-1).year-rows[0].year>=5)
-  add('age','release-years',curiosityCount(rows.at(-1).year-rows[0].year,'an'),
-   `Cet écart sépare la première et la dernière année de sortie renseignée, de ${rows[0].year} à ${rows.at(-1).year}.`);
+  add('age','release-years','L’épaisseur du temps',
+   `Les années de sortie renseignées s’étendent de ${rows[0].year} à ${rows.at(-1).year}, soit ${curiosityCount(rows.at(-1).year-rows[0].year,'an')} d’écart.`);
  for(const {year,total} of rows){
-  if(total===33)add('age','release-33','33 cartes',`Exactement 33 cartes observées partagent la même année de sortie, ${year}.`,'',year);
+  if(total===33)add('age','release-33','Un millésime marqué par le 33',
+   `L’année ${year} a laissé exactement 33 cartes parmi les pièces observées. Un clin d’œil du calendrier à votre Expédition.`,'',year);
  }
  const {multiverse,convergences}=refletGroups(cards);
  const convergentCards=new Set(convergences.flatMap(group=>group.cards));
  for(const group of multiverse){
   const worlds=tcgCounts(group);
-  if(group[0].name)add('treasures','multiverse-reflet',curiosityCount(worlds.length,'monde'),
-   `L’identité de ${group[0].name} se retrouve dans ${worlds.map(([name])=>name).join(', ')}.`,
+  if(group[0].name)add('treasures','multiverse-reflet','Une identité au-delà des mondes',
+   `L’identité de ${group[0].name} résonne dans ${worlds.map(([name])=>name).join(', ')}. Une rencontre que les frontières des jeux n’ont pas empêchée.`,
    convergentCards.has(group[0])?'Une Convergence des Mondes.':'Un Reflet Multiversel.',group[0].id);
  }
  for(const [key,group] of curiosityGroups(cards,card=>norm(card.ref))){
   const worlds=tcgCounts(group);
   if(worlds.length>=2)
-   add('treasures','shared-reference',group[0].ref,
-    `Cette référence exacte apparaît dans ${worlds.map(([name])=>name).join(', ')}.`,'',key);
+   add('treasures','shared-reference','Le même numéro, d’autres mondes',
+   `La référence ${group[0].ref} apparaît aussi dans des univers différents : ${worlds.map(([name])=>name).join(', ')}. Une coïncidence inscrite dans vos archives.`,'',key);
  }
- const prestige=statsPeriodPrestigeModel(context);
  if(!prestige.complete||!(prestige.total>0)||cards.length<4)return;
  const shareFor=group=>group.reduce((sum,card)=>sum+(prestige.byId.get(String(card.id))??0),0)/prestige.total;
  const jewel=prestigeJewelRanking(cards,card=>prestige.byId.get(String(card.id)))[0];
  const average=prestige.total/cards.length;
  if(jewel?.card.name&&jewel.value>=average*3){
   const ratio=statsDisplayNumber(1).format(jewel.value/average);
-  add('prestige','jewel-gap',`${ratio} × la moyenne`,
-   `${jewel.card.name} atteint ${prestigeNumber(jewel.value)} points de Prestige pour une moyenne de ${prestigeNumber(average)} parmi les cartes observées.`,prestige.note);
+  add('prestige','jewel-gap','Le poids d’une seule carte',
+   `${jewel.card.name} atteint ${prestigeNumber(jewel.value)} points de Prestige, soit ${ratio} fois la moyenne observée (${prestigeNumber(average)} points).`,prestige.note);
  }
  const offered=cards.filter(card=>card.origin==='gift');
  if(offered.length>=2&&offered.length<cards.length&&cards.every(card=>originStatKey(card)!=='unknown')){
   const share=shareFor(offered);
-  if(share-offered.length/cards.length>=.12)add('prestige','gift-share',`${originPct(share,1)} % du Prestige`,
-   `Les cartes offertes apportent cette part du Prestige, pour ${originPct(offered.length,cards.length)} % des cartes.`,prestige.note);
+  if(share-offered.length/cards.length>=.12)add('prestige','gift-share','La force des offrandes',
+   `Les cartes offertes représentent ${originPct(offered.length,cards.length)} % des pièces, mais apportent ${originPct(share,1)} % du Prestige. Leur empreinte dépasse leur nombre.`,prestige.note);
  }
  for(const group of atlasFeatureGroups(cards,atlasPeriodDimensions.tcg).groups){
   const share=shareFor(group.cards);
   if(share>=.2&&share-group.cards.length/cards.length>=.12)
-   add('prestige','world-share',`${originPct(share,1)} % du Prestige`,
-    `${group.label} apporte cette part du Prestige avec ${curiosityCount(group.cards.length,'carte')} sur ${cards.length}.`,prestige.note,group.key);
+   add('prestige','world-share','Un univers qui pèse lourd',
+   `Avec ${curiosityCount(group.cards.length,'carte')} sur ${cards.length}, ${group.label} contribue à ${originPct(share,1)} % du Prestige observé. Son influence dépasse sa place en nombre.`,prestige.note,group.key);
  }
 }
 
@@ -170,21 +172,21 @@ function curiosityPeopleAndShops(cards,add){
  for(const [key,group] of curiosityGroups(cards,card=>card.origin==='gift'&&!anonymousGift(card)&&norm(card.donor))){
   const name=group[0].donor;
   const worlds=tcgCounts(group);
-  if(worlds.length>=2)add('companions','gift-worlds',curiosityCount(worlds.length,'monde'),
-   `Les ${curiosityCount(group.length,'carte')} offertes par ${name} proviennent de ces univers.`,'',key);
+  if(worlds.length>=2)add('companions','gift-worlds','Un Compagnon, plusieurs horizons',
+   `Les ${curiosityCount(group.length,'carte')} offertes par ${name} vous ont ouvert des fenêtres sur ${curiosityCount(worlds.length,'univers','univers')}.`,'',key);
   const {rows}=releaseTimeline(group),oldest=rows[0],newest=rows.at(-1);
-  if(oldest&&newest.year-oldest.year>=10)add('companions','gift-eras',name,
-   `Les années de sortie renseignées sur ses offrandes couvrent la période de ${oldest.year} à ${newest.year}.`,'',key);
+  if(oldest&&newest.year-oldest.year>=10)add('companions','gift-eras','Des présents venus du passé',
+   `Les dates de sortie renseignées sur les offrandes de ${name} s’étendent de ${oldest.year} à ${newest.year}. Un fragment de voyage à travers les âges.`,'',key);
  }
  for(const {name,cards:works} of illustratorRows(cards,false)){
   const worlds=tcgCounts(works);
-  if(worlds.length>=2)add('artisans','illustrated-worlds',name,
-   `Ce crédit d’illustration relie ${worlds.map(([world])=>world).join(', ')}.`,'',norm(name));
+  if(worlds.length>=2)add('artisans','illustrated-worlds','Une signature hors frontières',
+   `Le crédit de ${name} apparaît dans ${worlds.map(([world])=>world).join(', ')}. À travers votre collection, sa signature passe d’un univers à l’autre.`,'',norm(name));
   const joint=works.find(card=>cardIllustrators(card).length>1&&card.name);
   if(joint){
    const names=cardIllustrators(joint);
-   if(norm(names[0])===norm(name))add('artisans','joint-credit',joint.name,
-    `Cette carte réunit les crédits de ${names.join(' et ')} sur la même illustration.`,'',joint.id);
+   if(norm(names[0])===norm(name))add('artisans','joint-credit','Une œuvre à plusieurs mains',
+   `${joint.name} réunit sur une même carte les crédits de ${names.join(' et ')}.`,'',joint.id);
   }
  }
  const editionsByPublisher=new Map();
@@ -197,8 +199,8 @@ function curiosityPeopleAndShops(cards,add){
  const publishers=[...editionsByPublisher].sort(([a,left],[b,right])=>right.length-left.length||a.localeCompare(b,'fr'));
  for(const [name,works] of publishers){
   const count=works.length,worlds=tcgCounts(works);
-  if(worlds.length>=2)add('artisans','guild-worlds',name,
-   `Cette Guilde relie ${curiosityCount(worlds.length,'monde')} à travers ${curiosityCount(count,'carte')} portant son crédit d’édition.`,'',norm(name));
+  if(worlds.length>=2)add('artisans','guild-worlds','Une Guilde sans frontières',
+   `${name} relie ${curiosityCount(worlds.length,'univers','univers')} à travers ${curiosityCount(count,'carte')} portant son crédit d’édition.`,'',norm(name));
  }
  const shops=shopRows(cards),shared=new Map();
  for(const row of shops){
@@ -210,12 +212,12 @@ function curiosityPeopleAndShops(cards,add){
   }
   const sets=atlasFeatureGroups(row.cards,atlasPeriodDimensions.set);
   if(row.cards.length>=3&&!sets.missing.length&&sets.groups.length===row.cards.length)
-   add('shops','different-editions',row.name,
-    `Chacune des ${curiosityCount(row.cards.length,'carte')} venues de cette Échoppe correspond à une extension différente.`,'',norm(row.name));
+   add('shops','different-editions','Un comptoir aux mille décors',
+   `Chez ${row.name}, chacune des ${curiosityCount(row.cards.length,'carte')} recensées correspond à une extension différente.`,'',norm(row.name));
  }
  for(const [key,{name,shops:routes}] of shared){
-  if(routes.length>=2)add('shops','shop-routes',curiosityCount(routes.length,'Échoppe'),
-   `Plusieurs routes ont mené à ${name}, dont celles de ${routes.slice(0,2).join(' et ')}.`,'',key);
+  if(routes.length>=2)add('shops','shop-routes','Plusieurs routes, un même monde',
+   `Il existe ${curiosityCount(routes.length,'Échoppe')} documentées pour vos trouvailles de ${name}, dont ${routes.slice(0,2).join(' et ')}.`,'',key);
  }
 }
 
@@ -228,23 +230,23 @@ function curiosityChronicle(context,add){
  for(const [day,rows] of days){
   const worlds=tcgCounts(rows.map(statsScopedCard));
   if(rows.length===33||worlds.length>=4)
-   add('history','busy-day',curiosityCount(rows.length,'acquisition'),
-    `Le ${new Date(day+'T12:00:00Z').toLocaleDateString('fr-FR',{dateStyle:'long',timeZone:'Europe/Paris'})}, le Journal documente cette moisson${worlds.length>1?` dans ${curiosityCount(worlds.length,'monde')}`:''}.`,'',day);
+   add('history','busy-day','Une moisson mémorable',
+   `Le ${new Date(day+'T12:00:00Z').toLocaleDateString('fr-FR',{dateStyle:'long',timeZone:'Europe/Paris'})}, le Journal documente ${curiosityCount(rows.length,'acquisition')}${worlds.length>1?` dans ${curiosityCount(worlds.length,'univers','univers')}`:''}.`,'',day);
  }
  if(monthly){
   const discoveries=statsHomeNewFeatures(context,statsHomeDimensions[1].key);
   if(discoveries.value>=2)add('history','monthly-discoveries',
-   (discoveries.partial?'Au moins ':'')+curiosityCount(discoveries.value,'nouveau monde','nouveaux mondes'),
-   `Ces univers apparaissent pour la première fois dans les acquisitions documentées du mois, après vérification des traces antérieures du Binder.`);
+   'De nouveaux horizons',
+   `${discoveries.partial?'Au moins ':''}${curiosityCount(discoveries.value,'nouvel univers','nouveaux univers')} apparaissent pour la première fois dans les acquisitions documentées du mois, selon les traces antérieures disponibles.`);
  }
  if(!monthly&&context.collection[32]?.name){
   const card=context.collection[32],slot=binderSlot(33);
-  add('history','physical-33','La 33ᵉ place',`${card.name} occupe la page ${slot.page}, case ${slot.slot}, dans l’ordre physique du Binder.`);
+  add('history','physical-33','La 33ᵉ place',`${card.name} occupe la page ${slot.page}, case ${slot.slot} : la 33ᵉ position dans votre ordre physique. Un emplacement tout désigné pour cette aventure.`);
  }
  if(!monthly&&context.archives.complete&&context.archives.cards?.length){
   const [first]=context.archives.cards;
   if(first?.name)add('history','archive-first','Les Archives perdues',
-   `${first.name} ouvre les Archives perdues dans l’ordre des emplacements. Sa date d’acquisition reste inconnue.`);
+   `${first.name} ouvre les Archives perdues dans l’ordre des emplacements. Son arrivée demeure sans date connue, mais sa place est préservée.`);
  }
  const history=travelHistory(state.journal?.entries||[]).filter(row=>row.endedAt!==null&&row.endedAt<=context.asOf);
  const available=monthly?history.filter(row=>row.endedAt>=context.period.start&&row.endedAt<context.period.end):history;
@@ -257,16 +259,169 @@ function curiosityChronicle(context,add){
   const prior=new Set(identities);
   const discovered=tcgCounts(row.cards).filter(([name])=>!prior.has(tcgCanonical(name)));
   if(discovered.length>=1)add('explorations','new-worlds-on-route',
-   curiosityCount(discovered.length,'nouveau monde','nouveaux mondes'),
-   `À la clôture de « ${title} », le Carnet recense ${discovered.map(([name])=>name).join(', ')} parmi les univers découverts pendant cette sortie.`,'',row.id);
+   'L’appel de l’inconnu',
+   `À la clôture de « ${title} », le Carnet recense ${discovered.map(([name])=>name).join(', ')} : ${curiosityCount(discovered.length,'nouvel univers','nouveaux univers')} découverts pendant cette sortie.`,'',row.id);
  }
  if(!monthly&&available.length>=2&&available.every(row=>row.diversity!==null)){
   const ranked=[...available].sort((a,b)=>b.diversity-a.diversity);
   const [best,second]=ranked;
   if(best.diversity>=3&&best.diversity>second.diversity)
-   add('explorations','worlds-record',curiosityCount(best.diversity,'monde'),
-    `« ${best.exploration.name||exTitle(best.exploration)} » en a réuni davantage que toute autre Exploration dans les Carnets de voyage.`);
+   add('explorations','worlds-record','Une exploration sans égale',
+   `« ${best.exploration.name||exTitle(best.exploration)} » rassemble ${curiosityCount(best.diversity,'univers','univers')}, davantage que toute autre Exploration dans les Carnets de voyage.`);
  }
+}
+
+// The catalogue consumes only the atlas scope; the historical selection engine is untouched.
+// A relational model is an independent question (coverage, exclusivity, singular intersection,
+// or disproportionate affinity), not a different wording of the same result.
+const murmurAxes={
+ world:['worlds','univers',c=>atlasFeatureKeys(atlasPeriodDimensions.tcg,c)?.map(k=>[k,atlasPeriodDimensions.tcg.label(c,k)])],
+ edition:['worlds','extension',c=>atlasFeatureKeys(atlasPeriodDimensions.set,c)?.map(k=>[k,atlasPeriodDimensions.set.label(c,k)])],
+ language:['languages','langue',c=>atlasFeatureKeys(atlasPeriodDimensions.lang,c)?.map(k=>[k,atlasPeriodDimensions.lang.label(c,k)])],
+ rarity:['rarities','famille de rareté',c=>atlasFeatureKeys(atlasPeriodDimensions.rarity,c)?.map(k=>[k,atlasPeriodDimensions.rarity.label(c,k)])],
+ type:['types','finition',c=>atlasFeatureKeys(atlasPeriodDimensions.type,c)?.map(k=>[k,atlasPeriodDimensions.type.label(c,k)])],
+ color:['colors','couleur',c=>atlasFeatureKeys(atlasPeriodDimensions.color,c)?.map(k=>[k,k])],
+ year:['age','année de sortie',c=>validYear(c.year)?[[String(c.year),String(c.year)]]:[]],
+ month:['age','mois de sortie',c=>validMonth(c.month)&&validYear(c.year)?[[String(Number(c.month)),monthText(Number(c.month))]]:[]],
+ artist:['artisans','crédit d’illustration',c=>cardIllustrators(c).map(n=>[norm(n),n])],
+ publisher:['artisans','crédit d’édition',c=>cardPublishers(c).map(n=>[norm(n),n])],
+ shop:['shops','Échoppe',c=>personalOrigins.includes(c.origin)&&norm(c.shop)?[[norm(c.shop),c.shop]]:[]],
+ donor:['companions','Compagnon',c=>c.origin==='gift'&&!anonymousGift(c)&&!reservedCompanion(c.donor)?[[norm(c.donor),c.donor]]:[]],
+ origin:['history','mode d’acquisition',c=>{const k=originStatKey(c);return k==='unknown'?[]:[[k,originStatDefs.find(r=>r[0]===k)[1]]];}],
+ nature:['worlds','nature de carte',c=>[[c.tcc===true?'TCC':'TCG',c.tcc===true?'Cartes de collection':'Cartes de jeu']]]
+};
+// Titles are deliberately tailored to the two fields, rather than generated from card names.
+const murmurRelations=[
+ ['world','language','Les dialectes des mondes'],['world','rarity','Les hiérarchies du Multivers'],['world','type','Les matières des mondes'],['world','color','La roue des mondes'],['world','year','Des univers au fil des ans'],['world','month','Le calendrier des mondes'],['world','artist','Des signatures sans frontières'],['world','publisher','Les routes des Guildes'],['world','shop','Le passage des Échoppes'],['world','donor','Les mondes en partage'],['world','origin','Les portes de l’Expédition'],
+ ['edition','language','Les éditions polyglottes'],['edition','rarity','Les degrés d’exception'],['edition','type','Les visages d’une édition'],['edition','color','Les palettes des extensions'],['edition','year','Les millésimes des éditions'],['edition','month','Le mois des éditions'],['edition','artist','Les ateliers d’une extension'],['edition','publisher','Les maisons d’édition'],['edition','shop','Les routes des éditions'],['edition','donor','Les éditions offertes'],['edition','origin','Les pistes d’une extension'],
+ ['language','rarity','Les noms de l’exception'],['language','type','La langue des finitions'],['language','color','La couleur des mots'],['language','year','Les voix du passé'],['language','month','Un calendrier polyglotte'],['language','artist','Le langage des artistes'],['language','publisher','Les voix des Guildes'],['language','shop','Les comptoirs polyglottes'],['language','donor','Les voix des Compagnons'],['language','origin','Les langues en voyage'],['language','nature','Deux façons de collectionner'],
+ ['rarity','type','Le rang et la matière'],['rarity','color','Les teintes de l’exception'],['rarity','year','Les raretés d’autrefois'],['rarity','month','Le calendrier de l’exception'],['rarity','artist','La signature des raretés'],['rarity','publisher','Les Guildes et l’exception'],['rarity','shop','Les comptoirs de l’exception'],['rarity','donor','De rares offrandes'],['rarity','origin','Les chemins de la rareté'],['rarity','nature','L’exception sous deux formes'],
+ ['type','color','La lumière des couleurs'],['type','year','Les matières à travers le temps'],['type','month','Les saisons des finitions'],['type','artist','Le geste et la matière'],['type','publisher','Les finitions des Guildes'],['type','shop','Les matières en vitrine'],['type','donor','Des présents aux mille reflets'],['type','origin','Les chemins de la matière'],['type','nature','Les reflets du jeu et de l’art'],
+ ['color','year','Les couleurs des époques'],['color','month','La ronde des couleurs'],['color','artist','Les affinités chromatiques'],['color','publisher','Les nuances des Guildes'],['color','shop','Les palettes des Échoppes'],['color','donor','Les couleurs de la générosité'],['color','origin','Les pigments du voyage'],['color','nature','Deux palettes à collectionner'],
+ ['year','artist','Des signatures à travers les âges'],['year','publisher','Les Guildes au fil du temps'],['year','shop','Les Échoppes du Temps'],['year','donor','Des souvenirs d’autres époques'],['year','origin','Le passé retrouvé'],['year','nature','Des générations de cartes'],['month','artist','Le rendez-vous des artistes']
+];
+function murmurRelationsFor(cards,add){
+ // Precompute the memberships once, deduplicating multi-credit and bicolour groups.
+ const rows=cards.map(card=>Object.fromEntries(Object.entries(murmurAxes).map(([id,[,,extract]])=>[
+  id,[...new Map((extract(card)||[]).filter(([key,label])=>key&&label)).entries()]
+ ])));
+ for(const [a,b,title] of murmurRelations){
+  const [theme,kindA]=murmurAxes[a],kindB=murmurAxes[b][1];
+  const describe=(kind,label)=>`la rubrique « ${label} » (${kind})`;
+  const aLabel=x=>describe(kindA,x.label),bLabel=x=>describe(kindB,x.label);
+  const plural={world:'univers',edition:'extensions',language:'langues',rarity:'familles de rareté',type:'finitions',color:'couleurs',year:'années de sortie',month:'mois de sortie',artist:'crédits d’illustration',publisher:'crédits d’édition',shop:'Échoppes',donor:'Compagnons',origin:'modes d’acquisition',nature:'natures de carte'}[b];
+  const left=new Map(),right=new Map(),edges=new Map();let total=0;
+  const group=(map,key,label)=>{if(!map.has(key))map.set(key,{key,label,n:0,links:new Map()});return map.get(key);};
+  for(const row of rows){
+   if(!row[a].length||!row[b].length)continue;
+   total++;
+   for(const [key,label] of row[a])group(left,key,label).n++;
+   for(const [key,label] of row[b])group(right,key,label).n++;
+   for(const [ak,al] of row[a])for(const [bk,bl] of row[b]){
+    const A=left.get(ak),B=right.get(bk),id=JSON.stringify([ak,bk]);
+    if(!edges.has(id))edges.set(id,{A,B,n:0});
+    edges.get(id).n++;A.links.set(bk,B);B.links.set(ak,A);
+   }
+  }
+  if(total<6||left.size<2||right.size<2)continue;
+  const scope='Parmi les cartes où ces deux renseignements sont connus.';
+  const emit=(kind,headline,body,subject)=>add(theme,`murmur-${a}-${b}-${kind}`,headline,body,scope,subject);
+  const orderedEdges=[...edges.values()].sort((x,y)=>y.n-x.n);
+  // Coverage is about the repertoire, regardless of frequency.
+  const cover=[...left.values()].find(x=>right.size>=(b==='nature'?2:3)&&x.links.size===right.size&&x.n*2<=total);
+  if(cover)emit('coverage',title,`Sur seulement ${curiosityCount(cover.n,'carte')} liées à ${aLabel(cover)}, vous retrouvez tout le répertoire documenté de ${right.size} ${plural}.`,cover.key);
+  // Exclusivity requires every observed membership of B to belong to just A.
+  const exclusive=orderedEdges.find(e=>e.n>=2&&e.B.links.size===1&&e.n===e.B.n&&e.A.n<total);
+  if(exclusive){const {A,B,n}=exclusive;emit('exclusive',`${title} · Un lien exclusif`,`Les ${curiosityCount(n,'carte')} associées à ${bLabel(B)} ont une autre particularité en commun : ${aLabel(A)}. C’est leur seul point de rattachement documenté dans cette catégorie.`,[A.key,B.key]);}
+  // A singular intersection is only remarkable when both margins have other cards.
+  const singular=orderedEdges.find(e=>e.n===1&&e.A.n>=4&&e.B.n>=4);
+  if(singular){const {A,B}=singular;emit('intersection',`${title} · Le point de rencontre`,`Les chemins de ${aLabel(A)} et de ${bLabel(B)} se croisent sur une seule carte. Pourtant, leurs traces respectives s’étendent à ${A.n} et ${B.n} pièces.`,[A.key,B.key]);}
+  // Affinity compares independent groups (inside A versus outside A), not a rank or count.
+  const affinity=orderedEdges.map(e=>({...e,inside:e.n/e.A.n,outside:(e.B.n-e.n)/(total-e.A.n)}))
+   .filter(e=>e.n>=3&&e.A.n>=4&&total-e.A.n>=4&&e.B.links.size>=2&&e.inside-e.outside>=.4&&e.inside>=.6)
+   .sort((x,y)=>(y.inside-y.outside)-(x.inside-x.outside))[0];
+  if(affinity){const {A,B,n,inside,outside}=affinity;emit('affinity',`${title} · Une affinité singulière`,`Pour ${aLabel(A)}, ${bLabel(B)} apparaît sur ${Math.round(inside*100)} % des ${curiosityCount(A.n,'carte')}, contre ${Math.round(outside*100)} % hors de ce groupe. Une affinité qui se dessine dans vos archives.`,[A.key,B.key]);}
+ }
+}
+function murmurIndividual(context,cards,add,prestige=statsPeriodPrestigeModel(context)){
+ const count=cards.length, name=c=>c?.name||'', labelled=cards.filter(c=>name(c));
+ const dated=cards.filter(c=>validYear(c.year)), years=[...new Set(dated.map(c=>Number(c.year)))].sort((a,b)=>a-b);
+ const exact=dated.filter(c=>validMonth(c.month));
+ const fmtMonth=c=>`${monthText(Number(c.month))} ${c.year}`;
+ const byMonth=curiosityGroups(exact,c=>String(Number(c.month)));
+ const yearsMissing=years.slice(1).map((y,i)=>[years[i],y]).sort((a,b)=>(b[1]-b[0])-(a[1]-a[0]))[0];
+ if(yearsMissing&&yearsMissing[1]-yearsMissing[0]>=3)add('age','murmur-year-silence','Les années silencieuses',`Entre ${yearsMissing[0]} et ${yearsMissing[1]}, aucune année intermédiaire n’apparaît parmi vos dates de sortie renseignées : ${yearsMissing[1]-yearsMissing[0]-1} années sans trace documentée.`);
+ if(years.length>=4&&years.at(-1)-years[0]+1===years.length)add('age','murmur-year-continuity','Le fil du temps',`De ${years[0]} à ${years.at(-1)}, aucune année ne manque à votre chronologie de sortie : ${years.length} années consécutives sont représentées.`);
+ const decades=curiosityGroups(dated,c=>String(Math.floor(Number(c.year)/10)*10));
+ if(decades.size>=3)add('age','murmur-decades','Des générations de papier',`Vos dates de sortie renseignées traversent ${curiosityCount(decades.size,'décennie')} différentes, des années ${Math.floor(years[0]/10)*10} aux années ${Math.floor(years.at(-1)/10)*10}.`);
+ const months=[...byMonth.keys()].map(Number);
+ if(months.length===12)add('age','murmur-calendar-complete','Une année sans page blanche','Les douze mois du calendrier sont représentés parmi vos dates de sortie renseignées, toutes années confondues.');
+ const birthday=[...curiosityGroups(exact,c=>`${c.year}-${Number(c.month)}`).values()].find(g=>g.length>=2&&tcgCounts(g).length>=2);
+ if(birthday)add('age','murmur-same-month','Des naissances sous un même ciel',`${curiosityCount(birthday.length,'carte')} issues de ${curiosityCount(tcgCounts(birthday).length,'univers','univers')} partagent le même mois et la même année de sortie : ${fmtMonth(birthday[0])}.`);
+ const sameMonth=[...byMonth.values()].find(g=>new Set(g.map(c=>Number(c.year))).size>=5);
+ if(sameMonth)add('age','murmur-month-anniversary','Les échos d’un même mois',`Le mois de ${monthText(Number(sameMonth[0].month))} résonne sur ${curiosityCount(new Set(sameMonth.map(c=>Number(c.year))).size,'année')} de sortie différentes parmi vos cartes datées.`);
+ const numeric=labelled.filter(c=>/^\d+\/\d+$/.test(String(c.ref||'').trim())).map(c=>({c,parts:c.ref.trim().split('/').map(Number)})).filter(({parts:[n,d]})=>n>0&&d>=n&&Number.isSafeInteger(n)&&Number.isSafeInteger(d));
+ const exactHalf=numeric.find(({parts:[n,d]})=>n*2===d);
+ if(exactHalf)add('treasures','murmur-ref-half','Au milieu du chemin',`La référence imprimée ${exactHalf.c.ref} de ${name(exactHalf.c)} place son numérateur exactement à la moitié du total indiqué.`);
+ const firstThird=numeric.find(({parts:[n,d]})=>n*3===d);
+ if(firstThird)add('treasures','murmur-ref-third','La fraction parfaite',`Sur ${name(firstThird.c)}, la référence ${firstThird.c.ref} forme exactement un tiers. Une petite symétrie arithmétique imprimée sur le carton.`);
+ const denom=curiosityGroups(numeric,x=>String(x.parts[1]));
+ const denominator=[...denom.values()].find(g=>g.length>=2&&tcgCounts(g.map(x=>x.c)).length>=2);
+ if(denominator)add('treasures','murmur-shared-denominator','Le même horizon numérique',`Des références de ${curiosityCount(tcgCounts(denominator.map(x=>x.c)).length,'univers','univers')} différents partagent le même dénominateur imprimé : ${denominator[0].parts[1]}.`);
+ const zero=labelled.filter(c=>/^0+33\b/.test(String(c.ref||'').trim()));
+ if(zero.length>=2)add('treasures','murmur-leading-zero','Les zéros du 33',`${curiosityCount(zero.length,'carte')} portent une référence commençant par 33 précédé d’au moins un zéro. Ces zéros font partie de leur identité imprimée.`);
+ const bilingual=labelled.find(c=>cardIllustrators(c).length===2&&cardPublishers(c).length===2);
+ if(bilingual)add('artisans','murmur-double-double','Quatre signatures',`${name(bilingual)} rassemble deux crédits d’illustration et deux crédits d’édition, sur une seule fiche.`);
+ const independent=cards.filter(c=>c.selfPublished===true&&cardIllustrators(c).length);
+ if(independent.length)add('artisans','murmur-independent','En dehors des Guildes',`${curiosityCount(independent.length,'carte')} identifiée${independent.length===1?'':'s'} comme autoéditée${independent.length===1?'':'s'} conserve${independent.length===1?'':'nt'} néanmoins un crédit d’illustration.`);
+ const uncredited=cards.filter(c=>c.illustratorUncredited===true&&cardPublishers(c).length);
+ if(uncredited.length>=2)add('artisans','murmur-uncredited','Les œuvres sans signature',`${curiosityCount(uncredited.length,'carte')} portent un crédit d’édition, mais leur absence de crédit d’illustration est explicitement documentée.`);
+ const colorless=cards.filter(c=>atlasColorKeys(c)?.length===0);
+ const chromatic=cards.filter(c=>atlasColorKeys(c)?.length>0);
+ if(colorless.length>=2&&chromatic.length>=2)add('colors','murmur-colorless','Au-delà du spectre',`${curiosityCount(colorless.length,'carte')} sont explicitement renseignées sans couleur, à côté de ${curiosityCount(chromatic.length,'carte')} au spectre coloré.`);
+ const paired=cards.filter(c=>atlasColorKeys(c)?.length===2);
+ const palette=curiosityGroups(paired,c=>JSON.stringify([...atlasColorKeys(c)].sort()));
+ if(palette.size>=3&&paired.length===palette.size)add('colors','murmur-palette-no-repeat','Des duos sans répétition',`Vos ${curiosityCount(paired.length,'carte bicolore','cartes bicolores')} documentées forment toutes des associations de couleurs différentes.`);
+ const nature=natureCounts(cards);
+ if(nature.every(n=>n>0)){
+  const yGame=cards.filter(c=>!c.tcc&&validYear(c.year)).map(c=>Number(c.year));
+  const yCollect=cards.filter(c=>c.tcc===true&&validYear(c.year)).map(c=>Number(c.year));
+  if(yGame.length&&yCollect.length&&Math.min(...yGame)!==Math.min(...yCollect))add('age','murmur-nature-oldest','Deux histoires parallèles',`La plus ancienne année de sortie renseignée côté jeu est ${Math.min(...yGame)} ; côté collection, elle est ${Math.min(...yCollect)}. Deux chronologies qui se rencontrent dans votre Binder.`);
+ }
+ const gift=cards.filter(c=>c.origin==='gift');
+ const anonymous=gift.filter(anonymousGift);
+ if(anonymous.length&&anonymous.length<gift.length)add('companions','murmur-anonymous-share','Les mains invisibles',`Parmi vos ${curiosityCount(gift.length,'carte offerte','cartes offertes')}, ${curiosityCount(anonymous.length,'carte')} ${anonymous.length===1?'n’est associée':'ne sont associées'} à aucun Compagnon nommé.`);
+ const editions=atlasFeatureGroups(cards,atlasPeriodDimensions.set).groups;
+ const sameSet=editions.find(e=>e.cards.length>=3&&e.cards.every(c=>validYear(c.year)&&validMonth(c.month))&&new Set(e.cards.map(c=>`${c.year}-${Number(c.month)}`)).size>=2);
+ if(sameSet)add('age','murmur-edition-calendar','Une édition, plusieurs dates',`« ${sameSet.label} » réunit ${curiosityCount(sameSet.cards.length,'carte')} aux dates de sortie renseignées sur des mois calendaires différents. Les fiches conservent chacune leur date.`);
+ if(context.mode!=='monthly'){
+  const slotFor=i=>binderSlot(i+1);
+  const first=cards[0],last=cards.at(-1);
+  if(count>=12&&name(first)&&name(last)&&tcgCanonical(first.tcg)&&tcgCanonical(first.tcg)===tcgCanonical(last.tcg))add('history','murmur-first-last-world','Le retour aux origines',`La première et la dernière pièce dans l’ordre physique du Binder, ${name(first)} et ${name(last)}, appartiennent au même univers : ${first.tcg}.`);
+  const slots=cards.map((c,i)=>({c,i,slot:slotFor(i)}));
+  const same=slots.find((x,i)=>i>0&&x.slot.binder===slots[i-1].slot.binder&&x.slot.page===slots[i-1].slot.page&&name(x.c)&&name(slots[i-1].c)&&validYear(x.c.year)&&validYear(slots[i-1].c.year)&&Math.abs(Number(x.c.year)-Number(slots[i-1].c.year))>=15);
+  if(same)add('history','murmur-neighbor-years','Deux époques côte à côte',`Dans le classeur ${same.slot.binder}, page ${same.slot.page}, ${name(slots[same.i-1].c)} et ${name(same.c)} se suivent dans l’ordre physique malgré ${Math.abs(Number(same.c.year)-Number(slots[same.i-1].c.year))} années d’écart entre leurs années de sortie.`);
+  const mirrored=slots.find((x,i)=>i>0&&x.slot.binder===slots[i-1].slot.binder&&x.slot.page===slots[i-1].slot.page&&name(x.c)&&name(slots[i-1].c)&&norm(x.c.ref)&&norm(x.c.ref)===norm(slots[i-1].c.ref)&&tcgCanonical(x.c.tcg)&&tcgCanonical(slots[i-1].c.tcg)&&tcgCanonical(x.c.tcg)!==tcgCanonical(slots[i-1].c.tcg));
+  if(mirrored)add('history','murmur-neighbor-ref','Le hasard des emplacements',`Deux emplacements consécutifs du classeur ${mirrored.slot.binder}, page ${mirrored.slot.page}, abritent ${name(slots[mirrored.i-1].c)} et ${name(mirrored.c)} : deux univers, une même référence renseignée (${mirrored.c.ref}).`);
+  const physical=slots.find(x=>x.i>0&&(x.i+1)%33===0&&x.i!==32&&name(x.c));
+  if(physical)add('history','murmur-multiple-position','Un rendez-vous avec le 33',`${name(physical.c)} occupe la ${physical.i+1}ᵉ position dans l’ordre physique : exactement ${(physical.i+1)/33} fois 33.`);
+ }
+ if(prestige.complete&&prestige.total>0&&count>=4&&cards.every(c=>Number.isFinite(prestige.byId.get(String(c.id))))){
+  const ordered=cards.map(c=>({c,v:prestige.byId.get(String(c.id))})).sort((a,b)=>b.v-a.v);
+  const [top,second]=ordered,low=ordered.at(-1),avg=prestige.total/count;
+  if(name(top.c)&&name(second.c)&&second.v>0&&top.v>=second.v*1.5)add('prestige','murmur-top-second','Le Joyau et son poursuivant',`${name(top.c)} possède ${statsDisplayNumber(2).format(top.v/second.v)} fois le Prestige de ${name(second.c)}, la pièce qui le suit au classement observé.`,prestige.note);
+  if(low.v>0&&top.v>=low.v*10&&name(low.c)&&name(top.c))add('prestige','murmur-extreme-ratio','Deux extrêmes du Prestige',`Le Prestige de ${name(top.c)} est ${statsDisplayNumber(1).format(top.v/low.v)} fois celui de ${name(low.c)}. Deux pièces qui participent pourtant à la même aventure.`,prestige.note);
+  const above=ordered.filter(x=>x.v>avg).length;
+  if(above>0&&above*3<=count)add('prestige','murmur-above-mean','Une élite discrète',`Seules ${curiosityCount(above,'carte')} sur ${count} dépassent le Prestige moyen de ${prestigeNumber(avg)} points.`,prestige.note);
+  let sum=0,k=0;while(k<ordered.length&&sum<prestige.total/2){sum+=ordered[k++].v;}
+  if(k>=2&&k*3<=count)add('prestige','murmur-half-prestige','Le noyau du Prestige',`En réunissant les ${k} pièces les mieux classées, vous atteignez au moins la moitié du Prestige des ${curiosityCount(count,'carte')} observées. Les ${k-1} premières ne suffisent pas.`,prestige.note);
+  const tie=ordered.filter(x=>x.v===top.v);
+  if(tie.length>=2&&tie.length<count&&tie.every(x=>name(x.c)))add('prestige','murmur-top-tie','Un sommet partagé',`${curiosityCount(tie.length,'carte')} se partagent la valeur maximale de Prestige observée : ${prestigeNumber(top.v)} points chacune.`,prestige.note);
+ }
+ const origin=originRows(cards).filter(r=>r.k!=='unknown'&&r.n>0);
+ if(origin.length>=3&&origin.every(r=>r.n===origin[0].n))add('history','murmur-origin-balance','Des chemins à parts égales',`${origin.length} modes d’acquisition renseignés ont exactement le même poids en nombre de cartes : ${curiosityCount(origin[0].n,'carte')} chacun.`);
+ const shop=shopRows(cards).find(x=>new Set(x.cards.map(c=>c.origin)).size===3);
+ if(shop)add('shops','murmur-shop-three-routes','Les trois voies du comptoir',`Vous avez trouvé chez ${shop.name} des cartes par chacun des trois modes documentés d’acquisition personnelle : achat, fouille et booster.`);
 }
 
 const curiosityStaticItems=new WeakMap();
@@ -281,20 +436,23 @@ function curiosityPool(context){
   let staticItems=curiosityStaticItems.get(atlas);
   if(!staticItems){
    curiosityDiversity(cards,distributions,add);
+   murmurRelationsFor(cards,add);
    const diversity=items.splice(0);
    curiosityPeopleAndShops(cards,add);
    staticItems={diversity,people:items.splice(0)};
    curiosityStaticItems.set(atlas,staticItems);
   }
   items.push(...staticItems.diversity);
-  curiosityTimeAndTreasure(context,cards,add);
+  const prestige=statsPeriodPrestigeModel(context);
+  curiosityTimeAndTreasure(context,cards,add,prestige);
+  murmurIndividual(context,cards,add,prestige);
   items.push(...staticItems.people);
  }
  curiosityChronicle(context,add);
  if(!items.length&&cards.length===1){
   const [card]=cards;
-  if(card.name&&validYear(card.year))add('age','sole-dated-card',card.name,
-   `La seule carte observée est issue d’une édition sortie en ${setDate(card,true)}.`);
+  if(card.name&&validYear(card.year))add('age','sole-dated-card','Le premier témoin du temps',
+   `${card.name}, seule carte observée, provient d’une édition sortie en ${setDate(card,true)}. Une première trace temporelle à conserver.`);
  }
  if(!items.length)add('history','empty','',
   context.mode==='monthly'?'Les traces documentées de ce mois ne révèlent pas encore de curiosité.':
