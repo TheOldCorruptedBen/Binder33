@@ -195,7 +195,7 @@ function constellationSummary(rows=constellationRows(),month=''){
 function constellationLatest(rows){
  const row=rows.at(-1);
  return '<section class="stat-panel b33-constellation-latest"><h3>Dernière Constellation inscrite</h3>'+(row?
-  '<article style="--star:'+constellationFamilies[row.family].tone+'"><h4>'+esc(constellationName(row))+'</h4>'+constellationDetail(row)+'</article>':
+  '<div class="b33-constellation-latest-detail" style="--star:'+constellationFamilies[row.family].tone+'"><h4>'+esc(constellationName(row))+'</h4>'+constellationDetail(row)+'</div>':
   '<p class="muted">Aucune Constellation inscrite sur ce périmètre.</p>')+'</section>';
 }
 function constellationDiagram(row,personalReferences=false){
