@@ -167,13 +167,18 @@ function binderLayout(binder) {
  return {slots,pageCount,pages:Array.from({length:pageCount},(_,i)=>i+1).filter(page=>!reserved.includes(page))};
 }
 
-function binderSlot(position) {
+function binderRawSlot(position) {
  let remaining=position-1;
  for(let binder=1;;binder++){
   const layout=binderLayout(binder),capacity=layout.pages.length*layout.slots;
   if(remaining<capacity)return {binder,page:layout.pages[Math.floor(remaining/layout.slots)],slot:remaining%layout.slots+1};
   remaining-=capacity;
  }
+}
+
+function binderSlot(position){
+ if(!Number.isInteger(position)||position<1)return binderRawSlot(position);
+ return constellationPhysicalSlot(position);
 }
 
 function binderOccupancy(cards, location=memoryLocation) {
@@ -184,7 +189,8 @@ function binderOccupancy(cards, location=memoryLocation) {
   if(!volumes.has(binder))volumes.set(binder,new Map());
   const pages=volumes.get(binder);
   if(!pages.has(page))pages.set(page,new Set());
-  pages.get(page).add(slot);
+  const footprint=constellationFootprint({binder,page,slot},card.oversize===true)||[{binder,page,slot}];
+  for(const pocket of footprint)pages.get(page).add(pocket.slot);
  });
  return volumes;
 }
@@ -511,6 +517,7 @@ function showNextBinderCelebration() {
   dialog.remove();
   binderCelebrationOpen=false;
   showNextBinderCelebration();
+  constellationDrain();
   showAchievementToast();
  },{once:true});
  dialog.showModal();

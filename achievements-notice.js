@@ -103,6 +103,8 @@ function achievementNoticeVisibility() {
     toast.classList.toggle('is-paused', Boolean(achievementNoticeBlocked()));
     toast.classList.toggle('is-covered', Boolean(document.querySelector('dialog[open]:not(.b33-achievement-ceremony),.daily-echo,.archive-animation')));
   } else if (state) {
+    constellationDrain();
+    if(constellationCeremonyRunning)return;
     prestigeHonorPresentation();
     showAchievementToast();
   }

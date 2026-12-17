@@ -630,6 +630,7 @@ function treasureOpenScope(button){
 }
 
 function bindTreasurePeriod(panel){
+ panel.querySelector('[data-constellation-open]')?.addEventListener('click',event=>presentBinderDestination(event,()=>{constellationReturnTop=binderDocumentScroller().scrollTop;showStatsSection('constellations');binderDocumentScroller().scrollTop=0;}));
  const universe=panel.querySelector('[data-treasure-universe]');
  if(universe)universe.onchange=()=>{
   treasureWorld=universe.value;

@@ -11,7 +11,7 @@ let statsTemporalSelection=readStatsTemporalSelection();
 let statsTemporalDisplayedDay='',statsTemporalDisplayedMonth='';
 
 function statsTemporalAccessible(){
- return ['stats','sky','shop-map'].includes(page)&&!rpgSanctionActive('stats');
+ return ['stats','sky','shop-map'].includes(page)&&!(page==='stats'&&statsSection==='constellations')&&!rpgSanctionActive('stats');
 }
 
 const statsPrismGlyphs={

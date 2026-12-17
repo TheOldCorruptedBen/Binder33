@@ -6,6 +6,7 @@ const binderRoutes = new Map([
  ['#/statistiques/mondes',{page:'stats',stats:'worlds'}],
  ['#/statistiques/compagnons',{page:'stats',stats:'companions'}],
  ['#/statistiques/tresors',{page:'stats',stats:'treasures'}],
+ ['#/statistiques/tresors/constellations',{page:'stats',stats:'constellations'}],
  ['#/statistiques/artisans',{page:'stats',stats:'artisans'}],
  ['#/statistiques/echos-du-temps',{page:'stats',stats:'time'}],
  ['#/statistiques/chroniques',{page:'stats',stats:'chronicles'}],

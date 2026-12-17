@@ -5,15 +5,11 @@ let ascensionReleaseEpoch=null,ascensionEventSequence=0,ascensionPrompted=null,a
 // Release-specific resource is version pinned by SRI in the final packaging process.
 // A missing/unverified timestamp must not invent an activation date.
 async function ascensionResolveRelease(){
- if(Number.isFinite(state?.rpg?.ascension?.releaseAt)){ascensionReleaseEpoch=state.rpg.ascension.releaseAt;ascensionJournalInstall();return;}
- try{
-  const response=await fetchBinderData('ascension-v3.12.0-release.json');
-  if(!response.ok)return;
-  const marker=await response.json(),stamp=Date.parse(response.headers.get('Last-Modified')||'');
-  if(marker.release!=='3.12.0'||!Number.isFinite(stamp)||stamp>Date.now())return;
-  ascensionReleaseEpoch=stamp;ascensionJournalInstall();
- }catch(_){/* Offline: do not infer a production date. */}
+ // Historical avènement verified by the 17 December publication record.
+ ascensionReleaseEpoch=Date.parse('2026-12-17T16:12:16+01:00');
+ ascensionJournalInstall();
 }
+
 function ascensionStore(){const r=state?.rpg;if(!r?.awake)return null;if(!r.ascension&&Number.isFinite(ascensionReleaseEpoch))r.ascension=ascensionCore.makeState(ascensionReleaseEpoch);return r.ascension||null;}
 function ascensionLegacyDailyExtension(now=Date.now()){const r=state?.rpg,q=r?.quests?.daily,x=r?.dailyExtension;return Boolean(q&&q.kind!=='ascension'&&!q.done&&!q.failed&&x?.period===q.period&&now<x.until);}
 function ascensionEnabled(c,now=Date.now()){const a=ascensionStore();return Boolean(a&&now>=ascensionCore.activation(c,a.releaseAt)&&!(c==='daily'&&ascensionLegacyDailyExtension(now)));}
@@ -156,7 +152,7 @@ function ascensionBindPlayer(){const root=document.querySelector('#view');if(!ro
 function ascensionEchoPending(){const a=state?.rpg?.ascension;if(!a)return null;return Object.keys(a.echoes).sort().find(d=>!a.echoAcknowledged?.[d]&&a.echoes[d]?.length)||null;}
 function ascensionEchoMarkup(d){const a=state?.rpg?.ascension;return (a?.echoes[d]||[]).filter(r=>r.xp>0).map(r=>`<div>Quête ${r.cadence==='weekly'?'hebdomadaire':'mensuelle'} terminée : +${r.xp.toLocaleString('fr-FR')} XP.</div>`).join('');}
 function ascensionEchoAcknowledge(d){const a=state?.rpg?.ascension;if(!a?.echoes[d]?.length||a.echoAcknowledged?.[d])return; (a.echoAcknowledged??={})[d]=true;savePlayerBookkeeping();}
-function ascensionJournalInstall(){if(!Number.isFinite(ascensionReleaseEpoch))return;const date=new Date(ascensionReleaseEpoch),parts=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23',timeZoneName:'longOffset'}).formatToParts(date).map(p=>[p.type,p.value]));const offset=parts.timeZoneName.replace('GMT','');if(!/^[-+]\d\d:\d\d$/.test(offset))return;const at=`${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}:${parts.second}${offset}`;journalEras[binderRelease]={title:'Les Voies de l’Ascension',at,art:'ascension-ways',story:['Le Système ne se contentait plus d’observer le Joueur. Les Archives s’ouvrirent sur des chemins que nul registre ne pouvait encore décrire.','Le Joueur conservait chaque trésor, chaque trace et chaque victoire. Au-delà des Fondations, des lois nouvelles scellaient les passages de l’Expédition.','Les voies ne se révéleraient qu’à celui qui les traverserait.']};}
+function ascensionJournalInstall(){if(!Number.isFinite(ascensionReleaseEpoch))return;const date=new Date(ascensionReleaseEpoch),parts=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23',timeZoneName:'longOffset'}).formatToParts(date).map(p=>[p.type,p.value]));const offset=parts.timeZoneName.replace('GMT','');if(!/^[-+]\d\d:\d\d$/.test(offset))return;const at=`${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}:${parts.second}${offset}`;journalEras['3.12.0']={title:'Les Voies de l’Ascension',at,art:'ascension-ways',story:['Le Système ne se contentait plus d’observer le Joueur. Les Archives s’ouvrirent sur des chemins que nul registre ne pouvait encore décrire.','Le Joueur conservait chaque trésor, chaque trace et chaque victoire. Au-delà des Fondations, des lois nouvelles scellaient les passages de l’Expédition.','Les voies ne se révéleraient qu’à celui qui les traverserait.']};}
 function ascensionJournalContent(e){if(e.kind!=='ascension-adventure')return null;return [esc(e.title||'Aventure de l’Expédition'),`<p>${esc(e.cadence==='weekly'?'Hebdomadaire':'Mensuelle')} · ${esc(e.period||'')}</p><p>${esc(e.verdict||'Terminée')} · +${Number(e.xp||0)} XP</p>${(e.rewards||[]).map(name=>'<p>'+esc(name)+'</p>').join('')}`];}
 
 function ascensionGlobalBanner(){const u=state?.rpg?.urgent,header=document.querySelector('header');let b=document.querySelector('#ascension-transmission');const show=u?.kind==='ascensionUrgent'&&(['pending','accepted'].includes(u.status)||u.status==='generated'&&(u.substitute||ascensionCore.urgentWindow(u.nature,Date.now()))||u.done&&u.status!=='notPresented'&&!u.resultShown);if(!show){b?.remove();return;}if(!b){b=document.createElement('button');b.id='ascension-transmission';b.className='rpg-emergency';b.onclick=ascensionUrgentDialog;header?.after(b);}b.textContent=u.done?'Transmission résolue : consulter le verdict':'Transmission urgente disponible';}

@@ -110,7 +110,7 @@ function treasuresGallery(context=statsTemporalContext()){
  const model=treasurePeriodModel(context);
  const content=model.monthly?treasureMonthlySections(model):treasureGlobalSections(model);
  return `<div data-treasure-period="${esc(statsHomePeriodKey(context))}">
-  ${treasureOverview(model)}${treasureJewels(model)}${content}${treasureFootprintMarkup(model)}
+  ${treasureOverview(model)}${treasureJewels(model)}${content}${treasureFootprintMarkup(model)}${constellationSummary()}
  </div>`;
 }
 function watchTreasuresGallery(gallery){

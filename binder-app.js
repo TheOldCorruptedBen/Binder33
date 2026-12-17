@@ -1,6 +1,6 @@
 // Single public version after the System awakening.
-const binderRelease = '3.12.0';
-const binderDevelopmentCount = 443;
+const binderRelease = '3.13.0';
+const binderDevelopmentCount = 444;
 const binderEra = 'Les Voies de l’Ascension';
 function binderVersion() { return binderRelease; }
 const fields={ref:'Référence',name:'Nom',rarity:'Rareté',type:'Type',tcg:'TCG',publisher:'Éditeur',illustrator:'Illustrateur',set:'Set',lang:'Langue',notes:'Notes'}, keys=['tcg','set','rarity','type','lang','publisher','illustrator'];const optionalCardLists=new Set(['publisher','illustrator']);let state,page='collection',query='',sort='binder',filters={},currentPage=1,pageSize=33;const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])), norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim(), ordered=a=>[...new Set(a)].sort((a,b)=>a.localeCompare(b,'fr',{numeric:true,sensitivity:'base'}));
@@ -27,15 +27,17 @@ function setPrestigeReferenceTier(kind,universeId,nativeId,expectedTier,tier){
  const row=state.prestigeReferences?.[kind].associations.find(item=>item.universeId===universeId&&item.nativeId===nativeId);
  if(!row||row.tier!==expectedTier)throw new Error('Cette association a changé. Rouvrez le palier.');
  if(row.tier===tier)return;
- const previousTier=row.tier, capsules=state.capsules;
+ const previousTier=row.tier, capsules=state.capsules, celestialLedger=structuredClone(state.constellations), oldAchievements=[...state.achievements];
  row.tier=tier;
  prestigeReferenceRevision++;
  try{
   prestigeRefreshOpenCapsule();
+  constellationSync();
   persistBinderMetadata();
  }catch(error){
   row.tier=previousTier;
   state.capsules=capsules;
+  state.constellations=celestialLedger;state.achievements=oldAchievements;
   prestigeReferenceRevision++;
   throw error;
  }
@@ -77,6 +79,7 @@ function saveBinderState(quietProgression, preserveArchives, playerOnly){
  journalDiscoveriesSync(preserveArchives);
  const previousTreasureHistory=state.treasureHistory;
  treasureCaptureSave();
+ constellationSync();
  let snapshot=JSON.stringify(state);
  if(snapshot===savedBinderState)return;
  try{
@@ -1605,8 +1608,9 @@ function showStatsSection(section,context=statsTemporalContext()){
  const root=$('#view');
  const {panels,scroll,keepAll}=statsVisit;
  const previous=root.querySelector(':scope > [data-stats-section]:not([hidden])');
- const panel=panels.get(section);
+ let panel=panels.get(section);
  if(keepAll){
+  if(!panel){mountStatsPanel(section,context);panel=panels.get(section);}
   for(const [key,element] of panels)element.hidden=key!==section;
  }else if(previous!==panel||!panel){
   if(previous){
@@ -1632,6 +1636,7 @@ function showStatsSection(section,context=statsTemporalContext()){
  watchStatVisuals(panels.get(section));
  systemFragmentSchedule();
 }
+let constellationReturnTop=0;
 function openStatsSection(section){
  if(rpgSanctionScreen('stats')){releaseStatsVisit();return;}
  companionArcadeReturn=null;
@@ -1671,6 +1676,7 @@ function openStatsSection(section){
 }
 function closeStatsSection(){
  const section=statsSection;
+ if(section==='constellations'){if(binderBackTo('#/statistiques/tresors',()=>{showStatsSection('treasures');binderDocumentScroller().scrollTop=constellationReturnTop;}))return;showStatsSection('treasures');binderDocumentScroller().scrollTop=constellationReturnTop;return;}
  if(section==='knowledge'&&companionBackFromArcade())return;
  if(section==='companions'&&companionSelected){companionBack();return;}
  if(section==='artisans'&&(artisanProfileKey||artisanRegistryKind)){artisanBack();return;}
@@ -1725,6 +1731,7 @@ const statsChapterClasses={
 };
 
 function statsPanelMarkup(section,context){
+ if(section==='constellations')return '<div data-stats-section="constellations"><button type="button" data-stats-back>‹ Les Trésors de l’Expédition</button><h2 class="stat-chapter" tabindex="-1">Registre des Constellations</h2>'+constellationRegistry()+'</div>';
  if(!section){
   const model=statsHomePeriodModel(context);
   const home=curiosityPanel(context)+statsHomeCollectionMarkup(model)+statsHomePhysicalMarkup(context)+statsHomePrestigeMarkup(context);
@@ -1767,6 +1774,7 @@ function bindStatsPanel(panel){
   case 'worlds': bindWorldsAtlas(panel); break;
   case 'companions': bindCompanionRoute(panel); break;
   case 'treasures': bindTreasurePeriod(panel); break;
+  case 'constellations': constellationBindRegistry(panel); break;
   case 'artisans': bindArtisans(panel); break;
   case 'time': bindTimeEchoes(panel); break;
   case 'chronicles': bindChronicles(panel); break;
@@ -1872,6 +1880,7 @@ function syncBinderLifecycle(){
  illustratorInit();
  timeInit();
  journalInit();
+ constellationSync();
  journalSyncEraEntries();
  seasonSync();
  prestigeBeforeRender();
@@ -2039,7 +2048,7 @@ function bindCardColorCreation(drawColors,assist=null){
  };
 }
 
-function edit(c,carry={},navigationIds=null,integrityIssues=null,assist=null){if(!c&&rpgSanctionActive('add')){rpgNotice('ACCÈS REFUSÉ','Le Système interdit temporairement l’ajout de cartes.');return}const initialExploration=c?null:exActive();const initialOrigin=c?.origin??(initialExploration?'purchase':'');const initialShop=c?.shop??initialExploration?.activeShop??'';let selected=assist?scribeInitialColors(assist):cardColors(c||carry),colorsEdited=false;let d=$('#editor');d.innerHTML=`<div class="row"><h2>${c?'Modifier':'Nouvelle carte'}</h2><button id="close">×</button></div>${c&&navigationIds?.includes(c.id)?`<div class="card-navigation"><button type="button" id="card-prev" aria-label="Carte précédente" ${navigationIds.indexOf(c.id)===0?'disabled':''}>‹</button><span>Carte ${navigationIds.indexOf(c.id)+1} sur ${navigationIds.length}</span><button type="button" id="card-next" aria-label="Carte suivante" ${navigationIds.indexOf(c.id)===navigationIds.length-1?'disabled':''}>›</button></div>`:''}<form id="form">${c?`<label>Exploration d’origine</label><select id="f-exploration"><option value="">Aucune</option>${exList().map(e=>`<option value="${e.id}" ${c.explorationId===e.id?'selected':''}>${esc(exTitle(e))}</option>`).join('')}</select>`:exActive()?`<p style="color:#ef4444">${esc(exTitle(exActive()))}</p>`:''}<label for="f-position">Position dans le binder</label><input id="f-position" type="number" inputmode="numeric" min="1" max="${state.cards.length+(c?0:1)}" step="1" required value="${c?state.cards.findIndex(y=>y.id===c.id)+1:state.cards.length+1}"><small>Les autres cartes se décalent automatiquement.</small>${['tcg','set','publisher','name','ref','rarity','type','lang','illustrator','notes'].map(k=>`<label for="f-${k}">${fields[k]}</label>${k==='name'?'<div class="card-name-field">':optionalCardLists.has(k)?'<div class="illustrator-field">':''}${k==='notes'?`<textarea id="f-${k}">${esc(c?.[k]||'')}</textarea>`:`<input id="f-${k}" autocomplete="off" ${k==='name'||k==='ref'?'required':''} value="${esc(c?.[k]??carry[k]??'')}">${k==='name'?`<label class="relic-check first-edition-option"><input id="f-first-edition" type="checkbox" ${c?.firstEdition===true?'checked':''} aria-label="Première édition"><span>1<sup>st</sup></span></label></div><label for="f-card-detail">Détail (facultatif)</label><input id="f-card-detail" value="${esc(c?.cardDetail||'')}">`:''}${k==='illustrator'?'<a id="illustrator-search" class="google-search" target="_blank" rel="noopener noreferrer" aria-label="Rechercher l’illustrateur sur Google (nouvel onglet)" title="Rechercher l’illustrateur sur Google"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/></svg></a>':''}${optionalCardLists.has(k)?`<button type="button" id="f-${k}-add" aria-label="Ajouter un deuxième ${fields[k].toLowerCase()}" aria-controls="f-${k}-secondary-wrap">+</button></div>`:''}${k==='illustrator'?`<label class="illustrator-uncredited-option"><input type="checkbox" id="f-illustrator-uncredited" ${c?.illustratorUncredited===true?'checked':''}> Aucun crédit indiqué</label>`:''}${keys.includes(k)?`<div class="choices" id="choices-${k}"></div>`:''}${optionalCardLists.has(k)?secondCreditField(k,fields[k].toLowerCase(),c?.[k+'Secondary']??carry[k+'Secondary']):''}${k==='publisher'?'<label class="illustrator-uncredited-option"><input type="checkbox" id="f-self-published" '+(c?.selfPublished===true?'checked':'')+'> Auto-édition</label>':''}${k==='ref'?'<div role="status"><div class="card-match" id="card-match" hidden><strong></strong><small></small></div></div>':''}`}`).join('')}<label for="f-year">Année de sortie (facultative)</label><input id="f-year" type="number" min="1800" max="9999" step="1" value="${esc(c?.year||'')}"><label for="f-month">Mois de sortie du set (facultatif)</label><select id="f-month"><option value="">Mois inconnu</option>${Array.from({length:12},(_,i)=>`<option value="${i+1}" ${Number(c?.month)===i+1?'selected':''}>${monthText(i+1)}</option>`).join('')}</select>${integrityIssues||c?.releaseDate||assist?.row.releaseDate||assist?.draft.fields?.['release-date']?'<label for="f-release-date">Date de sortie exacte (facultative)</label><input id="f-release-date" type="date" min="1800-01-01" max="9999-12-31" value="'+esc(c?.releaseDate||'')+'">':''}<label for="f-origin">Comment cette carte est-elle arrivée jusqu’à vous ?</label><select id="f-origin"><option value="">Non renseigné</option>${Object.entries(originLabels).map(([k,v])=>`<option value="${k}" ${initialOrigin===k?'selected':''}>${v}</option>`).join('')}</select><label id="anonymous-gift-wrap" class="relic-check" hidden><input type="checkbox" id="f-anonymous-gift" ${anonymousGift(c)?'checked':''}> Don anonyme</label><div id="donor-wrap" hidden><label for="f-donor">Offerte par</label><input id="f-donor" autocomplete="off" value="${esc(c?.donor||'')}"><div class="choices" id="donor-choices"></div></div><div id="chooser-wrap" ${c?.origin==='booster'?'':'hidden'}><label class="relic-check" style="color:#bbb"><input type="checkbox" id="f-tournament-booster" ${isTournamentBooster(c)?'checked':''}> Booster gagné en tournoi</label><label for="f-chooser">Qui a choisi le booster ?</label><input id="f-chooser" autocomplete="off" value="${esc(c?.boosterChooser||'')}" placeholder="Nom du compagnon (facultatif)"><div class="choices" id="chooser-choices"></div><small>Un compagnon a peut-être guidé le destin de cette découverte.</small></div><div id="shop-wrap" ${['booster','bulk','purchase'].includes(initialOrigin)?'':'hidden'}><label for="f-shop">Échoppe (facultatif)</label><input id="f-shop" autocomplete="off" value="${esc(initialShop)}" placeholder="Boutique ou vendeur"><div class="choices" id="shop-choices"></div></div>${initialExploration?'<button type="button" id="card-active-shop">Changer l’échoppe active</button>':''}<div id="arrival-note-wrap" hidden><label for="f-arrival-note">Raison de son arrivée dans l’Expédition (facultatif)</label><textarea id="f-arrival-note"></textarea></div><label>Couleur de la carte (2 maximum)</label><div id="cardColors" class="color-choices"></div><details class="settings-accordion settings-subaccordion"><summary>Ajouter une couleur</summary><div class="settings-body"><label for="new-card-color-name">Nom de la couleur</label><input id="new-card-color-name" type="text"><label for="new-card-color-hex">Teinte</label><input id="new-card-color-hex" type="color" value="#3b82f6"><button type="button" id="add-card-color">Ajouter à la palette</button><p id="card-color-status" role="status" hidden></p></div></details><label class="relic-check" style="color:#bbb"><input type="checkbox" id="f-tcc" ${c?.tcc===true?'checked':''}> TCC (carte de collection uniquement)</label><label class="relic-check" title="Carte possédée au moins 10 ans avant la création de Binder 33"><input type="checkbox" id="f-vestige" ${c?.vestige===true?'checked':''}> Vestige du Passé</label><small>Carte possédée au moins dix ans avant la création du Binder. Aucun objectif ni XP.</small><label class="relic-check"><input type="checkbox" id="f-relic" ${c?.relic?'checked':''}> Relique légendaire</label><div id="relic-story-wrap" ${c?.relic?'':'hidden'}><label for="f-relic-story">Histoire de la relique (facultatif)</label><textarea id="f-relic-story">${esc(c?.relicStory||'')}</textarea></div><p id="error" class="danger"></p><button class="primary" type="submit">Enregistrer</button> ${!c?'<button type="button" id="more">Enregistrer + autre</button>':'<button type="button" class="danger" id="delete">Supprimer</button>'}</form>`;if(assist)scribeFill(assist,d);$('#f-relic').onchange=()=>{$('#relic-story-wrap').hidden=!$('#f-relic').checked};const anonymousInput=$('#f-anonymous-gift');
+function edit(c,carry={},navigationIds=null,integrityIssues=null,assist=null){if(!c&&rpgSanctionActive('add')){rpgNotice('ACCÈS REFUSÉ','Le Système interdit temporairement l’ajout de cartes.');return}const initialExploration=c?null:exActive();const initialOrigin=c?.origin??(initialExploration?'purchase':'');const initialShop=c?.shop??initialExploration?.activeShop??'';let selected=assist?scribeInitialColors(assist):cardColors(c||carry),colorsEdited=false;let d=$('#editor');d.innerHTML=`<div class="row"><h2>${c?'Modifier':'Nouvelle carte'}</h2><button id="close">×</button></div>${c&&navigationIds?.includes(c.id)?`<div class="card-navigation"><button type="button" id="card-prev" aria-label="Carte précédente" ${navigationIds.indexOf(c.id)===0?'disabled':''}>‹</button><span>Carte ${navigationIds.indexOf(c.id)+1} sur ${navigationIds.length}</span><button type="button" id="card-next" aria-label="Carte suivante" ${navigationIds.indexOf(c.id)===navigationIds.length-1?'disabled':''}>›</button></div>`:''}<form id="form">${c?`<label>Exploration d’origine</label><select id="f-exploration"><option value="">Aucune</option>${exList().map(e=>`<option value="${e.id}" ${c.explorationId===e.id?'selected':''}>${esc(exTitle(e))}</option>`).join('')}</select>`:exActive()?`<p style="color:#ef4444">${esc(exTitle(exActive()))}</p>`:''}<label for="f-position">Position dans le binder</label><input id="f-position" type="number" inputmode="numeric" min="1" max="${state.cards.length+(c?0:1)}" step="1" required value="${c?state.cards.findIndex(y=>y.id===c.id)+1:state.cards.length+1}"><small>Les autres cartes se décalent automatiquement.</small>${['tcg','set','publisher','name','ref','rarity','type','lang','illustrator','notes'].map(k=>`<label for="f-${k}">${fields[k]}</label>${k==='name'?'<div class="card-name-field">':optionalCardLists.has(k)?'<div class="illustrator-field">':''}${k==='notes'?`<textarea id="f-${k}">${esc(c?.[k]||'')}</textarea>`:`<input id="f-${k}" autocomplete="off" ${k==='name'||k==='ref'?'required':''} value="${esc(c?.[k]??carry[k]??'')}">${k==='name'?`<label class="relic-check first-edition-option"><input id="f-first-edition" type="checkbox" ${c?.firstEdition===true?'checked':''} aria-label="Première édition"><span>1<sup>st</sup></span></label></div><label for="f-card-detail">Détail (facultatif)</label><input id="f-card-detail" value="${esc(c?.cardDetail||'')}">`:''}${k==='illustrator'?'<a id="illustrator-search" class="google-search" target="_blank" rel="noopener noreferrer" aria-label="Rechercher l’illustrateur sur Google (nouvel onglet)" title="Rechercher l’illustrateur sur Google"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/></svg></a>':''}${optionalCardLists.has(k)?`<button type="button" id="f-${k}-add" aria-label="Ajouter un deuxième ${fields[k].toLowerCase()}" aria-controls="f-${k}-secondary-wrap">+</button></div>`:''}${k==='illustrator'?`<label class="illustrator-uncredited-option"><input type="checkbox" id="f-illustrator-uncredited" ${c?.illustratorUncredited===true?'checked':''}> Aucun crédit indiqué</label>`:''}${keys.includes(k)?`<div class="choices" id="choices-${k}"></div>`:''}${optionalCardLists.has(k)?secondCreditField(k,fields[k].toLowerCase(),c?.[k+'Secondary']??carry[k+'Secondary']):''}${k==='publisher'?'<label class="illustrator-uncredited-option"><input type="checkbox" id="f-self-published" '+(c?.selfPublished===true?'checked':'')+'> Auto-édition</label>':''}${k==='ref'?'<div role="status"><div class="card-match" id="card-match" hidden><strong></strong><small></small></div></div>':''}`}`).join('')}<label for="f-year">Année de sortie (facultative)</label><input id="f-year" type="number" min="1800" max="9999" step="1" value="${esc(c?.year||'')}"><label for="f-month">Mois de sortie du set (facultatif)</label><select id="f-month"><option value="">Mois inconnu</option>${Array.from({length:12},(_,i)=>`<option value="${i+1}" ${Number(c?.month)===i+1?'selected':''}>${monthText(i+1)}</option>`).join('')}</select>${integrityIssues||c?.releaseDate||assist?.row.releaseDate||assist?.draft.fields?.['release-date']?'<label for="f-release-date">Date de sortie exacte (facultative)</label><input id="f-release-date" type="date" min="1800-01-01" max="9999-12-31" value="'+esc(c?.releaseDate||'')+'">':''}<label for="f-origin">Comment cette carte est-elle arrivée jusqu’à vous ?</label><select id="f-origin"><option value="">Non renseigné</option>${Object.entries(originLabels).map(([k,v])=>`<option value="${k}" ${initialOrigin===k?'selected':''}>${v}</option>`).join('')}</select><label id="anonymous-gift-wrap" class="relic-check" hidden><input type="checkbox" id="f-anonymous-gift" ${anonymousGift(c)?'checked':''}> Don anonyme</label><div id="donor-wrap" hidden><label for="f-donor">Offerte par</label><input id="f-donor" autocomplete="off" value="${esc(c?.donor||'')}"><div class="choices" id="donor-choices"></div></div><div id="chooser-wrap" ${c?.origin==='booster'?'':'hidden'}><label class="relic-check" style="color:#bbb"><input type="checkbox" id="f-tournament-booster" ${isTournamentBooster(c)?'checked':''}> Booster gagné en tournoi</label><label for="f-chooser">Qui a choisi le booster ?</label><input id="f-chooser" autocomplete="off" value="${esc(c?.boosterChooser||'')}" placeholder="Nom du compagnon (facultatif)"><div class="choices" id="chooser-choices"></div><small>Un compagnon a peut-être guidé le destin de cette découverte.</small></div><div id="shop-wrap" ${['booster','bulk','purchase'].includes(initialOrigin)?'':'hidden'}><label for="f-shop">Échoppe (facultatif)</label><input id="f-shop" autocomplete="off" value="${esc(initialShop)}" placeholder="Boutique ou vendeur"><div class="choices" id="shop-choices"></div></div>${initialExploration?'<button type="button" id="card-active-shop">Changer l’échoppe active</button>':''}<div id="arrival-note-wrap" hidden><label for="f-arrival-note">Raison de son arrivée dans l’Expédition (facultatif)</label><textarea id="f-arrival-note"></textarea></div><label>Couleur de la carte (2 maximum)</label><div id="cardColors" class="color-choices"></div><details class="settings-accordion settings-subaccordion"><summary>Ajouter une couleur</summary><div class="settings-body"><label for="new-card-color-name">Nom de la couleur</label><input id="new-card-color-name" type="text"><label for="new-card-color-hex">Teinte</label><input id="new-card-color-hex" type="color" value="#3b82f6"><button type="button" id="add-card-color">Ajouter à la palette</button><p id="card-color-status" role="status" hidden></p></div></details><label class="relic-check" style="color:#bbb"><input type="checkbox" id="f-tcc" ${c?.tcc===true?'checked':''}> TCC (carte de collection uniquement)</label><label class="relic-check" title="Carte possédée au moins 10 ans avant la création de Binder 33"><input type="checkbox" id="f-vestige" ${c?.vestige===true?'checked':''}> Vestige du Passé</label><small>Carte possédée au moins dix ans avant la création du Binder. Aucun objectif ni XP.</small><label class="relic-check"><input type="checkbox" id="f-relic" ${c?.relic?'checked':''}> Relique légendaire</label><div id="relic-story-wrap" ${c?.relic?'':'hidden'}><label for="f-relic-story">Histoire de la relique (facultatif)</label><textarea id="f-relic-story">${esc(c?.relicStory||'')}</textarea></div><p id="error" class="danger"></p><button class="primary" type="submit">Enregistrer</button> ${!c?'<button type="button" id="more">Enregistrer + autre</button>':'<button type="button" class="danger" id="delete">Supprimer</button>'}</form>`;const oversizeInput=document.createElement('label');oversizeInput.className='relic-check';oversizeInput.innerHTML='<input type="checkbox" id="f-oversize" '+(c?.oversize===true?'checked':'')+'> Oversize (4 poches)';$('#f-type').after(oversizeInput);if(c&&state.cards.at(-1)!==c)oversizeInput.querySelector('input').disabled=true;if(assist)scribeFill(assist,d);$('#f-relic').onchange=()=>{$('#relic-story-wrap').hidden=!$('#f-relic').checked};const anonymousInput=$('#f-anonymous-gift');
 function syncGiftFields(){
  const gift=$('#f-origin').value==='gift';
  $('#anonymous-gift-wrap').hidden=!gift;
@@ -2105,6 +2114,8 @@ if(exact&&(!prestigeValidDate(exact)||!validYear(exact.slice(0,4))||y&&exact.sli
  return;
 }
 let x={...c,year:y,month:m,firstEdition:$('#f-first-edition').checked,cardDetail:$('#f-card-detail').value.trim(),id:c?.id??state.nextId,colors:[...selected],origin:$('#f-origin').value,shop:['booster','bulk','purchase'].includes($('#f-origin').value)?(shopNames().find(n=>norm(n)===norm(shopInput.value.trim()))||shopInput.value.trim()):'',donor:'',boosterChooser:'',tournamentBooster:$('#f-origin').value==='booster'&&$('#f-tournament-booster').checked,tcc:$('#f-tcc').checked,vestige:$('#f-vestige').checked,relic:$('#f-relic').checked,relicStory:$('#f-relic').checked?$('#f-relic-story').value.trim():''};
+if($('#f-oversize').checked)x.oversize=true;else delete x.oversize;
+const physicalError=constellationValidatePosition(state.cards,x,position,c);if(physicalError){$('#error').textContent=physicalError;return;}
 if(selfPublishedInput.checked)x.selfPublished=true;
 else delete x.selfPublished;
 if(releaseInput){
@@ -2138,7 +2149,9 @@ if(x.origin==='gift'&&!anonymousInput.checked){
  ascensionEvent('acquire',{id:'card:'+String(x.id),eligible:true,attributes:x},acquiredAt.getTime(),false);
  prestigeNotices=prestigeAcquired(x,acquiredAt,priorPrestige);
 }if(x.vestige&&!c?.vestige){journalInit();journalAdd('vestige',{cardId:x.id,name:x.name,ref:x.ref,tcg:x.tcg});}else if(c?.vestige&&!x.vestige){state.journal.entries=state.journal.entries.filter(e=>!(e.kind==='vestige'&&e.cardId===x.id));}if(c)for(const e of state.journal.entries)if(e.kind==='acquisitions')for(const j of e.cards||[])if(j.id===x.id){j.explorationId=x.explorationId??null;j.boosterChooser=x.boosterChooser;if(c.origin!==x.origin||norm(c.donor)!==norm(x.donor)){j.origin=x.origin;j.donor=x.donor}};if(x.boosterChooser){state.donorNames=donorNames();}companionArrivalSync();const arrivalName=companionArrivalName(x),arrivalNote=$('#f-arrival-note').value.trim();if(arrivalName&&arrivalNote&&!$('#arrival-note-wrap').hidden){const arrival=state.journal.entries.find(e=>e.kind==='companion-arrival'&&norm(e.name)===norm(arrivalName));if(arrival&&!arrival.note)arrival.note=arrivalNote;}state.binderOrderVersion=1;
-try{if(assist)scribeMarkSaved(assist);save()}catch(error){
+const celestialOperation=!c&&position===state.cards.length?{id:String(x.id),rows:new Map()}:null;
+try{if(assist)scribeMarkSaved(assist);constellationAcquisition=celestialOperation;save()}catch(error){
+ constellationAcquisition=null;
  state=JSON.parse(savedBinderState);
  invalidateSetIndex();
  invalidateStatsPeriods();
@@ -2150,8 +2163,9 @@ try{if(assist)scribeMarkSaved(assist);save()}catch(error){
   :'La carte n’a pas été enregistrée. Libérez de l’espace ou exportez une sauvegarde avant de réessayer.';
  return;
 }
+constellationAcquisition=null;
 if(prestigeNotices.length)queueAchievementNotices(prestigeNotices);if(!c)queueMicrotask(achievementNoticeVisibility);
-const physicalMilestone=!c?binderMilestone(priorOccupancy,binderOccupancy(state.cards),memoryLocation(state.cards.length).binder):null;if(!c)archivePending++;if(state.rpg?.awake){rpgWeeklySync();rpgMonthlySync(null)}render();if(more)edit(null,{...Object.fromEntries(keys.filter(k=>!optionalCardLists.has(k)).map(k=>[k,x[k]])),colors:x.colors});else d.close();if(!c){archiveAnimation(ultimate);playBinderCelebration(physicalMilestone)}if(assist)scribeSchedule(true)}$('#form').onsubmit=e=>{e.preventDefault();if(!assist){commit(false);return}if(assist.busy||!scribeSame(assist)||!scribeSaveDraft(assist))return;assist.busy=true;try{commit(false)}catch(error){scribeRecover(assist,d,error)}finally{assist.busy=false}};if(c&&navigationIds?.includes(c.id)){const snapshot=()=>JSON.stringify({fields:[...d.querySelectorAll('#form input,#form select,#form textarea')].map(el=>[el.id,el.type==='checkbox'?el.checked:el.value]),colors:selected});const initial=snapshot();const move=delta=>{const i=navigationIds.indexOf(c.id),next=state.cards.find(card=>card.id===navigationIds[i+delta]);if(!next)return;const proceed=()=>{edit(next,{},navigationIds);d.scrollTop=0};if(snapshot()===initial){proceed();return}if(confirm('Des modifications ne sont pas enregistrées.\nOK : enregistrer avant de changer de carte.\nAnnuler : autres options.')){d.querySelector('#form').requestSubmit();if(!d.open)proceed();return}if(confirm('Ignorer les modifications et passer à la carte suivante ?\nOK : ignorer.\nAnnuler : rester sur cette carte.'))proceed()};const prev=d.querySelector('#card-prev'),next=d.querySelector('#card-next');if(prev)prev.onclick=()=>move(-1);if(next)next.onclick=()=>move(1)};if(c)$('#form').prepend(document.createRange().createContextualFragment(prestigeBadge(c)));if(c)$('#delete').onclick=()=>{let q=$('#deleteConfirm');q.innerHTML=`<h2 id="deleteTitle">Supprimer cette carte ?</h2><p>${esc(c.name)}</p><small>${esc(c.ref)} · ${esc(c.tcg)}</small><p>Cette action est définitive. Tes exploits déjà débloqués seront conservés.</p><div class="delete-actions"><button id="cancelDelete" autofocus>Annuler</button><button id="confirmDelete" class="confirm-danger">Supprimer</button></div>`;q.showModal();$('#cancelDelete').onclick=()=>q.close();$('#confirmDelete').onclick=()=>{treasureBeginOperation('correction');state.cards=state.cards.filter(x=>x.id!==c.id);save();q.close();d.close();render()}};else if(assist){scribeBindEditor(assist,d,()=>selected);$('#more').disabled=true;}else $('#more').onclick=()=>commit(true)}
+const physicalMilestone=!c?binderMilestone(priorOccupancy,binderOccupancy(state.cards),memoryLocation(state.cards.length).binder):null;if(!c)archivePending++;if(state.rpg?.awake){rpgWeeklySync();rpgMonthlySync(null)}render();if(more)edit(null,{...Object.fromEntries(keys.filter(k=>!optionalCardLists.has(k)).map(k=>[k,x[k]])),colors:x.colors});else d.close();if(!c){archiveAnimation(ultimate);playBinderCelebration(physicalMilestone);if(celestialOperation)constellationNotify([...celestialOperation.rows.values()])}if(assist)scribeSchedule(true)}$('#form').onsubmit=e=>{e.preventDefault();if(!assist){commit(false);return}if(assist.busy||!scribeSame(assist)||!scribeSaveDraft(assist))return;assist.busy=true;try{commit(false)}catch(error){scribeRecover(assist,d,error)}finally{assist.busy=false}};if(c&&navigationIds?.includes(c.id)){const snapshot=()=>JSON.stringify({fields:[...d.querySelectorAll('#form input,#form select,#form textarea')].map(el=>[el.id,el.type==='checkbox'?el.checked:el.value]),colors:selected});const initial=snapshot();const move=delta=>{const i=navigationIds.indexOf(c.id),next=state.cards.find(card=>card.id===navigationIds[i+delta]);if(!next)return;const proceed=()=>{edit(next,{},navigationIds);d.scrollTop=0};if(snapshot()===initial){proceed();return}if(confirm('Des modifications ne sont pas enregistrées.\nOK : enregistrer avant de changer de carte.\nAnnuler : autres options.')){d.querySelector('#form').requestSubmit();if(!d.open)proceed();return}if(confirm('Ignorer les modifications et passer à la carte suivante ?\nOK : ignorer.\nAnnuler : rester sur cette carte.'))proceed()};const prev=d.querySelector('#card-prev'),next=d.querySelector('#card-next');if(prev)prev.onclick=()=>move(-1);if(next)next.onclick=()=>move(1)};if(c)$('#form').prepend(document.createRange().createContextualFragment(prestigeBadge(c)));if(c)$('#delete').onclick=()=>{let q=$('#deleteConfirm');q.innerHTML=`<h2 id="deleteTitle">Supprimer cette carte ?</h2><p>${esc(c.name)}</p><small>${esc(c.ref)} · ${esc(c.tcg)}</small><p>Cette action est définitive. Tes exploits déjà débloqués seront conservés.</p><div class="delete-actions"><button id="cancelDelete" autofocus>Annuler</button><button id="confirmDelete" class="confirm-danger">Supprimer</button></div>`;q.showModal();$('#cancelDelete').onclick=()=>q.close();$('#confirmDelete').onclick=()=>{treasureBeginOperation('correction');state.cards=state.cards.filter(x=>x.id!==c.id);save();q.close();d.close();render()}};else if(assist){scribeBindEditor(assist,d,()=>selected);$('#more').disabled=true;}else $('#more').onclick=()=>commit(true)}
 function updateCapsule(quietProgression=false, preserveArchives=false){
  const month=journalDay().slice(0,7);
  state.capsules ||= {};
@@ -3636,7 +3650,7 @@ function auditAchievements(){
   state.journal.entries=cleaned;
   valid=achievements.filter((achievement,i)=>{
    const {id,goal}=achievement;
-   if(prestigeAchievementIds.has(id))return state.achievements.includes(id);
+   if(id.startsWith('constellation-')||prestigeAchievementIds.has(id))return state.achievements.includes(id);
    if(state.achievements.includes(id)&&(refletAchievementIds.has(id)||
       trioAchievementIds.has(id)&&cleaned.some(entry=>isAchievementEntry(entry,achievement))))return true;
    const progress=achievementChecks[i](state.cards);
@@ -3750,6 +3764,7 @@ function restoreTrioAchievementEntry(achievement,history=trioHistory()){
 }
 
 registerArtifactAchievements(achievements,achievementChecks);
+constellationRegisterAchievements(achievements,achievementChecks);
 function regularizeTreasureAchievements(historical){
  if(state.treasureAchievementBaseline?.rules===treasureRulesVersion)return;
  const previous=state.treasureAchievementBaseline;
@@ -3812,7 +3827,7 @@ function checkAchievements(){
  const before=state.achievements.length;
  const fresh=[];
  achievements.forEach((a,i)=>{
-   if(prestigeAchievementIds.has(a.id)||state.achievements.includes(a.id))return;
+   if(a.id.startsWith('constellation-')||prestigeAchievementIds.has(a.id)||state.achievements.includes(a.id))return;
    const progress=achievementChecks[i](cards);
    if(treasureAchievementBlocked(a,progress,true)||progress<a.goal)return;
    state.achievements.push(a.id);
@@ -3914,13 +3929,13 @@ function titleSettings(){const list=availableTitles();return `<section class="ti
 let archivePending=0;
 function archiveAnimation(ultimate=false){
  const target=document.querySelector('nav [data-page="collection"] svg');
- if(!target||matchMedia('(prefers-reduced-motion: reduce)').matches){archivePending--;showAchievementToast();return}
+ if(!target||matchMedia('(prefers-reduced-motion: reduce)').matches){archivePending--;constellationDrain();showAchievementToast();return}
  const layer=document.createElement('div');layer.className='archive-fx'+(ultimate?' archive-gold':'');layer.setAttribute('aria-hidden','true');layer.setAttribute('popover','manual');
  const card=document.createElement('div');card.className='archive-card';card.textContent='33';layer.append(card);document.body.append(layer);
  try{layer.showPopover()}catch{layer.removeAttribute('popover')}
  const a=card.getBoundingClientRect(),b=target.getBoundingClientRect(),dx=b.left+b.width/2-a.left-a.width/2,dy=b.top+b.height/2-a.top-a.height/2;
  let done=false;
- function finish(){if(done)return;done=true;layer.remove();archivePending--;showAchievementToast()}
+ function finish(){if(done)return;done=true;layer.remove();archivePending--;constellationDrain();showAchievementToast()}
  try{
  const motion=card.animate([{opacity:0,transform:'scale(.65) rotate(-12deg)'},{opacity:1,transform:'scale(1.05) rotate(5deg)',offset:.25},{opacity:1,transform:'scale(1)',offset:.48},{opacity:.15,transform:`translate(${dx}px,${dy}px) scale(.16) rotate(-8deg)`}],{duration:800,easing:'cubic-bezier(.3,.1,.3,1)',fill:'forwards'});
  motion.onfinish=()=>{card.remove();const plus=document.createElement('div');plus.className='archive-plus';plus.textContent='+1';plus.style.left=(b.left+b.width/2)+'px';plus.style.top=(b.top-8)+'px';layer.append(plus);setTimeout(finish,320)};
