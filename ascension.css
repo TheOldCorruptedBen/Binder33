@@ -2,8 +2,6 @@
 .ascension-stage>div { min-width:0; flex:1; }
 .ascension-actions { display:flex; flex-wrap:wrap; gap:.45rem; margin:.5rem 0; }
 .ascension-actions button { min-height:42px; white-space:normal; overflow-wrap:anywhere; text-align:left; }
-.ascension-availability { display:flex; align-items:start; gap:.5rem; padding:.45rem 0; }
-.ascension-availability input { width:auto; flex:none; }
 .ascension-portrait-corrupted { position:relative; border-color:#a63838; min-height:8rem; }
 .ascension-portrait-corrupted > :not(.ascension-occlusion) { visibility:hidden; }
 .ascension-occlusion { position:absolute; inset:0; display:grid; place-content:center; text-align:center; color:#ff7777; padding:1rem; margin:0; }

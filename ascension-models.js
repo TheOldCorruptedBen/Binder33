@@ -74,7 +74,7 @@
  add('trial-reverse',6,1,(s,t,r)=>withCards(s,3,r,a=>order('Restituez les entrées suivantes de la plus récente à la plus ancienne.',a.sort((x,y)=>cards(s).indexOf(y)-cards(s).indexOf(x)).map(label))));
  add('trial-sum',6,1,(s,t,r)=>withCards(s,2,r,a=>number('Additionnez les numéros d’ordre des deux balises : '+a.map(label).join(' / '),a.reduce((n,c)=>n+cards(s).indexOf(c)+1,0),r)));
  add('trial-language-mask',6,0,(s,t,r)=>withCards(s,1,r,([c])=>option(`Quelle langue est imprimée sur ${label(c)} ?`,c.lang,distinct(named(s),'lang'),r),c=>c.lang));
- add('trial-acquisition',6,1,(s,t,r)=>s.acquireAvailable?stage('acquire','Ajoutez une carte éligible issue de votre réserve, sans achat.'):null);
+ add('trial-acquisition',6,1,()=>stage('acquire','Ajoutez une carte éligible issue de votre réserve, sans achat.'));
  add('trial-double-check',6,2,(s,t,r)=>withCards(s,3,r,a=>{const v=a.map(c=>[c.tcg,c.lang].join(' · '));return uniq(v).length===3?order('Associez successivement chaque balise à son couple monde / langue : '+a.map(label).join(' / '),v):null;},c=>c.tcg&&c.lang));
  add('trial-cross',6,2,(s,t,r)=>withCards(s,4,r,a=>number('Combien de paires, parmi ces cartes, partagent leur langue mais pas leur monde ? '+a.map(label).join(' / '),a.flatMap((x,i)=>a.slice(i+1).filter(y=>x.lang===y.lang&&x.tcg!==y.tcg)).length,r),c=>c.lang));
  add('trial-call',6,0,(s,t,r)=>s.callAvailable?stage('call','Répondez à l’appel du Système lorsqu’il est disponible.'):null);
@@ -366,7 +366,6 @@
  Lm(5,3,[node('a',0,Q('memory-first','archive-predecessor')),node('b',6,C(3),{jitter:2}),node('c',10,P('Écho','Silence'),{jitter:5}),node('d',12,Q('trial-cross','worlds-overlap'),branch('c','Écho')),node('e',12,R('journal','collection'),branch('c','Silence')),node('f',19,C(3)),node('z','late',Q('archive-reconciliation','worlds-density'))]);
  const U=['Les Alertes','Les Brèches','Les Perturbations','Les Expéditions','Les Présages','Les Dilemmes','Les Incidents','Les Singularités'];
  function urgent(i,n,nature,d,min,steps){M.push({id:`u-${i}-${n}`,cadence:'urgent',family:U[i],nature,difficulty:d,minimumMinutes:min,build:(s,t,r)=>{
-  if(nature==='home'&&!s.homeAvailable||nature==='travel'&&!s.travelAvailable)return null;
   const stages=[];for(const x of steps){const a=x.fn(s,t,r);if(!a){if(x.required===false)continue;return null;}stages.push({...a,id:x.id,after:x.after,branch:x.branch,required:x.required!==false,weight:x.weight||1,bonusXp:x.bonusXp||0});}
   return {title:U[i],stages,fingerprint:`u:${i}:${n}`};}});}
  const u=(i,n,nature,d,min,steps)=>urgent(i,n,nature,d,min,steps.map((x,j)=>typeof x==='function'?node(String(j),0,x):x));
@@ -424,7 +423,6 @@
  const names={quiz:'Salle 33/',visit:'registre',inspect:'fiche de Prestige',acquire:'acquisition'};
  const inputs=(kind,list,txt)=>stage(kind,txt,{inputs:list,target:list.length});
  const emergency=(i,n,nature,d,min,build,effect=null)=>M.push({id:`u-extra-${i}-${n}`,cadence:'urgent',family:U[i],nature,difficulty:d,minimumMinutes:min,build:(s,t,r)=>{
-  if(nature==='home'&&!s.homeAvailable||nature==='travel'&&!s.travelAvailable)return null;
   const stages=build(s,t,r);if(!stages?.length||stages.some(x=>!x||!x.kind))return null;
   return {title:U[i],stages,fingerprint:`u-extra:${i}:${n}`,effect};}});
  // The added contracts use actual Binder events, staged evidence, or mechanically distinct physical investigations.
@@ -446,7 +444,7 @@
  emergency(5,0,'digital',1,5,(s,t,r)=>{const a=inspected(s,r);if(!a)return null;return [action('0',stage('either','Laissez votre première action décider de la suite : consultez le Journal ou '+a.text.charAt(0).toLowerCase()+a.text.slice(1),{alternatives:[{...req('visit','journal'),path:'journal'},{...req('inspect',a.match),path:'inspect'}]})),action('a',quizEvent(),{branch:{from:'0',value:'journal'}}),action('b',stage('visit','Consultez l’Observatoire.',{match:'stats'}),{branch:{from:'0',value:'inspect'}})];});
  emergency(5,1,'digital',2,5,(s,t,r)=>{const a=dynamic('subset-sum',s,t,r);return a?[a]:null;});
  emergency(5,2,'digital',2,5,(s,t,r)=>{const a=dynamic('minimum-cover',s,t,r);return a?[a]:null;});
- emergency(6,0,'digital',0,3,(s,t,r)=>{if(!s.acquireAvailable)return null;const stages=[G()];const v=pick(distinct(named(s),'lang'),r);if(v)stages.push(stage('acquire','Objectif facultatif : si votre carte admissible est de langue '+v+', la transmission reconnaîtra également cette propriété.',{required:false,bonusXp:5,criteria:{field:'lang',value:v}}));return stages;});
+ emergency(6,0,'digital',0,3,(s,t,r)=>{const stages=[G()];const v=pick(distinct(named(s),'lang'),r);if(v)stages.push(stage('acquire','Objectif facultatif : si votre carte admissible est de langue '+v+', la transmission reconnaîtra également cette propriété.',{required:false,bonusXp:5,criteria:{field:'lang',value:v}}));return stages;});
  emergency(6,1,'digital',2,5,(s,t,r)=>{const a=dynamic('missing-matrix',s,t,r);return a?[a]:null;});
  emergency(6,2,'digital',1,5,(s,t,r)=>{const a=dynamic('spatial-walk',s,t,r);return a?[a]:null;});
  emergency(7,0,'digital',3,10,(s,t,r)=>{const a=dynamic('memory-reconstruct',s,t,r);if(!a)return null;return [action('0',a),after('1',quizEvent(),'0'),after('2',stage('visit','Consultez l’Observatoire une fois la seconde preuve obtenue.',{match:'stats'}),'1')];});
