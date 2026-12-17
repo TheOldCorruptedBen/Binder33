@@ -289,6 +289,7 @@ document.addEventListener('click',event=>{
     ${d.provisional?`<p class="card-prestige-provisional">Prestige provisoire · ${[d.rarityPending?'rareté':null,d.typePending?'type':null].filter(Boolean).join(' et ')} à calibrer.</p>`:''}
     <p class="card-prestige-result"><small>${esc(formula)}</small><strong>${prestigeMark(d.total)}</strong></p>`,
     'card-prestige-dialog','card-prestige-title');
+  if(typeof ascensionEvent==='function')ascensionEvent('inspect',{value:String(card.id)});
 });
 document.addEventListener('click',event=>{
   const button = event.target.closest('[data-prestige-donor]');

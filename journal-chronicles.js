@@ -48,6 +48,7 @@ const journalEraTime = new Intl.DateTimeFormat('fr-FR',{
 });
 
 const journalChronicleArt = {
+ 'ascension-ways': `<circle cx="90" cy="56" r="44" fill="none" stroke="currentColor" opacity=".55"/><path d="M90 95V58M90 58 48 28M90 58 132 28M90 58V12M90 67 62 91M90 67 118 91" fill="none" stroke="currentColor" stroke-width="2"/><path d="m90 13 8 8-8 8-8-8zM48 20l8 8-8 8-8-8zM132 20l8 8-8 8-8-8zM90 47l10 11-10 11-10-11z" fill="#b78b54" stroke="#f1c985"/>`,
  'system-foundations': `<circle class="jc-fill" cx="90" cy="55" r="44"/>
  <path d="M37 78V31h13m80 0h13v47M29 94h122M45 101h90m-89-5 10 5m78 0 10-5" opacity=".58"/>
  <path fill="#34251d" d="M43 79h94v13H43zM53 67h74v12H53zM61 49l29-21 29 21v18H61z"/>

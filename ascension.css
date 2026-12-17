@@ -1,0 +1,24 @@
+.ascension-stage { align-items:flex-start; }
+.ascension-stage>div { min-width:0; flex:1; }
+.ascension-actions { display:flex; flex-wrap:wrap; gap:.45rem; margin:.5rem 0; }
+.ascension-actions button { min-height:42px; white-space:normal; overflow-wrap:anywhere; text-align:left; }
+.ascension-availability { display:flex; align-items:start; gap:.5rem; padding:.45rem 0; }
+.ascension-availability input { width:auto; flex:none; }
+.ascension-portrait-corrupted { position:relative; border-color:#a63838; min-height:8rem; }
+.ascension-portrait-corrupted > :not(.ascension-occlusion) { visibility:hidden; }
+.ascension-occlusion { position:absolute; inset:0; display:grid; place-content:center; text-align:center; color:#ff7777; padding:1rem; margin:0; }
+@media (prefers-reduced-motion:reduce){.ascension-stage,.ascension-portrait-corrupted{animation:none!important;}}
+.ascension-portrait-interference > :not(.ascension-occlusion) { visibility:visible; filter:blur(7px); opacity:.24; pointer-events:none; user-select:none; }
+#ascension-transmission { width:100%; margin:.35rem 0 .75rem; border-color:#a63838; min-height:44px; }
+.ascension-feedback { color:#d5a77c; }
+
+.ascension-stage p { white-space:pre-line; }
+.ascension-actions button[data-a-choice][aria-pressed=true] { border-color:currentColor; outline:1px solid currentColor; }
+
+.ascension-evidence { margin:8px 0; border:1px solid #ffffff20; padding:8px; border-radius:8px; }
+.ascension-evidence p { max-height:190px; overflow:auto; overscroll-behavior:contain; font-size:.8rem; line-height:1.55; }
+.ascension-discipline { border:1px solid #9c3333; background:linear-gradient(150deg,#2c1015,#100e15 65%); }
+.ascension-discipline[data-discipline-variant="1"] { border-style:dashed; box-shadow:inset 0 0 20px #9c333333; }
+.ascension-discipline[data-discipline-variant="2"] { background:repeating-linear-gradient(165deg,#201018,#201018 6px,#1c1016 6px,#1c1016 12px); }
+.ascension-portrait-interference[data-discipline-variant="1"] .ascension-occlusion { background:repeating-linear-gradient(0deg,#a638381e 0 2px,transparent 2px 6px); }
+.ascension-portrait-interference[data-discipline-variant="2"] .ascension-occlusion { text-shadow:2px 0 #e44949,-2px 0 #71383e; }

@@ -108,6 +108,7 @@ const artifactConditions = {
 };
 
 function artifactEffect(id) {
+  if(ascensionArtifactRetired(id))return ascensionRetiredDescription;
   const definition=artifactDefinitions[id], entry=state.rpg?.artifacts?.[id];
   if(id==='dormant') return 'Porte une inscription à déchiffrer.';
   return entry?.uses||entry?.usedAt||entry?.lastUsed||id==='ornament'&&state.rpg.artifactOrnament
@@ -133,8 +134,9 @@ function awardArtifact(id, source) {
   journalArtifactDiscovery(id,entry);
   if(artifactDefinitions[id].type==='stock') {
     entry.quantity++;
-    refreshArtifactStock(id);
+    if(!ascensionArtifactRetired(id))refreshArtifactStock(id);
   }
+  if(ascensionArtifactRetired(id))syncArtifactBreaks();
 }
 
 function syncArtifacts() {
@@ -571,10 +573,12 @@ function canExtendDaily(quest) {
 }
 
 function artifactStockLabel(id) {
+  if(ascensionArtifactRetired(id))return '';
   return '×'+Number(state.rpg?.artifacts?.[id]?.quantity??0);
 }
 
 function artifactStockMarkup(id) {
+  if(ascensionArtifactRetired(id))return '';
   return artifactDefinition(id)?.type==='stock'
     ?`<span class="artifact-stock" data-artifact-stock="${esc(id)}">${artifactStockLabel(id)}</span>`
     :'';
@@ -587,6 +591,7 @@ function refreshArtifactStock(id) {
 }
 
 function artifactButton(id,label=artifactDefinition(id).name) {
+  if(ascensionArtifactRetired(id))return '';
   const definition=artifactDefinition(id);
   return `<button type="button" class="artifact-button" data-artifact-use="${esc(id)}">${artifactSvg(definition.art||id)}${esc(label)}${artifactStockMarkup(id)}</button>`;
 }
@@ -1008,12 +1013,13 @@ function artifactDefinition(id) {
     (definition&&['ornament','trace'].includes(definition.art)?{...definition,type:'stock'}:null);
 }
 
-function artifactBreakDay(id,entry) {
+function artifactBreakDay(id,entry,now=new Date()) {
+  const retired=ascensionRetirementDay(id,entry,now);if(retired)return retired;
   return id==='ornament'?'2027-01-01':entry.definition?entry.breakDay:null;
 }
 
 function artifactIsBroken(id,entry,now=new Date()) {
-  const day=artifactBreakDay(id,entry);
+  const day=artifactBreakDay(id,entry,now);
   return Boolean(entry.brokenAt||day&&day<=artifactDay(now));
 }
 
@@ -1023,8 +1029,9 @@ function syncArtifactBreaks(now=new Date()) {
     if(!artifactIsBroken(id,entry,now)||entry.brokenAt) continue;
     const definition=artifactDefinition(id);
     if(!definition) continue;
-    entry.brokenAt=artifactBreakDay(id,entry);
-    entry.history={name:definition.name,description:definition.description,art:definition.art||id};
+    entry.brokenAt=artifactBreakDay(id,entry,now);
+    const retired=ascensionArtifactRetired(id,now);
+    entry.history={name:definition.name,description:retired?ascensionRetiredDescription:definition.description,art:definition.art||id,...(retired?{formerDescription:definition.description}: {})};
     if(id==='ornament') state.rpg.artifactOrnament=false;
     seasonJournalOnce('artifact-fracture',id,{artifactName:definition.name,day:entry.brokenAt});
     changed=true;
