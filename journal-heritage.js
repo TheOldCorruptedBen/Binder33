@@ -358,7 +358,8 @@ function heritageComparison(a,b,current,reading='collection') {
  const groups=Object.entries(left).map(([family,rows])=>{
   const rightByName=new Map(right[family].map(row=>[row[0],row]));
   const paired=discoveries&&family==='Les Chroniques de l’Expédition'&&(!a.month||!b.month)?rows.slice(0,1):rows;
-  const common=paired.map(([label,value,kind,name])=>[label,value,rightByName.get(label)?.[1],kind,name,rightByName.get(label)?.[3]]);
+  const constellationFields=right[family].filter(([label])=>label==='Constellations inscrites durant le mois'&&!paired.some(row=>row[0]===label));
+  const common=[...paired,...constellationFields.map(([label])=>[label,null])].map(([label,value,kind,name])=>[label,value,rightByName.get(label)?.[1],kind,name,rightByName.get(label)?.[3]]);
   if(family==='Les Artisans'){
    const editors=common.find(([label])=>label==='Éditeurs');
    const guilds=common.find(([label])=>label==='Guildes');

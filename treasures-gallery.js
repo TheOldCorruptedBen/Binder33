@@ -110,7 +110,8 @@ function treasuresGallery(context=statsTemporalContext()){
  const model=treasurePeriodModel(context);
  const content=model.monthly?treasureMonthlySections(model):treasureGlobalSections(model);
  return `<div data-treasure-period="${esc(statsHomePeriodKey(context))}">
-  ${treasureOverview(model)}${treasureJewels(model)}${content}${treasureFootprintMarkup(model)}${constellationSummary()}
+  ${treasureOverview(model)}${treasureJewels(model)}${content}${treasureFootprintMarkup(model)}${constellationSummary(model.constellations,model.monthly?model.context.month:'')}
+  <div class="b33-constellation-card-count">${atlasPlural(new Set(model.constellations.flatMap(row=>row.positions.map(p=>String(p.card.id)))).size,'carte distincte','cartes distinctes')} dans les Constellations ${treasureScopeLink([...new Set(model.constellations.flatMap(row=>row.positions.map(p=>String(p.card.id))))],'Voir les cartes des Constellations')}</div>
  </div>`;
 }
 function watchTreasuresGallery(gallery){

@@ -111,7 +111,7 @@ function constellationModel(cards=state.cards){
    if(right)for(let i=0;i<3;i++){const slots=[1+i*4,2+i*4,3+i*4,4+i*4];examine('supreme',[...get(...slots),...slots.map(s=>right.slots.get(s))],chain(8));}
   }
  }
- return rows.sort((a,b)=>a.registered.localeCompare(b.registered)||a.observed.localeCompare(b.observed)||a.positions[0].binder-b.positions[0].binder||a.positions[0].page-b.positions[0].page||a.positions[0].slot-b.positions[0].slot||a.id.localeCompare(b.id));
+ return rows.sort((a,b)=>a.registered.localeCompare(b.registered)||a.positions[0].binder-b.positions[0].binder||a.positions[0].page-b.positions[0].page||a.positions[0].slot-b.positions[0].slot||a.id.localeCompare(b.id));
 }
 function constellationVariant(row){return row.form+':'+row.family;}
 function constellationName(row){
@@ -163,6 +163,7 @@ function constellationSync(){
   if(newRows.length)journalAdd('achievement',{achievementId:def.id,name:def.name,secret:def.secret,t:def.t});
  }
  if(constellationAcquisition)newRows.forEach(row=>constellationAcquisition.rows.set(row.id,row));
+ constellationRefreshOpenCapsule(rows);
 }
 let constellationAchievementCache;
 function constellationAchievementRows(){
@@ -187,33 +188,39 @@ constellationFeats.push({id:'constellation-veiled-0',name:"Les chemins du firmam
 constellationFeats.push({id:'constellation-veiled-1',name:"Sous la voûte étoilée",t:4,goal:2,secret:true,hideSecretProgress:true,desc:"Inscrire 2 Constellations de la forme Quatre Gardiens et de la famille Résonance.",check:rows=>rows.filter(r=>r.form==="guardians"&&r.family==="color").length});
 constellationFeats.push({id:'constellation-veiled-2',name:"Le silence des étoiles",t:3,goal:4,secret:true,hideSecretProgress:true,desc:"Inscrire 4 Constellations de la forme Alignement et de la famille Unité.",check:rows=>rows.filter(r=>r.form==="alignment"&&r.family==="unity").length});
 const constellationDateText=d=>d==='2026-10'?'en octobre 2026':'le '+d.split('-').reverse().join('/');
-function constellationSummary(){
- const rows=constellationRows(),variants=new Set(rows.map(constellationVariant)).size;
- return '<section class="stat-panel b33-constellation-summary"><h3>Les Constellations</h3><div class="b33-constellation-orbit"><svg viewBox="0 0 160 160" aria-hidden="true"><circle cx="80" cy="80" r="72"/><circle cx="80" cy="80" r="61"/><path d="M80 10 130 30 150 80 130 130 80 150 30 130 10 80 30 30Z"/>'+Array.from({length:8},(_,i)=>'<circle class="b33-constellation-star" cx="'+(80+70*Math.sin(i*Math.PI/4))+'" cy="'+(80-70*Math.cos(i*Math.PI/4))+'" r="2.8"/>').join('')+'</svg><strong>'+rows.length+'</strong></div><p>Constellations inscrites · Depuis les origines</p><div class="row"><span>Variantes constatées</span><strong>'+variants+' / 15</strong></div><div class="b33-constellation-progress" role="progressbar" aria-label="Variantes constatées" aria-valuemin="0" aria-valuemax="15" aria-valuenow="'+variants+'">'+Array.from({length:15},(_,i)=>'<i'+(i<variants?' class="revealed"':'')+'></i>').join('')+'</div><button type="button" class="b33-constellation-door" data-constellation-open>Registre des Constellations <span aria-hidden="true">›</span></button></section>';
+function constellationSummary(rows=constellationRows(),month=''){
+ const variants=new Set(rows.map(constellationVariant)).size;
+ return '<section class="stat-panel b33-constellation-summary"><h3>Les Constellations</h3><div class="b33-constellation-orbit"><svg viewBox="0 0 160 160" aria-hidden="true"><circle cx="80" cy="80" r="72"/><circle cx="80" cy="80" r="61"/><path d="M80 10 130 30 150 80 130 130 80 150 30 130 10 80 30 30Z"/>'+Array.from({length:8},(_,i)=>'<circle class="b33-constellation-star" cx="'+(80+70*Math.sin(i*Math.PI/4))+'" cy="'+(80-70*Math.cos(i*Math.PI/4))+'" r="2.8"/>').join('')+'</svg><strong>'+rows.length+'</strong></div><p>Constellations inscrites · '+(month?esc(statMonth(month)):'Depuis les origines')+'</p><div class="row"><span>Variantes constatées</span><strong>'+variants+' / 15</strong></div><div class="b33-constellation-progress" role="progressbar" aria-label="Variantes constatées" aria-valuemin="0" aria-valuemax="15" aria-valuenow="'+variants+'">'+Array.from({length:15},(_,i)=>'<i'+(i<variants?' class="revealed"':'')+'></i>').join('')+'</div><button type="button" class="b33-constellation-door" data-constellation-open>Registre des Constellations <span aria-hidden="true">›</span></button></section>'+constellationLatest(rows);
 }
-function constellationDiagram(row){
+function constellationLatest(rows){
+ const row=rows.at(-1);
+ return '<section class="stat-panel b33-constellation-latest"><h3>Dernière Constellation inscrite</h3>'+(row?
+  '<article style="--star:'+constellationFamilies[row.family].tone+'"><h4>'+esc(constellationName(row))+'</h4>'+constellationDetail(row)+'</article>':
+  '<p class="muted">Aucune Constellation inscrite sur ce périmètre.</p>')+'</section>';
+}
+function constellationDiagram(row,personalReferences=false){
  const double=row.form==='supreme',width=double?656:320,position=row.positions[0],firstPage=position.page,tones=constellationFamilies[row.family].tone;
  const coords=p=>[7+(p.page===firstPage?0:336)+((p.slot-1)%4)*78+34,8+Math.floor((p.slot-1)/4)*78+34];
  const bySlot=new Map(row.positions.map(p=>[constellationSlotKey(p),p]));
  let tiles='';
  for(let page=firstPage;page<=firstPage+(double?1:0);page++)for(let slot=1;slot<=12;slot++){
   const p={binder:position.binder,page,slot},data=bySlot.get(constellationSlotKey(p)),[x,y]=coords(p);
-  tiles+='<rect x="'+(x-34)+'" y="'+(y-34)+'" width="68" height="70" rx="5" class="'+(data?'b33-celestial-card active':'b33-celestial-card')+'"/><text x="'+x+'" y="'+(y-14)+'" class="b33-celestial-label">'+slot+'</text>';
+  tiles+='<rect x="'+(x-34)+'" y="'+(y-34)+'" width="68" height="70" rx="5" class="'+(data?'b33-celestial-card active':'b33-celestial-card')+'"/><text x="'+x+'" y="'+(y-14)+'" class="b33-celestial-label'+(personalReferences?' b33-celestial-reference':'')+'">'+(personalReferences?constellationSlotKey(p):slot)+'</text>';
  }
  const links=row.edges.map(([a,b])=>{const [x,y]=coords(row.positions[a]),[xx,yy]=coords(row.positions[b]);return '<path d="M'+x+' '+y+' L'+xx+' '+yy+'" pathLength="100"/>';}).join('');
  const nodes=row.positions.map(p=>{const [x,y]=coords(p);return '<circle cx="'+x+'" cy="'+y+'" r="4"/>';}).join('');
  return '<svg class="b33-constellation-diagram" style="--star:'+tones+'" viewBox="0 0 '+width+' 244" role="img" aria-label="'+esc(constellationForms[row.form].label)+'"><g>'+tiles+'</g><g class="b33-celestial-lines">'+links+'</g><g class="b33-celestial-nodes">'+nodes+'</g></svg>';
 }
 function constellationDetail(row){
- return constellationDiagram(row)+'<dl class="b33-constellation-meta"><div><dt>Attribut commun</dt><dd>'+esc(row.label)+'</dd></div><div><dt>Observée</dt><dd>'+esc(constellationDateText(row.observed))+'</dd></div><div><dt>Inscrite au registre</dt><dd>'+esc(constellationDateText(row.registered))+'</dd></div></dl><ul class="b33-constellation-cards">'+row.positions.map(p=>'<li><span>'+esc(constellationSlotKey(p))+'</span><span>'+esc(p.card.name)+'<small>'+esc(p.card.tcg)+' · '+esc(p.card.ref)+'</small></span></li>').join('')+'</ul>';
+ return constellationDiagram(row,true)+'<dl class="b33-constellation-meta"><div><dt>Attribut commun</dt><dd>'+esc(row.label)+'</dd></div><div><dt>Observée</dt><dd>'+esc(constellationDateText(row.observed))+'</dd></div><div><dt>Inscrite au registre</dt><dd>'+esc(constellationDateText(row.registered))+'</dd></div></dl><ul class="b33-constellation-cards">'+row.positions.map(p=>'<li><span>'+esc(constellationSlotKey(p))+'</span><span>'+esc(p.card.name)+'<small>'+esc(p.card.tcg)+' · '+esc(p.card.ref)+'</small></span></li>').join('')+'</ul>';
 }
 function constellationRegistry(){
- const rows=constellationRows().reverse();
+ const rows=constellationRows();
  const forms=[...new Set(rows.map(r=>r.form))],families=[...new Set(rows.map(r=>r.family))];
  return '<section class="b33-constellation-registry"><p class="muted">'+rows.length+' Constellation(s) inscrite(s)</p>'+(rows.length?'<div class="b33-constellation-filters"><label>Rechercher<input type="search" data-celestial-search placeholder="Nom de Constellation"></label><label>Forme<select data-celestial-form><option value="">Toutes</option>'+forms.map(f=>'<option value="'+f+'">'+esc(constellationForms[f].label)+'</option>').join('')+'</select></label><label>Famille<select data-celestial-family><option value="">Toutes</option>'+families.map(f=>'<option value="'+f+'">'+esc(constellationFamilies[f].label)+'</option>').join('')+'</select></label></div><div data-celestial-rows>'+rows.map((r,i)=>'<details data-celestial-index="'+i+'" style="--star:'+constellationFamilies[r.family].tone+'"><summary><span class="b33-star-symbol" aria-hidden="true">✦</span><span><strong>'+esc(constellationName(r))+'</strong><small>'+esc(constellationFamilies[r.family].label)+' · '+esc(constellationDateText(r.registered))+'</small></span></summary><div data-celestial-detail></div></details>').join('')+'</div><p data-celestial-empty hidden>Aucune Constellation ne correspond à la recherche.</p>':'<p class="muted">Le ciel attend sa première Constellation.</p>')+'</section>';
 }
 function constellationBindRegistry(panel){
- const rows=constellationRows().reverse(),list=[...panel.querySelectorAll('[data-celestial-index]')];
+ const rows=constellationRows(),list=[...panel.querySelectorAll('[data-celestial-index]')];
  for(const details of list)details.addEventListener('toggle',()=>{if(details.open){const target=details.querySelector('[data-celestial-detail]');if(!target.childNodes.length)target.innerHTML=constellationDetail(rows[Number(details.dataset.celestialIndex)]);}});
  const search=panel.querySelector('[data-celestial-search]'),form=panel.querySelector('[data-celestial-form]'),family=panel.querySelector('[data-celestial-family]');
  function update(){let count=0;for(const item of list){const r=rows[Number(item.dataset.celestialIndex)];item.hidden=Boolean(search.value&&!norm(constellationName(r)).includes(norm(search.value))||form.value&&r.form!==form.value||family.value&&r.family!==family.value);if(!item.hidden)count++;}panel.querySelector('[data-celestial-empty]').hidden=count>0;}
@@ -239,3 +246,47 @@ function constellationDrain(){
  document.body.append(modal);modal.showModal();
 }
 document.addEventListener('visibilitychange',constellationDrain);
+
+// The monthly period is determined by the last member's acquisition, never by
+// the software release. Use the complete physical collection for the projection.
+function constellationPeriodTime(row){
+ if(row.registered.length===7){
+  const window=statsMonthBounds(row.registered);
+  return {...window,precision:'month'};
+ }
+ return statsDocumentedTime(null,row.registered);
+}
+function constellationPeriodRows(rows,window){
+ return rows.filter(row=>statsTimePosition(constellationPeriodTime(row),window)==='inside');
+}
+function constellationTreasureRow(row){
+ const ids=[...new Set(row.positions.map(p=>String(p.card.id)))];
+ return {key:'constellation:'+row.id,kind:'constellation',form:constellationVariant(row),name:constellationName(row),ids,
+  worlds:[...new Set(row.positions.map(p=>p.world))]};
+}
+function constellationTreasureHistory(history,rows,window){
+ const completed=constellationPeriodRows(rows,window);
+ const known=rows.filter(row=>statsTimePosition(constellationPeriodTime(row),{...window,start:-Infinity})==='inside');
+ return {...history,rows:[...history.rows,...known.map(constellationTreasureRow)],events:[...history.events,...completed.map(row=>{
+  const item=constellationTreasureRow(row);
+  // On the same acquisition day the last physical pocket completes the pattern.
+  const final=row.positions.filter(p=>p.date===row.registered).at(-1);
+  const added=row.registered.length===10&&final?[String(final.card.id)]:[];
+  return {...item,event:'constitution',added,before:item.ids.filter(id=>!added.includes(id)),time:constellationPeriodTime(row)};
+ })]};
+}
+function constellationCapsuleFacts(month,rows=constellationRows()){
+ const registered=rows.filter(row=>row.registered.startsWith(month));
+ return {version:1,registered:registered.length,variants:new Set(registered.map(constellationVariant)).size};
+}
+function constellationRefreshOpenCapsule(rows=constellationRows()){
+ const month=journalDay().slice(0,7),capsule=state.capsules?.[month];
+ if(!capsule||capsule.discoveries?.sealed)return;
+ const facts=constellationCapsuleFacts(month,rows);
+ if(JSON.stringify(capsule.constellations)===JSON.stringify(facts))return;
+ state.capsules={...state.capsules,[month]:{...capsule,constellations:facts}};
+}
+function constellationCapsuleRows(capsule){
+ const facts=capsule?.constellations;
+ return facts?.version===1?[['Constellations inscrites durant le mois',statsCount(facts.registered)],['Variantes constatées durant le mois',statsCount(facts.variants)]]:[];
+}

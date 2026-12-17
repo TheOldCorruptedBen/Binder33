@@ -114,7 +114,8 @@ function annualData(year, now) {
   const keys=group=>group.map(c=>c.annualKey);
   const relations={
     trios:trioGroups(items).map(keys),reflets:reflet.ordinary.map(keys),multiverse:reflet.multiverse.map(keys),
-    convergences:reflet.convergences.map(group=>keys(group.cards))
+    convergences:reflet.convergences.map(group=>keys(group.cards)),
+    constellations:constellationRows().filter(row=>inYear(row.registered)).map(row=>[...new Set(row.positions.map(p=>String(p.card.id)))])
   };
   const explorations=(state.explorations||[]).filter(e=>inYear(annualDate(e.end))).map(e=>({
     id:e.id,name:e.name||'',start:e.start,end:e.end,minutes:exMinutes(e),
@@ -243,11 +244,12 @@ function annualDeck(year,data,previous) {
       'Parmi les cartes mesurables, « '+prestige[0].name+' » porte la valeur la plus élevée.','prism',{share:true}),11);
   }
   const links=Object.entries({Trios:relations.trios,Reflets:relations.reflets,'Reflets multiversels':relations.multiverse,
-    Convergences:relations.convergences}).map(([label,group])=>({label,count:group.length})).filter(row=>row.count);
+    Convergences:relations.convergences,Constellations:relations.constellations||[]}).map(([label,group])=>({label,count:group.length})).filter(row=>row.count);
   if(links.length) add(annualSlide('links','Des cartes qui se retrouvent',links.length,'Familles de liens représentées',
     'Le Système a rapproché les acquisitions de l’année à partir de leurs liens dans le Binder.','orbit',{rows:links,share:true}),16);
-  const treasures=annualCounts(cards,c=>[c.relic?'Reliques':null,c.vestige?'Vestiges':null]);
-  if(treasures.length) add(annualSlide('treasure','Une autre forme de mémoire',cards.filter(c=>c.relic||c.vestige).length,
+  const celestialCards=new Set((relations.constellations||[]).flat());
+  const treasures=annualCounts(cards,c=>[c.relic?'Reliques':null,c.vestige?'Vestiges':null,celestialCards.has(c.key)?'Constellations':null]);
+  if(treasures.length) add(annualSlide('treasure','Une autre forme de mémoire',cards.filter(c=>c.relic||c.vestige||celestialCards.has(c.key)).length,
     'Cartes remarquables','Certaines découvertes portent aussi une autre histoire.','prism',{rows:treasures,share:true}),15);
   if(explorations.length) add(annualSlide('explore','Là où tu es allé chercher',explorations.length,'Explorations clôturées',
     annualWord(explorations.reduce((sum,e)=>sum+(e.minutes||0),0),'minute')+' consignées sur le terrain.','atlas',

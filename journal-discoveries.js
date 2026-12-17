@@ -261,7 +261,8 @@ function journalDiscoveriesSync(preserveArchives=false) {
 }
 
 function journalDiscoveryPeriod(capsule) {
- return capsule?.discoveries?.summary;
+ const summary=capsule?.discoveries?.summary;
+ return summary&&capsule.constellations?.version===1?{...summary,constellations:capsule.constellations}:summary;
 }
 
 function journalDiscoveryRows(data={},archives=false) {
@@ -273,7 +274,8 @@ function journalDiscoveryRows(data={},archives=false) {
    [archives?'Cartes sans date':'Cartes acquises',data.cards],['TCG',size(data.tcg)],['Sets',data.sets],
    ['Raretés',size(data.rarity)],['Types',size(data.types)],['Langues',size(data.languages)],
    ['Couleurs',size(data.colors?.filter(([name])=>name!=='Sans'))],
-   ['Catégories d’origine',size(data.origins?.filter(([name])=>name!=='Non renseignée'))]
+   ['Catégories d’origine',size(data.origins?.filter(([name])=>name!=='Non renseignée'))],
+   ...constellationCapsuleRows(data).slice(0,1)
   ],
   'Prestige':[
    ['Prestige des cartes',data.prestige?.total,'prestige'],['Prestige moyen',data.prestige?.average,'prestige'],
@@ -347,6 +349,7 @@ function journalDiscoveryReport(capsule,archives=false){
   ['worlds','Les mondes connus',rank('tcg',data.tcg,'TCG')],
   ['spectrum','Le spectre des découvertes',rank('colors',data.colors,'Couleurs')],
   ['cards','Les trésors conservés',rank('rarity',data.rarity,'Raretés')+rank('types',data.types,'Types')],
+  ...(constellationCapsuleRows(data).length?[['cards','Les Constellations',facts(constellationCapsuleRows(data))]]:[]),
   ['voices','Les voix du multivers',rank('languages',data.languages,'Langues')],
   ['lands','Les terres d’origine',rank('origins',data.origins,'Origines')],
   ['people','Les liens tissés',facts(groups.Compagnons)+rank('donors',data.donors,'Cartes offertes')+rank('guides',data.guides,'Guidages')],

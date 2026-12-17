@@ -1,5 +1,5 @@
 const treasureRulesVersion=4;
-const treasureCategoryLabels={trio:'Trios',reflet:'Reflets',convergence:'Convergences',relic:'Reliques',vestige:'Vestiges'};
+const treasureCategoryLabels={trio:'Trios',reflet:'Reflets',convergence:'Convergences',relic:'Reliques',vestige:'Vestiges',constellation:'Constellations'};
 const treasureEventLabels={constitution:'Constitution',sublimation:'Sublimation',enrichment:'Enrichissement',recognition:'Reconnaissance'};
 
 function treasureUniqueCards(cards){
@@ -335,12 +335,14 @@ function treasurePeriodModel(context=statsTemporalContext()){
  const monthly=context.mode==='monthly';
  const jewels=treasureJewelModel(context),{prestige,cards,ranked}=jewels;
  const groups=monthly?null:treasureGroups(cards);
- const history=monthly?treasureHistoricalWindow(context.period,context,sources):null;
+ const celestial=constellationRows();
+ const constellations=monthly?constellationPeriodRows(celestial,context.period):celestial;
+ const history=monthly?constellationTreasureHistory(treasureHistoricalWindow(context.period,context,sources),celestial,context.period):null;
  const comparable=monthly&&history.complete&&statsMeasureEligibility(context,'acquisitions').eligible&&
   context.previous.start>=statsExactTime(treasureTrail()?.at);
- const prior=monthly?(comparable?treasureHistoricalWindow(context.previous,context,sources):{events:[],complete:false}):null;
- const inventory=monthly?history.rows:treasureCompact(treasureInventory(groups));
- const model={context,monthly,groups,cards,prestige,ranked,jewels,history,prior,inventory,footprint:treasureFootprint(inventory,cards,prestige)};
+ const prior=monthly?(comparable?constellationTreasureHistory(treasureHistoricalWindow(context.previous,context,sources),celestial,context.previous):{events:[],complete:false}):null;
+ const inventory=monthly?history.rows:[...treasureCompact(treasureInventory(groups)),...constellations.map(constellationTreasureRow)];
+ const model={context,monthly,groups,cards,prestige,ranked,jewels,history,prior,inventory,constellations,footprint:treasureFootprint(inventory,cards,prestige)};
  treasurePeriodMemo.set(context.mode,key,model);
  return model;
 }
@@ -362,13 +364,13 @@ function treasureOverview(model){
  const {monthly,history}=model;
  const metrics=monthly?treasureEventMetrics(history):null;
  const previous=monthly?treasureEventMetrics(model.prior):null;
- const global=monthly?null:treasureTotals(model.groups);
+ const global=monthly?null:[...treasureTotals(model.groups),model.constellations.length];
  const tallies=monthly?[metrics.newCount,...metrics.counts]:[statsMeasures.sum(global)-global[2],...global];
- const labels=monthly?['Nouveaux Trésors documentés','Trios constitués','Reflets constitués','Convergences constituées','Reliques reconnues','Vestiges reconnus']:
-  ['Trésors constitués','Trios','Reflets','Convergences','Reliques','Vestiges'];
+ const labels=monthly?['Nouveaux Trésors documentés','Trios constitués','Reflets constitués','Convergences constituées','Reliques reconnues','Vestiges reconnus','Constellations inscrites']:
+  ['Trésors constitués','Trios','Reflets','Convergences','Reliques','Vestiges','Constellations'];
  const eligible=monthly&&history.complete&&model.prior.complete&&statsMeasureEligibility(model.context,'acquisitions').eligible;
  const baseline=monthly?[previous.newCount,...previous.counts]:[];
- const metric=(n,i)=>`<div class="atlas-metric">${statsHomeValueMarkup({value:monthly&&!history.complete&&!n?null:n,partial:monthly&&!history.complete})}
+ const metric=(n,i)=>`<div class="atlas-metric">${statsHomeValueMarkup({value:monthly&&!history.complete&&!n&&i!==6?null:n,partial:monthly&&!history.complete&&i!==6})}
   <span class="b33-stat-metric-label">${labels[i]}</span>${monthly?statsHomeChangeMarkup(statsMeasures.variation(n,baseline[i],{eligible})):''}</div>`;
  return `<section class="atlas-summary" aria-label="Bilan des Trésors" data-atlas-animate="summary">
   <div class="atlas-summary-main">${metric(tallies[0],0)}</div>
@@ -514,6 +516,7 @@ function treasureFootprintMarkup(model){
   ${statMetricTiles([
    fact('Cartes dans plusieurs catégories',f.multiple,f.membership.size,'layers'),
    fact('Cartes en Reflet ou Convergence',f.links.size,model.cards.length,'links'),
+   fact('Cartes en Constellation',[...f.membership.values()].filter(set=>set.has('constellation')).length,model.cards.length,'cards'),
    fact('TCG dans les liens multiversels',f.worlds.size,tcgs,'worlds')
   ])}
   ${eligible&&f.kinds.size?`<ul class="treasure-category-counts">${[...f.kinds].sort((a,b)=>a[0]-b[0]).map(([n,count])=>
@@ -612,12 +615,12 @@ function treasurePreview(context){
  const model=treasurePeriodModel(context);
  if(!model.monthly){
   const [trios,reflets,,relics]=treasureTotals(model.groups);
-  return [atlasPlural(trios,'Trio'),atlasPlural(reflets,'Reflet'),atlasPlural(relics,'Relique')];
+  return [atlasPlural(trios,'Trio'),atlasPlural(reflets,'Reflet'),atlasPlural(relics,'Relique'),atlasPlural(model.constellations.length,'Constellation')];
  }
  const m=treasureEventMetrics(model.history);
  const count=(n,label,plural)=>!model.history.complete&&!n?label+' · Indisponible':
   (model.history.complete?'':'≥ ')+atlasPlural(n,label,plural);
- return [count(m.newCount,'nouveau Trésor','nouveaux Trésors'),count(m.sublimations,'Sublimation'),count(m.enrichments,'Enrichissement')];
+ return [count(m.newCount,'nouveau Trésor','nouveaux Trésors'),count(m.sublimations,'Sublimation'),count(m.enrichments,'Enrichissement'),atlasPlural(model.constellations.length,'Constellation')];
 }
 
 let treasureReturn=null;

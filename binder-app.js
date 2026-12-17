@@ -1,6 +1,6 @@
 // Single public version after the System awakening.
-const binderRelease = '3.13.0';
-const binderDevelopmentCount = 444;
+const binderRelease = '3.13.1';
+const binderDevelopmentCount = 445;
 const binderEra = 'Les Voies de l’Ascension';
 function binderVersion() { return binderRelease; }
 const fields={ref:'Référence',name:'Nom',rarity:'Rareté',type:'Type',tcg:'TCG',publisher:'Éditeur',illustrator:'Illustrateur',set:'Set',lang:'Langue',notes:'Notes'}, keys=['tcg','set','rarity','type','lang','publisher','illustrator'];const optionalCardLists=new Set(['publisher','illustrator']);let state,page='collection',query='',sort='binder',filters={},currentPage=1,pageSize=33;const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])), norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim(), ordered=a=>[...new Set(a)].sort((a,b)=>a.localeCompare(b,'fr',{numeric:true,sensitivity:'base'}));
@@ -2185,7 +2185,7 @@ function updateCapsule(quietProgression=false, preserveArchives=false){
   ...(discoveries?{discoveries}:{}),month,cards:state.cards.length,fullPages,tcg:tcgCounts(state.cards),
   sets:statFieldRows(state.cards,'set').length,publisherCount:publisherRows(state.cards).length,
   rarity:Object.entries(rarity),colors,colorPalette:Object.fromEntries(colors.filter(([name])=>name!=='Sans').map(([name])=>[name,palette[name]])),
-  donors:contributorCounts(),companionsRoute:companionRouteCapsule(),treasures:treasureCapsule(),artisans:artisanCapsule(),timeEchoes:echoCapsule(),chronicles:chronicleCapsule(),earned:state.achievements.length,title:collectorTitles[state.collectorTitle]||'',
+  donors:contributorCounts(),companionsRoute:companionRouteCapsule(),treasures:treasureCapsule(),constellations:constellationCapsuleFacts(month),artisans:artisanCapsule(),timeEchoes:echoCapsule(),chronicles:chronicleCapsule(),earned:state.achievements.length,title:collectorTitles[state.collectorTitle]||'',
   prestige:{...prestigeSnapshot(state.cards),monthlyJewel:prestigeMonthlyJewel(month)},
   languages:statFieldRows(state.cards,'lang'),
   types:statFieldRows(state.cards,'type'),origins:originRows(state.cards).filter(row=>row.n).map(row=>[row.label,row.n])

@@ -92,7 +92,7 @@ function timeCapsuleFieldRows(capsule) {
   ],
   'Les Trésors de l’Expédition':[
    ['Trios',saved('treasures',0)],['Reflets',saved('treasures',1)],['Convergences',saved('treasures',2)],
-   ['Reliques',saved('treasures',3)],['Vestiges',saved('treasures',4)]
+   ['Reliques',saved('treasures',3)],['Vestiges',saved('treasures',4)],...constellationCapsuleRows(capsule).slice(0,1)
   ],
   'Les Artisans':[
    ['Artisans recensés',saved('artisans',0)],['Illustrateurs',saved('artisans',1)],['Studios',saved('artisans',2)],
@@ -172,6 +172,7 @@ function journalCapsuleReport(capsule,previous,live,number) {
    (unknownShade?'<small>Gris neutre pour les teintes personnalisées absentes de cet instantané.</small>':''):'')+
   category('cards','Les trésors conservés',list('rarity',capsule.rarity,'Raretés','raretés')+(list('types',capsule.types,'Types','types')||timeReportFacts(fields.Collection.filter(([name])=>name==='Types')))+
    timeReportFacts(fields['Les Trésors de l’Expédition']))+
+  (constellationCapsuleRows(capsule).length?category('cards','Les Constellations',timeReportFacts(constellationCapsuleRows(capsule))):'')+
   category('voices','Les voix du multivers',list('languages',capsule.languages,undefined,'langues'))+
   category('lands','Les terres d’origine',list('origins',capsule.origins,undefined,'origines'))+
   category('people','Les liens tissés',timeReportFacts(fields.Compagnons)+
