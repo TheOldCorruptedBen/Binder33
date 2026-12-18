@@ -141,7 +141,7 @@ function binderCardEntry(card,{position,trio,evidence,jewel,prestige}){
  const artists=unavailable.has('illustrator')?'':collectionCredit('illustrator',cardIllustrators(card).join(' · '));
  const publishers=unavailable.has('publisher')?'':collectionCredit('publisher',cardPublishers(card).join(' · '));
  const type=visibleText('type');
- const traits=(visibleText('rarity')?binderCardRarity(card,false):'')+firstEditionBadge(card)+(type?finishBadge(card.type,card.id):'');
+ const traits=(visibleText('rarity')?binderCardRarity(card,false):'')+firstEditionBadge(card)+(type?finishBadge(card.type,card.id):'')+(cardCondition(card)?`<span class="binder-card-condition" title="${cardConditionNames[cardCondition(card)]}" aria-label="État : ${cardConditionNames[cardCondition(card)]}">${cardCondition(card)}</span>`:'');
  const distinctions=binderCardDistinctions(card,trio,evidence);
  const title=name?`<strong>${binderCardName(card)}</strong>`:cardDetailSuffix(card);
  const searchName=String(card.name??'').trim()||'Carte';

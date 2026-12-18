@@ -115,6 +115,13 @@ function bindBinderIntegrity(prestige){
     <div class="integrity-issues" aria-live="polite"></div>
     <button class="primary" type="button" id="integrity-edit">Modifier la fiche</button>
    </div>
+   <section class="integrity-condition">
+    <h3>Expertise des états</h3>
+    <p id="condition-progress-label" role="status"></p>
+    <progress id="condition-progress" max="100" aria-label="Cartes dont l’état est renseigné"></progress>
+    <p class="muted">Facultatif · sans incidence sur l’intégrité du Binder.</p>
+    <button type="button" id="condition-review">Cartes à expertiser</button>
+   </section>
    <details class="settings-accordion settings-subaccordion" id="integrity-unavailable" hidden>
     <summary>Informations déclarées indisponibles</summary>
     <div class="settings-body">
@@ -185,6 +192,13 @@ function bindBinderIntegrity(prestige){
   calibration.open=false;
   prestige.open(first);
  };
+ get('#condition-review').onclick=()=>{
+  if(questSearchRequest())return;
+  if(atlasCollectionScope)atlasRestoreCollectionPreferences();
+  filters={condition:'unknown'};query='';sort='binder';currentPage=1;
+  navigateBinder('collection');
+  binderDocumentScroller().scrollTop=0;
+ };
  const choice=get('#integrity-card'),reviewed=get('#integrity-reviewed-card');
  let pending=[],declared=[],loaded=false;
  const option=row=>new Option(integrityCardLabel(row),String(row.card.id));
@@ -200,6 +214,10 @@ function bindBinderIntegrity(prestige){
    ' %'+(count?'':' · Intégrité préservée');
   get('.integrity-score span').textContent=count+' '+(count===1?'carte à vérifier':'cartes à vérifier');
   get('progress').value=rate;
+  const assessed=state.cards.filter(card=>cardCondition(card)).length,total=state.cards.length;
+  get('#condition-progress-label').textContent=assessed+' / '+total+' cartes expertisées';
+  get('#condition-progress').value=total?100*assessed/total:0;
+  get('#condition-review').disabled=assessed===total;
   get('.integrity-complete').hidden=Boolean(count);
   get('.integrity-work').hidden=!count;
   get('#integrity-unavailable').hidden=!declared.length;

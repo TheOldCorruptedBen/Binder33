@@ -218,7 +218,7 @@ function journalDiscoveriesSync(preserveArchives=false) {
  const policy=prestigeUniversalPolicy();
  const signature=[current,entries.length,entries.reduce((n,entry)=>n+(entry.kind==='acquisitions'?(entry.cards?.length||0):0),0)];
  signature.push(prestigeScaleVersion,policy.basis,rarityFamilies(),state.cards.map(card=>[
-  card.id,card.rarity,card.type,card.lang,card.tcg,card.set,card.ref,card.year,card.month,card.firstEdition,card.prestigeReference,card.acquisitionDate,card.selfPublished
+  card.id,card.rarity,card.type,card.lang,card.tcg,card.set,card.ref,card.year,card.month,card.firstEdition,card.prestigeReference,card.acquisitionDate,card.selfPublished,cardCondition(card)
  ]),state.setFamilies,state.prestigeNames,state.rarityAliases,state.referenceAliases?.rarity);
  for(const capsule of Object.values(capsules))if(capsule.month)signature.push(capsule.month,Boolean(capsule.discoveries),capsule.discoveries?.sealed);
  const key=JSON.stringify(signature);

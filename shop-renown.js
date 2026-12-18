@@ -155,7 +155,7 @@ function renownSealedPrestige(capsule,cards){
  const sealed=capsule.prestige;
  if(!Number.isFinite(sealed?.total)||!Number.isInteger(sealed.scale)||sealed.scale<1||
   sealed.scale>prestigeScaleVersion||sealed.count!==cards.length)return null;
- const universal=sealed.scale===prestigeScaleVersion;
+ const universal=sealed.scale>=prestigeUniversalScale;
  const rarities=sealed.rarityFactors;
  if(!universal&&sealed.scale>=prestigeGroupedRarityScale&&(!rarities||cards.some(card=>{
   const factor=Object.hasOwn(rarities,card.rarity)&&rarities[card.rarity];

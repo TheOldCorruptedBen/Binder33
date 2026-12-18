@@ -1,6 +1,31 @@
 'use strict';
 
-const prestigeScaleVersion = 6;
+const prestigeUniversalScale = 6;
+const prestigeScaleVersion = 7;
+// A condition is deliberately optional and never inferred from an image or age.
+const cardConditionNames = Object.freeze({MT:'Mint',NM:'Near Mint',EX:'Excellent',GD:'Good',LP:'Light Played',PL:'Played',PO:'Poor'});
+const cardConditionCodes = Object.freeze(Object.keys(cardConditionNames));
+const prestigeConditionMatrix = Object.freeze([
+ [1.10,1.00,.95,.90,.85,.80,.60],
+ [1.15,1.05,1.00,.95,.90,.85,.65],
+ [1.20,1.10,1.05,1.00,.95,.90,.70],
+ [1.25,1.15,1.10,1.05,.95,.90,.75],
+ [1.30,1.20,1.15,1.10,.95,.95,.80],
+ [1.35,1.25,1.20,1.10,.95,.95,.85],
+ [1.40,1.30,1.20,1.10,1.00,1.00,.90],
+ [1.45,1.35,1.20,1.10,1.00,1.00,.95]
+].map(Object.freeze));
+function cardCondition(card){
+ return typeof card?.condition==='string'&&Object.hasOwn(cardConditionNames,card.condition)?card.condition:'';
+}
+function cardConditionOptions(value='',filter=false){
+ const options=[['',filter?'Tous les états':'Non renseigné'],...(filter?[['unknown','Non renseigné']]:[]),...Object.entries(cardConditionNames)];
+ return options.map(([code,label])=>`<option value="${code}" ${code===value?'selected':''}>${label}</option>`).join('');
+}
+function prestigeConditionFactor(card,reference){
+ const index=cardConditionCodes.indexOf(cardCondition(card));
+ return index<0?1:prestigeConditionMatrix[prestigeAgeBand(card,reference)][index];
+}
 const prestigeFallback = '2026-11';
 const prestigeLanguages = {
   fr:1, francais:1, en:1, anglais:1, jp:1, ja:1, japonais:1,
@@ -117,13 +142,16 @@ function prestigeSameScale(a,b) {
     (a.scale<prestigeGroupedRarityScale || typeof a.rarityBasis==='string' && a.rarityBasis===b.rarityBasis);
 }
 
-function prestigeAge(card,reference) {
+function prestigeAgeBand(card,reference) {
   let years = 0;
   if(validYear(card.year)) {
     years = Math.max(0,+reference.slice(0,4)-Number(card.year)-
       Number(validMonth(card.month) && +reference.slice(5,7)<Number(card.month)));
   }
-  return [1,1.25,1.5,2,2.5,3,3.5,4][Math.min(7,Math.floor(years/5))];
+  return Math.min(7,Math.floor(years/5));
+}
+function prestigeAge(card,reference){
+  return [1,1.25,1.5,2,2.5,3,3.5,4][prestigeAgeBand(card,reference)];
 }
 
 const prestigeDetailsFor = () => prestigeCurrentDetails();
@@ -272,7 +300,7 @@ document.addEventListener('click',event=>{
   const date = new Date(d.reference+(d.reference.length===7?'-01':'')+'T12:00:00').toLocaleDateString('fr-FR',{
     year:'numeric', month:'long', ...(d.reference.length===10?{day:'numeric'}:{})
   });
-  const factors = [['Type · '+(card.type||'Non renseigné'),d.type],['Langue',d.language],['Ancienneté',d.age]];
+  const factors = [['Type · '+(card.type||'Non renseigné'),d.type],['Langue',d.language],['Ancienneté',d.age],['État · '+(cardConditionNames[cardCondition(card)]||'Non renseigné'),d.condition]];
   const modifiers = [['Première édition',d.edition],['Malus de répétition',d.repetition]]
     .filter(([,value])=>Number.isFinite(value)&&value!==1);
   const formula = [d.rarity,...factors.map(([,value])=>value),...modifiers.map(([,value])=>value)]
@@ -591,6 +619,12 @@ function prestigeBindCsv(pane, columns, getRows) {
         const card = Object.fromEntries(fieldsByColumn.flatMap((field,i)=>field?[[field,row[i].trim()]]:[]));
         if(required.some(field=>!card[field])) throw Error('Une carte a des champs obligatoires vides.');
         delete card.prestigeValue;
+        if(card.condition && !cardCondition(card)){
+          const code=cardConditionCodes.find(key=>norm(cardConditionNames[key])===norm(card.condition));
+          if(!code)throw Error('État de conservation invalide.');
+          card.condition=code;
+        }
+        if(!card.condition)delete card.condition;
         if(card.releaseDate && (card.releaseDate.length!==10 || !prestigeValidDate(card.releaseDate) ||
           !validYear(card.releaseDate.slice(0,4)) || card.year && card.year!==card.releaseDate.slice(0,4) ||
           card.month && Number(card.month)!==Number(card.releaseDate.slice(5,7)))) {

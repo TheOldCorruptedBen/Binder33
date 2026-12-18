@@ -92,14 +92,14 @@ function prestigeCurrentDetails(){
   const original=memo.get(card);
   if(original&&original.rare===rare&&original.finish===finish&&original.reference===reference&&
      original.factor===factor&&original.edition===edition&&original.year===card.year&&
-     original.month===card.month&&original.lang===card.lang)return original.detail;
+     original.month===card.month&&original.lang===card.lang&&original.condition===cardCondition(card))return original.detail;
   const rarity=rare??1,type=finish??1;
   const language=prestigeLanguages[prestigeToken('lang',card.lang,prestigeLanguages,norm)]??1;
-  const age=prestigeAge(card,reference);
-  const detail={rarity,type,language,age,reference,edition,repetition:factor,
+  const age=prestigeAge(card,reference),condition=prestigeConditionFactor(card,reference);
+  const detail={rarity,type,language,age,condition,reference,edition,repetition:factor,
    rarityPending:rare===undefined,typePending:finish===undefined,provisional:rare===undefined||finish===undefined,
-   total:rarity*type*language*age*edition*factor};
-  memo.set(card,{rare,finish,reference,factor,edition,year:card.year,month:card.month,lang:card.lang,detail});
+   total:rarity*type*language*age*edition*factor*condition};
+  memo.set(card,{rare,finish,reference,factor,edition,year:card.year,month:card.month,lang:card.lang,condition:cardCondition(card),detail});
   return detail;
  };
 }
@@ -116,7 +116,7 @@ function prestigeCalibrationImpact(kind,universeId,nativeId,tier){
   if(card[kind]===label&&tcgCanonical(card.tcg)===universeId){
    const rarity=kind==='rarity'?replacement:row.rarity;
    const type=kind==='type'?replacement:row.type;
-   after+=rarity*type*row.language*row.age*row.edition*row.repetition;
+   after+=rarity*type*row.language*row.age*row.edition*row.repetition*row.condition;
    count++;
   }else after+=row.total;
  }
