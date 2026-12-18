@@ -20,3 +20,44 @@
 .ascension-discipline[data-discipline-variant="2"] { background:repeating-linear-gradient(165deg,#201018,#201018 6px,#1c1016 6px,#1c1016 12px); }
 .ascension-portrait-interference[data-discipline-variant="1"] .ascension-occlusion { background:repeating-linear-gradient(0deg,#a638381e 0 2px,transparent 2px 6px); }
 .ascension-portrait-interference[data-discipline-variant="2"] .ascension-occlusion { text-shadow:2px 0 #e44949,-2px 0 #71383e; }
+
+/* Quest presentation: one readable instruction, distinct evidence and answer controls. */
+.ascension-panel .ascension-stage { gap:8px; margin-block:12px; }
+.ascension-stage>div { width:100%; min-width:0; }
+.ascension-stage .ascension-consigne,.ascension-consigne { font-size:.96rem; line-height:1.55; margin:0 0 .65rem; overflow-wrap:anywhere; }
+.ascension-evidence-grid { display:grid; grid-template-columns:minmax(0,1fr); gap:8px; margin:10px 0; }
+.ascension-card-evidence { display:grid; gap:4px; background:#0b1c23; border:1px solid #47717a; border-radius:5px; padding:10px; min-width:0; overflow-wrap:anywhere; }
+.ascension-card-evidence>strong { font-size:.96rem; line-height:1.35; color:var(--sys-highlight,#b4eaf0); }
+.ascension-card-ref { font-size:.79rem; display:block; opacity:.89; line-height:1.3; }
+.ascension-card-evidence dl { display:grid; gap:4px; margin:6px 0 0; }
+.ascension-card-evidence dl>div { display:grid; grid-template-columns:minmax(65px, .7fr) minmax(0, 1.5fr); align-items:start; gap:8px; border-top:1px solid #ffffff15; padding-top:4px; }
+.ascension-card-evidence dt { color:var(--sys-muted,#9fbec5); font-size:.75rem; }
+.ascension-card-evidence dd { margin:0; font-size:.82rem; line-height:1.4; overflow-wrap:anywhere; }
+.ascension-actions { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,105px),1fr)); gap:8px; }
+.ascension-actions button { min-width:0; width:100%; min-height:46px; padding:10px; overflow-wrap:anywhere; text-align:center; font-size:.9rem; line-height:1.35; }
+.ascension-actions button:has(.ascension-card-ref) { grid-column:1/-1; text-align:left; display:grid; gap:3px; }
+.ascension-actions button[data-a-action="multi"],.ascension-actions button[data-a-action="memoryRetry"] { grid-column:1/-1; }
+.ascension-option-meta { display:block; font-size:.76rem; opacity:.86; }
+.ascension-instruction,.ascension-progress,.ascension-optional { font-size:.78rem; color:var(--sys-muted,#9fbec5); line-height:1.4; }
+.ascension-instruction { margin:6px 0; }
+.ascension-optional { display:block; margin-bottom:5px; }
+.ascension-progress { display:block; margin:8px 0; }
+.ascension-evidence { padding:8px; margin:10px 0; }
+.ascension-evidence .ascension-evidence-grid { max-height: min(52vh, 420px); overflow:auto; overscroll-behavior:contain; padding:2px; }
+.ascension-text-evidence>p { background:#ffffff08; border:1px solid #ffffff20; padding:8px; border-radius:4px; overflow-wrap:anywhere; }
+.ascension-memory-list { margin:8px 0 12px; padding-left:1.3rem; overflow-wrap:anywhere; }
+.ascension-memory-list li { padding:7px; border-bottom:1px solid #ffffff20; }
+.ascension-result { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin:10px 0; background:var(--sys-paper,#091a20); border:1px solid var(--sys-line,#527e67); border-radius:5px; padding:12px; }
+.ascension-result strong { color:var(--sys-highlight); }
+.ascension-result span { font-size:1.15rem; font-weight:700; color:var(--sys-highlight); white-space:nowrap; }
+.ascension-panel.ascension-partial { --sys-line:#a4804e; --sys-paper:#241d16; --sys-raised:#332a1c; --sys-highlight:#f0d7a8; --sys-cyan:#eac48b; --sys-muted:#cdbb9e; }
+.ascension-quest-progress { display:flex; align-items:center; gap:10px; margin:8px 0; }
+.ascension-quest-progress progress { flex:1; min-width:0; accent-color:var(--sys-highlight); }
+.ascension-urgent-failed { border-color:#a04f5e; }
+/* A card that is itself an answer is one tappable surface, not a second duplicate list. */
+.ascension-actions button.ascension-card-choice { border:1px solid #47717a; background:#0b1c23; display:grid; gap:4px; padding:10px; text-align:left; grid-column:1/-1; }
+.ascension-actions .ascension-card-choice strong { color:var(--sys-highlight,#b4eaf0); }
+.ascension-card-fields { display:grid; gap:4px; margin-top:5px; }
+.ascension-card-field { display:grid; grid-template-columns:minmax(65px,.7fr) minmax(0,1.5fr); text-align:left; gap:8px; border-top:1px solid #ffffff15; padding-top:4px; font-size:.82rem; }
+.ascension-card-field-label { color:var(--sys-muted,#9fbec5); font-size:.75rem; }
+.ascension-actions .ascension-card-choice[aria-pressed=true] { border-color:#a8e8d9; background:#193d3b; }

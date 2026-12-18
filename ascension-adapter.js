@@ -122,8 +122,8 @@ function ascensionUrgentSync(){const r=state?.rpg;if(!r?.awake||!ascensionEnable
 }
 function ascensionUrgentNeedsPrompt(){const u=state?.rpg?.urgent;return u?.kind==='ascensionUrgent'&&u.status==='generated'&&(u.substitute||ascensionCore.urgentWindow(u.nature,Date.now()))&&ascensionPrompted!==u.id&&!document.hidden;}
 function ascensionUrgentDialog(){const r=state?.rpg,u=r?.urgent,a=r?.ascension;if(!u||!a||u.kind!=='ascensionUrgent'||!['generated','pending','accepted','passed','failed','refused','ignored','technical','notPresented'].includes(u.status)||document.querySelector('dialog[open]'))return;ascensionPrompted=u.id;
- const d=document.createElement('dialog');d.className='rpg-modal rpg-emergency';const paint=()=>{const current=r.urgent;if(!d.open&&d.isConnected)return;if(current.status==='generated')d.innerHTML='<h2>Transmission urgente</h2><p>Une mission attend votre consultation.</p><button data-a-urgent="consult" class="primary">Consulter</button><button data-a-urgent="close">Plus tard</button>';
- else if(current.status==='pending')d.innerHTML=`<h2>${esc(current.title)}</h2><p>Échéance naturelle : prochain reset à 9 h.</p><p><small>Échec : restriction 30–60 min. Refus : jusqu’au reset. Sans réponse après consultation : cycle suivant.</small></p>${current.stages.filter(x=>!x.branch).map(x=>`<p>${esc(x.text)}</p>`).join('')}<button class="primary" data-a-urgent="accept">Accepter la mission</button>${current.nature==='travel'?'<button data-a-urgent="substitute">Demander une dérogation</button>':''}<button data-a-urgent="refuse">Refuser la mission</button><button data-a-urgent="close">Revenir plus tard</button>`;
+ const d=document.createElement('dialog');d.className='rpg-modal rpg-emergency';const paint=()=>{const current=r.urgent;if(!d.open&&d.isConnected)return;d.classList.toggle('rpg-quest-complete',current.status==='passed');d.classList.toggle('ascension-urgent-failed',['failed','refused','ignored'].includes(current.status));if(current.status==='generated')d.innerHTML='<h2>Transmission urgente</h2><p>Une mission attend votre consultation.</p><button data-a-urgent="consult" class="primary">Consulter</button><button data-a-urgent="close">Plus tard</button>';
+ else if(current.status==='pending')d.innerHTML=`<h2>${esc(current.title)}</h2><p>Échéance naturelle : prochain reset à 9 h.</p><p><small>Échec : restriction 30–60 min. Refus : jusqu’au reset. Sans réponse après consultation : cycle suivant.</small></p>${current.stages.filter(x=>!x.branch).map(x=>ascensionQuestionMarkup(x.text).html).join('')}<button class="primary" data-a-urgent="accept">Accepter la mission</button>${current.nature==='travel'?'<button data-a-urgent="substitute">Demander une dérogation</button>':''}<button data-a-urgent="refuse">Refuser la mission</button><button data-a-urgent="close">Revenir plus tard</button>`;
  else if(current.status==='accepted')d.innerHTML=`<h2>${esc(current.title)}</h2><p>La mission est engagée. Vous pouvez quitter cette fenêtre pour parcourir le Binder.</p>${ascensionStageMarkup(current)}<button data-a-urgent="close">Fermer</button>`;
  else {const rec=a.receipts[current.id],verdict=({passed:'Mission accomplie',failed:'Mission échouée',refused:'Mission refusée',ignored:'Transmission ignorée',technical:'Incident technique — aucune faute',notPresented:'Transmission non présentée'}[current.status]||'Transmission terminée');d.innerHTML=`<h2>${esc(verdict)}</h2>${rec?`${rec.xp>0?'<p>+'+rec.xp.toLocaleString('fr-FR')+' XP</p>':''}${(rec.discovered||[]).map(name=>'<p>'+esc(name)+'</p>').join('')}`:''}<button data-a-urgent="close">Fermer</button>`;}
  ascensionBind(d,()=>paint());};
@@ -132,19 +132,154 @@ function ascensionUrgentDialog(){const r=state?.rpg,u=r?.urgent,a=r?.ascension;i
  });
  d.addEventListener('close',()=>{d.remove();render();},{once:true});document.body.append(d);d.showModal();paint();
 }
+
+// Presentation only: keep stored questions, values, evidence and fingerprints unchanged.
+function ascensionConsigne(text){
+ let t=String(text??'');
+ t=t.replace(/^Une seule inscription contredit la proposition « si la carte appartient à (.+), elle est en (.+) »\. Repérez le contre-exemple\.$/,'Parmi ces cartes, identifiez celle qui appartient à $1 mais qui n’est pas en $2.');
+ t=t.replace(/^Sur ces cinq champs \(univers, extension, langue, finition, rareté\), combien diffèrent \?$/,'Comparez les deux cartes. Combien de leurs cinq caractéristiques sont différentes ? (TCG, Set, langue, Type, rareté.)');
+ const replacements=[
+  [/^Rétablissez l’identifiant exact de /,'Retrouvez la référence exacte de '],
+  [/^Retrouvez le numéro d’ordre de /,'Quel est le numéro d’ordre de '],
+  [/^Quel artisan est crédité sur /,'Quel illustrateur est crédité sur '],
+  [/^Quel crédit relie /,'Quel illustrateur relie '],
+  [/^Lequel de ces artisans /,'Lequel de ces illustrateurs '],
+  [/^Quel artisan, parmi ces crédits, ne traverse actuellement qu’un seul monde \?$/,'Quel illustrateur n’est représenté que dans un seul TCG de la collection ?'],
+  [/^À quel monde appartient /,'À quel TCG appartient '],
+  [/^Un intrus vient d’un autre monde\. Identifiez-le\.$/,'Quelle carte appartient à un TCG différent des autres ?'],
+  [/^Combien de mondes sont représentés par ces balises \?/,'Combien de TCG différents sont représentés par ces cartes ?'],
+  [/^Combien de langues apparaissent dans les deux mondes /,'Combien de langues sont communes aux deux TCG '],
+  [/^Classez ces mondes suivant leur première apparition/,'Classez ces TCG selon leur première apparition'],
+  [/^Combien de cartes appartiennent à l’un ou l’autre des mondes /,'Combien de cartes appartiennent à l’un ou l’autre de ces TCG : '],
+  [/^Quel monde possède /,'Quel TCG possède '],
+  [/^Combien de cartes ne portent pas la finition /,'Combien de cartes ne sont pas du Type '],
+  [/^Combien d’identifiants distincts /,'Combien de références différentes '],
+  [/^Rétablissez la finition enregistrée de /,'Retrouvez le Type enregistré de '],
+  [/^Combien de mondes différents partagent /,'Combien de TCG différents partagent '],
+  [/^Quelle carte ouvre les archives de l’Expédition \?$/,'Quelle est la première carte enregistrée dans le Binder ?'],
+  [/^Rejoignez le registre de collection\.$/,'Ouvrez la page Collection.'],
+  [/^Identifiez la balise dont le crédit d’illustration est absent du registre\.$/,'Quelle carte n’a pas d’illustrateur renseigné dans le Binder ?'],
+  [/^Quelle balise ne partage ni monde ni langue avec les trois autres \?$/,'Quelle carte ne partage ni son TCG ni sa langue avec aucune des trois autres ?'],
+  [/^Classez les balises par identifiant, selon l’ordre numérique du registre\.$/,'Classez ces cartes par référence, dans l’ordre numérique du registre.'],
+  [/^Combien de langues sont présentes dans exactement un des deux mondes /,'Combien de langues sont présentes dans un seul de ces deux TCG : '],
+  [/^Combien de paires, parmi ces cartes, partagent leur langue mais pas leur monde \?/,'Combien de paires de cartes ont la même langue mais des TCG différents ?'],
+  [/^Sélectionnez uniquement les cartes qui satisfont une seule des conditions, jamais les deux : univers /,'Sélectionnez les cartes qui respectent une seule de ces deux conditions (pas les deux) : TCG '],
+  [/^Formez le plus petit groupe couvrant ensemble ces deux conditions : univers /,'Sélectionnez le plus petit groupe de cartes qui couvre ces deux conditions : TCG '],
+  [/^Trois identités sont comparées\. Deux portent le même cartouche, malgré leurs univers distincts\. Quelle est la référence commune \?$/,'Deux des trois cartes appartiennent à des TCG différents mais ont la même référence. Laquelle ?'],
+  [/^Un seul de ces couples univers \/ extension figure /,'Une seule de ces associations TCG / Set figure '],
+  [/^Sélectionnez les deux cartes qui appartiennent aux univers suivants/,'Sélectionnez les deux cartes qui appartiennent aux TCG suivants'],
+  [/^À identité, langue et finition identiques/,'À identité, langue et Type identiques'],
+  [/^Combien d’univers distincts apparaissent dans ces pièces \?$/,'Combien de TCG différents apparaissent dans ce dossier ?'],
+  [/^Combien de pièces partagent l’univers de /,'Combien de cartes appartiennent au même TCG que la pièce '],
+  [/^Combien ne partagent ni l’univers de (.+), ni celui de (.+) \?$/,'Combien de cartes n’appartiennent ni au TCG de la pièce $1 ni à celui de la pièce $2 ?'],
+  [/^Combien partagent exactement une des deux propriétés de (.+) : univers et langue \?$/,'Combien de cartes partagent une seule des deux caractéristiques de la pièce $1 (TCG ou langue, mais pas les deux) ?'],
+  [/^Combien partagent simultanément l’univers et la langue de /,'Combien de cartes partagent à la fois le TCG et la langue de la pièce '],
+  [/^Scellez la synthèse : univers distincts \/ langues distinctes \/ éditeurs distincts\.$/,'Choisissez le bilan dans cet ordre : nombre de TCG, nombre de langues, nombre d’éditeurs différents.'],
+  [/^Examinez les pièces de cette transmission et établissez ses preuves successives\. Vous pouvez reprendre le dossier à votre prochaine ouverture\.$/,'Consultez les cartes du dossier et répondez aux questions une par une. Vous pouvez reprendre plus tard.'],
+  [/^Consultez le registre indiqué par la transmission : /,'Ouvrez la page indiquée : '],
+  [/^Traversez les registres dans l’ordre indiqué : /,'Ouvrez ces pages dans l’ordre indiqué : '],
+  [/^Revenez au Binder lors de /,'Ouvrez le Binder pendant '],
+  [/^Ajoutez une carte éligible issue de votre réserve, sans achat\.$/,'Ajoutez une carte admissible de votre réserve, sans achat.']
+ ];
+ for(const [from,to] of replacements)t=t.replace(from,to);
+ return t;
+}
+function ascensionRows(text,dossier=false){
+ const parts=String(text).split(' · ');
+ if(dossier){
+  let n=parts.length;if(![12,13].includes(n)||!/^[A-Z]$/.test(parts[0])||!/^#\d+$/.test(parts[1]))return null;
+  let k=n-7;if(parts[4]!==parts[k])return null;
+  return {code:parts[0]+' '+parts[1],name:parts[2],ref:parts[3],tcg:parts[4],set:n===13?parts[5]:'',lang:parts[k+1],type:parts[k+2],rarity:parts[k+3],illustrator:parts[k+4],publisher:parts[k+5],year:parts[k+6],label:parts.slice(2,k).join(' · ')};
+ }
+ // Historical cardLines format repeats TCG, Set, and reference. Only parse when the repetition proves the shape.
+ const n=parts.length;if(![9,10].includes(n))return null;
+ const k=n-6;
+ if(parts[1]!==parts[n-1]||parts[2]!==parts[k]||(k===4&&parts[3]!==parts[k+1]))return null;
+ return {name:parts[0],ref:parts[1],tcg:parts[2],set:parts[k+1],lang:parts[k+2],type:parts[k+3],rarity:parts[k+4],label:parts.slice(0,k).join(' · ')};
+}
+function ascensionCardRow(c,fields,interactive=false){
+ const names={tcg:'TCG',set:'Set',lang:'Langue',type:'Type',rarity:'Rareté',illustrator:'Illustrateur',publisher:'Éditeur',year:'Année'};
+ if(interactive)return '<strong>'+esc(c.name)+'</strong><span class="ascension-card-ref">'+esc(c.ref)+'</span><span class="ascension-card-fields">'+fields.map(k=>'<span class="ascension-card-field"><span class="ascension-card-field-label">'+names[k]+'</span><span>'+esc(c[k]&&!['undefined','null'].includes(c[k])?c[k]:'Non renseigné')+'</span></span>').join('')+'</span>';
+ const fieldMarkup=fields.map(k=>'<div><dt>'+names[k]+'</dt><dd>'+esc(c[k]&& !['undefined','null'].includes(c[k])?c[k]:'Non renseigné')+'</dd></div>').join('');
+ return '<div class="ascension-card-evidence">'+(c.code?'<small>'+esc(c.code)+'</small>':'')+'<strong>'+esc(c.name)+'</strong><span class="ascension-card-ref">'+esc(c.ref)+'</span>'+(fieldMarkup?'<dl>'+fieldMarkup+'</dl>':'')+'</div>';
+}
+function ascensionOptionLabel(value,rows=[]){
+ const raw=String(value),match=rows.find(c=>c.label===raw);
+ if(match){
+  // When the evidence already contains the full card, identify it without repeating the metadata.
+  const ambiguous=rows.some(c=>c!==match&&c.name===match.name&&c.ref===match.ref);
+  return '<strong>'+esc(match.name)+'</strong><span class="ascension-card-ref">'+esc(match.ref)+(ambiguous?' · '+esc(match.tcg)+' · '+esc(match.set):'')+'</span>';
+ }
+ // Do not infer fields from opaque answer values. Only format a label whose identity is verifiable.
+ const known=(typeof state!=='undefined'&&state?.cards||[]).find(c=>[c.name||'Carte',c.ref||'—',c.tcg||'—',...(c.set?[c.set]:[])].join(' · ')===raw);
+ if(known)return '<strong>'+esc(known.name||'Carte')+'</strong><span class="ascension-card-ref">'+esc(known.ref||'—')+'</span><span class="ascension-option-meta">'+esc(known.tcg||'—')+(known.set?' · '+esc(known.set):'')+'</span>';
+ return esc(raw);
+}
+function ascensionQuestionMarkup(text,{dossier=false,memory=false}={}){
+ let raw=String(text??''),lines=raw.split('\n'),rows=[],prompt=lines.shift()||'';
+ // The comparison template historically joins its question and first row on the same line.
+ const comparison=prompt.match(/^(Sur ces cinq champs \(univers, extension, langue, finition, rareté\), combien diffèrent \?) (.+)$/);
+ if(comparison){prompt=comparison[1];lines.unshift(comparison[2]);}
+ if(dossier){lines=raw.split('\n');prompt='';}
+ const parsed=lines.map(l=>ascensionRows(l,dossier));
+ if(lines.length&&parsed.every(Boolean)){
+  rows=parsed;
+  const fields=dossier?['tcg','set','lang','type','rarity','illustrator','publisher','year']:
+   /^Une seule inscription contredit|^Sélectionnez uniquement les cartes qui satisfont|^Formez le plus petit groupe/.test(prompt)?['tcg','lang']:
+   /^Trois identités sont comparées/.test(prompt)?['tcg']:['tcg','set','lang','type','rarity'];
+  const promptHtml=prompt?'<p class="ascension-consigne">'+esc(ascensionConsigne(prompt))+'</p>':'';
+  return {rows,fields,promptHtml,html:promptHtml+'<div class="ascension-evidence-grid">'+rows.map(c=>ascensionCardRow(c,fields)).join('')+'</div>'};
+ }
+ // Separate supplied evidence and ordered memory excerpts; never consult the live collection for hidden information.
+ if(memory){
+  const items=raw.split(/\n| → /);
+  return {rows,html:'<p class="ascension-consigne">Mémorisez ces informations, puis appuyez sur « Je suis prêt ».</p><ol class="ascension-memory-list">'+items.map(v=>'<li>'+ascensionOptionLabel(v)+'</li>').join('')+'</ol>'};
+ }
+ const list=prompt.split(' / ');
+ // Only split known card-list forms (not ratios or reference slashes).
+ if(list.length>1&&list.every(v=>v.includes(' · '))){
+  const first=list.shift(),before=first.match(/^(.*?(?:\? |: ))(.+)$/);
+  if(before){prompt=before[1].trim();list.unshift(before[2]);return {rows,html:'<p class="ascension-consigne">'+esc(ascensionConsigne(prompt))+'</p><ul class="ascension-memory-list">'+list.map(v=>'<li>'+ascensionOptionLabel(v)+'</li>').join('')+'</ul>'};}
+ }
+ return {rows,html:(prompt?'<p class="ascension-consigne">'+esc(ascensionConsigne(prompt))+'</p>':'')+(lines.length?'<div class="ascension-text-evidence">'+lines.map(l=>'<p>'+esc(l)+'</p>').join('')+'</div>':'')};
+}
+function ascensionNextDaily(q){
+ const completed=Date.parse(q.completedAt),end=Number(q.end);
+ const next=Number.isFinite(completed)?Math.min(completed+3*ascensionCore.HOUR,end):end;
+ if(!Number.isFinite(next))return '';
+ const date=new Date(next),today=ascensionCore.calendar(Date.now()),tomorrow=ascensionCore.shift(today,1),day=ascensionCore.calendar(next);
+ const when=day===today?'aujourd’hui':day===tomorrow?'demain':date.toLocaleDateString('fr-FR',{timeZone:'Europe/Paris',day:'numeric',month:'long'});
+ const time=date.toLocaleTimeString('fr-FR',{timeZone:'Europe/Paris',hour:'2-digit',minute:'2-digit'}).replace(':',' h ');
+ return '<div class="rpg-quest-next"><div><span class="rpg-quest-next-label">Prochaine quête journalière</span>Disponible '+esc(when)+' à <time datetime="'+date.toISOString()+'">'+esc(time)+'</time></div></div>';
+}
 function ascensionStageMarkup(q){return q.stages.filter(x=>x.openedAt!==null&&!ascensionCore.branchExcluded(q,x)).map(x=>{
  const status=x.completedAt!==null?'done':'active';if(x.techUnavailable)return '<p><small>Étape temporairement indisponible. Le Système recherche une transmission faisable.</small></p>';if(x.completedAt!==null)return `<div class="rpg-quest-objective" data-objective-state="done">${questObjectiveMarker('done')}<p>Objectif accompli${x.required?'':' (facultatif)'}</p></div>`;
- const button=(v,txt,action=x.kind)=>`<button type="button" data-a-action="${esc(action)}" data-a-quest="${esc(q.id)}" data-a-stage="${esc(x.id)}" data-a-value="${esc(v)}" data-a-case="${x.kind==='dossier'?x.progress:''}">${esc(txt)}</button>`;let controls='';
- if(['answer','choice','sequence'].includes(x.kind)){const values=x.kind==='sequence'?x.options.slice().sort((a,b)=>a.localeCompare(b,'fr')):x.options;controls=values.map(v=>button(v,v)).join('');}
- if(x.kind==='dossier'&&x.cases?.[x.progress])controls=x.cases[x.progress].options.map(v=>button(v,v)).join('');
+ const memorizing=['memory','memorySequence'].includes(x.kind)&&!x.memoryStartedAt;
+ const question=ascensionQuestionMarkup(memorizing?x.memoryEvidence:x.text,{memory:memorizing});
+ const proof=x.kind==='dossier'?ascensionQuestionMarkup(x.cases?.[x.progress]?.text||''):null;
+ const evidence=x.kind==='dossier'?ascensionQuestionMarkup(x.context||'',{dossier:true}):null;
+ const button=(v,txt,action=x.kind,formatted=false,card=false)=>`<button type="button"${card?' class="ascension-card-evidence ascension-card-choice"':''} data-a-action="${esc(action)}" data-a-quest="${esc(q.id)}" data-a-stage="${esc(x.id)}" data-a-value="${esc(v)}" data-a-case="${x.kind==='dossier'?x.progress:''}">${formatted?txt:esc(txt)}</button>`;let controls='';
+ const answerButton=v=>button(v,ascensionOptionLabel(v,question.rows),x.kind,true);
+ if(['answer','choice','sequence'].includes(x.kind)){const values=x.kind==='sequence'?x.options.slice().sort((a,b)=>a.localeCompare(b,'fr')):x.options;controls=values.map(answerButton).join('');}
+ if(x.kind==='dossier'&&x.cases?.[x.progress])controls=x.cases[x.progress].options.map(answerButton).join('');
  if(x.kind==='attest')controls=button('confirm','Confirmer');
- if(x.kind==='memory'||x.kind==='memorySequence'){if(!x.memoryStartedAt)controls=button('start','Je suis prêt','memoryStart');else controls=x.options.map(v=>button(v,v)).join('')+button('retry','Relire la transmission','memoryRetry');}
- if(x.kind==='multi')controls=x.options.map(v=>'<button type="button" data-a-choice="'+esc(v)+'" aria-pressed="false">'+esc(v)+'</button>').join('')+button('','Valider la sélection');
- return `<div class="rpg-quest-objective ascension-stage" data-objective-state="${status}">${questObjectiveMarker(status)}<div><p>${esc((x.kind==='memory'||x.kind==='memorySequence')&&!x.memoryStartedAt?x.memoryEvidence:x.kind==='dossier'?x.text+'\n'+(x.cases?.[x.progress]?.text||''):x.text)}${x.required?'':' · Facultatif'}</p>${x.target>1?`<small>${x.progress} / ${x.target}</small>`:''}${x.kind==='dossier'?'<details class="ascension-evidence" open><summary>Pièces du dossier</summary><p>'+esc(x.context||'')+'</p></details>':''}<div class="ascension-actions">${controls}</div></div></div>`;
+ if(['memory','memorySequence'].includes(x.kind)){if(!x.memoryStartedAt)controls=button('start','Je suis prêt','memoryStart');else controls=x.options.map(answerButton).join('')+button('retry','Relire la transmission','memoryRetry');}
+ if(x.kind==='multi')controls=x.options.map(v=>'<button type="button" data-a-choice="'+esc(v)+'" aria-pressed="false">'+ascensionOptionLabel(v,question.rows)+'</button>').join('')+button('','Valider la sélection');
+ const directCards=['answer','multi'].includes(x.kind)&&question.fields&&x.options?.length===question.rows.length&&new Set(question.rows.map(c=>c.label)).size===question.rows.length&&x.options.every(v=>question.rows.some(c=>c.label===v));
+ if(directCards){
+  controls=x.options.map(v=>{const c=question.rows.find(c=>c.label===v),inner=ascensionCardRow(c,question.fields,true);return x.kind==='multi'?'<button type="button" class="ascension-card-evidence ascension-card-choice" data-a-choice="'+esc(v)+'" aria-pressed="false">'+inner+'</button>':button(v,inner,x.kind,true,true);}).join('')+(x.kind==='multi'?button('','Valider la sélection'):'');
+ }
+ const instruction=x.kind==='multi'?'Sélectionnez toutes les réponses demandées, puis validez.':(['sequence','memorySequence'].includes(x.kind)&&!memorizing?'Appuyez sur les réponses dans l’ordre demandé.': '');
+ return `<div class="rpg-quest-objective ascension-stage" data-objective-state="${status}">${questObjectiveMarker(status)}<div>${!x.required?'<small class="ascension-optional">Objectif facultatif</small>':''}${directCards?question.promptHtml:question.html}${proof?proof.html:''}${x.target>1&&!memorizing?`<small class="ascension-progress">${x.kind==='dossier'?'Questions validées : ':['sequence','memorySequence'].includes(x.kind)?'Réponses validées : ':'Progression : '}${x.progress} / ${x.target}</small>`:''}${evidence?'<details class="ascension-evidence" open><summary>Cartes du dossier</summary>'+evidence.html+'</details>':''}${instruction?'<p class="ascension-instruction">'+esc(instruction)+'</p>':''}${controls?'<div class="ascension-actions">'+controls+'</div>':''}</div></div>`;
  }).join('');}
-function ascensionPanel(q,label){const locked=q.stages.some(x=>x.openedAt===null&&!ascensionCore.branchExcluded(q,x));const ratio=ascensionCore.progress(q);let rest=q.done?`<p>${esc(q.verdict||'Terminée')} · +${q.xpEarned||0} XP</p>`:ascensionStageMarkup(q)+(locked?'<p><small>La suite de votre chemin demeure scellée.</small></p>':'');
- if(q.cadence==='daily'&&q.done)rest+=`<small>La prochaine épreuve sera disponible trois heures après la validation, avant le reset.</small>`;
- return `<section class="rpg-panel rpg-quest-card">${questCardHeader(q.cadence,label,q.title,q.done)}${q.cadence!=='daily'?`<progress max="100" value="${Math.floor(ratio*100)}"></progress><small> ${Math.floor(ratio*100)} %</small>`:''}${rest}${systemFooter('MOD_Q_'+q.cadence.toUpperCase())}</section>`;}
+function ascensionPanel(q,label){
+ const locked=q.stages.some(x=>x.openedAt===null&&!ascensionCore.branchExcluded(q,x)),ratio=ascensionCore.progress(q);
+ const success=q.done&&!q.failed&&['Accomplissement','Sublimation'].includes(q.verdict),partial=q.done&&!q.failed&&!success;
+ const classes=' ascension-panel'+(success?' rpg-quest-complete':q.done&&q.failed?' rpg-quest-failed':partial?' ascension-partial':'')+(q.done&&q.cadence==='daily'?' rpg-quest-waiting':'');
+ let rest=q.done?`<div class="ascension-result"><strong>${esc(q.cadence==='daily'&&success?'Quête accomplie':q.verdict||'Terminée')}</strong><span>+${Number(q.xpEarned||0).toLocaleString('fr-FR')} XP</span></div>`:ascensionStageMarkup(q)+(locked?'<p><small>La suite de votre chemin demeure scellée.</small></p>':'');
+ if(q.cadence==='daily'&&q.done)rest+=ascensionNextDaily(q);
+ return `<section class="rpg-panel rpg-quest-card${classes}">${questCardHeader(q.cadence,label,q.title,success)}${q.cadence!=='daily'?`<div class="ascension-quest-progress"><progress aria-label="Progression de la quête" max="100" value="${Math.floor(ratio*100)}"></progress><small>${Math.floor(ratio*100)} %</small></div>`:''}${rest}${systemFooter('MOD_Q_'+q.cadence.toUpperCase())}</section>`;
+}
 function ascensionBind(root,callback=()=>render()){root.querySelectorAll('[data-a-choice]').forEach(b=>b.onclick=()=>b.setAttribute('aria-pressed',String(b.getAttribute('aria-pressed')!=='true')));root.querySelectorAll('[data-a-action]').forEach(b=>b.onclick=()=>{if(!b.isConnected||b.disabled||checkBinderStorage())return;const a=ascensionStore(),q=Object.values(a?.quests||{}).find(x=>x.id===b.dataset.aQuest)||state.rpg.urgent;if(!q||q.id!==b.dataset.aQuest||q.done)return;const x=q.stages.find(x=>x.id===b.dataset.aStage);if(!x||x.openedAt===null||x.completedAt!==null)return;b.disabled=true;
  let changed=false;try{changed=ascensionEvent(b.dataset.aAction,{quest:q.id,stage:x.id,caseIndex:b.dataset.aCase===''?undefined:Number(b.dataset.aCase),value:b.dataset.aAction==='multi'?[...b.closest('.ascension-stage').querySelectorAll('[data-a-choice][aria-pressed=true]')].map(x=>x.dataset.aChoice):b.dataset.aValue});}catch(error){if(q.kind==='ascensionUrgent'){ascensionIncident(state.rpg.urgent?.id===q.id?state.rpg.urgent:q);try{ascensionUrgentSync();}catch(_){}}b.disabled=false;return;}if(!changed){b.disabled=false;const p=b.closest('.ascension-stage');if(p&&!p.querySelector('.ascension-feedback'))p.insertAdjacentHTML('beforeend','<small class="ascension-feedback" role="status">Réponse non validée. Vous pouvez réessayer.</small>');return;}callback();});}
 function ascensionPlayerExtra(){const a=state?.rpg?.ascension;if(!a)return '';const u=state.rpg.urgent;const history=[...a.archive,...Object.values(a.quests).filter(q=>q.done&&!a.archive.some(x=>x.id===q.id))].filter(q=>['weekly','monthly'].includes(q.cadence)).slice().reverse();return `<section class="rpg-panel"><h3>Les Voies de l’Ascension</h3>${u?.kind==='ascensionUrgent'&&['generated','pending','accepted'].includes(u.status)?'<button id="ascension-urgent-open" class="primary">Consulter la transmission urgente</button>':''}<details><summary>Registre des aventures</summary>${history.length?history.map(q=>`<p><strong>${esc(q.title)}</strong> · ${esc(q.period)} · ${esc(q.verdict||'Terminée')} · +${q.xpEarned||0} XP${(a.receipts[q.id]?.discovered||[]).length?' · '+a.receipts[q.id].discovered.map(esc).join(' · '):''}</p>`).join(''):'<p>Aucune aventure achevée.</p>'}</details>${a.rewards?.length?`<details><summary>Récompenses découvertes</summary>${a.rewards.map(x=>`<p>${esc(x.name)}${x.family==='favor'?' · '+x.charges+' utilisation(s) restante(s)':''}</p>`).join('')}</details>`:''}</section>`;}
