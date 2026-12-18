@@ -172,6 +172,7 @@ function achievementHallCard({ a, done, date, progress, hidden, ratio }, index) 
     <div class="b33-hall-card-details"><p>${esc(a.desc)}</p>
       ${done ? `<small>${esc(date ? 'Obtenu le ' + date.label : 'Les Archives perdues · Date d’obtention inconnue')}</small>`
         : a.goal > 1 ? `<small>${count} / ${goal}</small>` : ''}
+      ${done && Object.hasOwn(collectorTitles, a.id) ? `<p class="b33-hall-earned-title">Titre obtenu : <strong>${esc(collectorTitleLabel(a.id))}</strong></p>` : ''}
       ${done && quote ? `<blockquote>${esc(quote)}</blockquote>` : ''}
     </div></details>`;
 }
