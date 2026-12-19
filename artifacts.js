@@ -1046,11 +1046,25 @@ function brokenArtifactIcon(id) {
     '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M22 0 18 12 23 19 14 25 19 32 15 40M23 19l11 6M14 25l-9-3" fill="none" stroke="currentColor" stroke-width="2"/></svg></span>';
 }
 
+// Archival appearance only: keep the original engraving and the fracture ceremony intact.
+function corruptedArtifactIcon(id) {
+  const entry=artifactInventory()[id];
+  const art=entry?.history?.art||artifactDefinition(id)?.art||id;
+  const engraving=artifactSvg(art,true);
+  // Deterministic phase variation avoids synchronized glitches without timers or state writes.
+  const phase=Array.from(id).reduce((n,c)=>(n*31+c.codePointAt(0))%97,0);
+  return '<span class="artifact-corrupted-icon" aria-hidden="true" style="--corruption-phase:-'+phase/10+'s">'+
+    '<span class="artifact-corrupted-base">'+engraving+'</span>'+
+    '<span class="artifact-corrupted-red">'+engraving+'</span>'+
+    '<span class="artifact-corrupted-cyan">'+engraving+'</span>'+
+    '<span class="artifact-corrupted-loss"></span></span>';
+}
+
 function brokenArtifactPanel(inventory) {
   const cards=Object.entries(inventory).filter(([id,entry])=>entry.brokenAt&&entry.history&&(id!==sealedB33Artifact||artifactDefinition(id))).map(([id,entry])=>
     '<details name="binder-artifact-cards" data-artifact-card="'+esc(id)+'" class="artifact-card artifact-unavailable" '+
     (expandedArtifact===id?'open':'')+'><summary class="artifact-card-layout"><div class="artifact-card-icon">'+
-    brokenArtifactIcon(id)+'</div><div class="artifact-card-info"><strong>'+esc(entry.history.name)+
+    corruptedArtifactIcon(id)+'</div><div class="artifact-card-info"><strong>'+esc(entry.history.name)+
     '</strong><div class="artifact-card-status"><small>Brisé</small></div></div></summary>'+
     '<div class="artifact-detail"><p>'+esc(entry.history.description)+'</p><small>Brisé le '+
     esc(artifactObtainedFormat.format(new Date(entry.brokenAt+'T12:00:00Z')))+

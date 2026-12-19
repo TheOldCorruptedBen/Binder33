@@ -144,3 +144,66 @@
   to { opacity:1; transform:none; }
  }
 }
+
+
+/* La Corruption des Vestiges — archive icons only, never active artefacts. */
+.artifact-card-icon .artifact-corrupted-icon {
+  position:relative;display:block;width:100%;height:100%;overflow:hidden;
+  isolation:isolate;background:#0a171c;pointer-events:none;
+}
+.artifact-corrupted-icon > span {
+  position:absolute;inset:0;display:block;
+}
+.artifact-card-icon .artifact-corrupted-icon .artifact-engraving {
+  display:block;width:100%;height:100%;border-radius:0;opacity:1;
+}
+.artifact-corrupted-icon .artifact-corrupted-base .artifact-engraving {
+  filter:grayscale(.85) brightness(.83);
+}
+.artifact-corrupted-icon .artifact-corrupted-red {
+  clip-path:polygon(0 24%,80% 24%,80% 28%,100% 28%,100% 38%,0 38%);
+  transform:translateX(-5%);opacity:.84;
+}
+.artifact-corrupted-icon .artifact-corrupted-red .artifact-engraving {
+  filter:grayscale(1) sepia(1) saturate(4) hue-rotate(304deg) brightness(.85);
+}
+.artifact-corrupted-icon .artifact-corrupted-cyan {
+  clip-path:polygon(0 61%,100% 61%,100% 70%,31% 70%,31% 74%,0 74%);
+  transform:translateX(6%);opacity:.86;
+}
+.artifact-corrupted-icon .artifact-corrupted-cyan .artifact-engraving {
+  filter:grayscale(1) sepia(1) saturate(3) hue-rotate(128deg) brightness(.93);
+}
+.artifact-corrupted-icon .artifact-corrupted-loss {
+  background:
+    linear-gradient(#0a171c,#0a171c) 12% 33%/22% 4% no-repeat,
+    linear-gradient(#0a171c,#0a171c) 77% 66%/24% 4% no-repeat,
+    linear-gradient(#0a171c,#0a171c) 69% 81%/8% 6% no-repeat,
+    linear-gradient(#8d3e56,#8d3e56) 90% 29%/10% 3% no-repeat,
+    linear-gradient(#386f79,#386f79) 9% 71%/12% 3% no-repeat,
+    linear-gradient(#8d3e56,#8d3e56) 82% 86%/4% 4% no-repeat,
+    linear-gradient(#386f79,#386f79) 16% 12%/4% 4% no-repeat;
+}
+/* Quiet static corruption between very brief, non-synchronous displacements. */
+@media (prefers-reduced-motion:no-preference) {
+  .artifact-corrupted-icon .artifact-corrupted-red {
+    animation:vestige-red 11.6s steps(1,end) infinite;
+    animation-delay:var(--corruption-phase,0s);
+  }
+  .artifact-corrupted-icon .artifact-corrupted-cyan {
+    animation:vestige-cyan 13.7s steps(1,end) infinite;
+    animation-delay:var(--corruption-phase,0s);
+  }
+}
+@keyframes vestige-red {
+  0%,19%,73%,100% {transform:translateX(-5%)}
+  17% {transform:translateX(-12%)}
+  18% {transform:translateX(3%)}
+  71% {transform:translateX(-9%)}
+}
+@keyframes vestige-cyan {
+  0%,39%,91%,100% {transform:translateX(6%)}
+  37% {transform:translateX(13%)}
+  38% {transform:translateX(-3%)}
+  89% {transform:translateX(9%)}
+}
