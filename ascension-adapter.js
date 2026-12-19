@@ -252,6 +252,75 @@ function ascensionNextDaily(q){
  const time=date.toLocaleTimeString('fr-FR',{timeZone:'Europe/Paris',hour:'2-digit',minute:'2-digit'}).replace(':',' h ');
  return '<div class="rpg-quest-next"><div><span class="rpg-quest-next-label">Prochaine quête journalière</span>Disponible '+esc(when)+' à <time datetime="'+date.toISOString()+'">'+esc(time)+'</time></div></div>';
 }
+// Association views are derived only from the already revealed strings and raw choices.
+// Never consult answer/sequence, the live collection, or unrevealed stages to build them.
+function ascensionLinkCard(raw,extra=0){
+ const parts=String(raw).split(' · '),n=parts.length-extra;
+ if(![3,4].includes(n)||parts.some(v=>!v))return null;
+ return {name:parts[0],ref:parts[1],tcg:parts[2],set:n===4?parts[3]:'',extra:parts.slice(n)};
+}
+function ascensionLinkCardMarkup(c){
+ return '<strong>'+esc(c.name)+'</strong><span class="ascension-card-ref">'+esc(c.ref)+' · '+esc(c.tcg)+'</span>'+(c.set?'<span class="ascension-option-meta">'+esc(c.set)+'</span>':'');
+}
+function ascensionLinkFields(values,labels){
+ return '<span class="ascension-link-fields">'+values.map((v,i)=>'<span><small>'+esc(labels[i])+'</small><strong>'+esc(v)+'</strong></span>').join('')+'</span>';
+}
+function ascensionLinkView(x,button){
+ const options=x.options;
+ if(!Array.isArray(options)||!options.length||options.some(v=>typeof v!=='string')||new Set(options).size!==options.length)return null;
+ const text=String(x.text||'');
+ const wrap=(prompt,controls)=>({prompt:'<p class="ascension-consigne">'+esc(prompt)+'</p>',controls,custom:true});
+ const group=(pairs,prompt,field)=>{
+  if(pairs.some(v=>!v))return null;
+  const cards=[...new Set(pairs.map(p=>p.card))],values=[...new Set(pairs.map(p=>p.value))];
+  if(cards.length!==2||values.length!==2||pairs.length!==4||!cards.every(c=>values.every(v=>pairs.filter(p=>p.card===c&&p.value===v).length===1)))return null;
+  const parsed=cards.map(c=>ascensionLinkCard(c));if(parsed.some(c=>!c))return null;
+  const html=cards.map((c,i)=>'<fieldset class="ascension-link-group" data-a-link-group><legend>'+esc(field)+'</legend><div class="ascension-link-subject">'+ascensionLinkCardMarkup(parsed[i])+'</div><div class="ascension-link-options">'+values.map(v=>{const p=pairs.find(p=>p.card===c&&p.value===v);return '<button type="button" class="ascension-link-option" data-a-choice="'+esc(p.raw)+'" aria-pressed="false">'+esc(v)+'<span class="ascension-link-radio" aria-hidden="true"></span></button>';}).join('')+'</div></fieldset>').join('');
+  return wrap(prompt,'<div class="ascension-link-matching" data-a-link-matching>'+html+'<div class="ascension-link-count" role="status">Associations sélectionnées : <strong data-a-link-count>0 / '+cards.length+'</strong></div>'+button('','Valider les associations').replace('<button ','<button disabled data-a-link-submit ')+'</div>');
+ };
+ if(x.kind==='multi'&&text==='Rétablissez les deux associations exactes. Sélectionnez les deux liens, puis validez.'){
+  return group(options.map(raw=>{const p=raw.split(' ↔ ');return p.length===2?{card:p[0],value:p[1],raw}:null;}),'Associez chaque carte à son illustrateur.','Illustrateur');
+ }
+ if(x.kind==='multi'&&text==='Rattachez les deux inscriptions à leur journée véritable.'){
+  return group(options.map(raw=>{const m=raw.match(/^(\d{4}-\d{2}-\d{2}) : (.+)$/);return m?{card:m[2],value:m[1],raw}:null;}),'Associez chaque carte à sa date d’acquisition.','Date d’acquisition');
+ }
+ if(x.kind==='sequence'&&text.startsWith('Associez successivement chaque balise à son couple monde / langue : ')){
+  const labels=text.slice('Associez successivement chaque balise à son couple monde / langue : '.length).split(' / '),cards=labels.map(v=>ascensionLinkCard(v)),pairs=options.map(v=>v.split(' · ')),i=Number(x.progress);
+  if(cards.length!==options.length||cards.some(c=>!c)||pairs.some(p=>p.length!==2)||!Number.isInteger(i)||i<0||i>=cards.length)return null;
+  // The original sequential validation is deliberately retained (no new atomic submission).
+  const html='<div class="ascension-link-order">'+cards.map((c,n)=>'<div class="ascension-link-subject'+(n===i?' ascension-link-current':'')+'"><small>'+esc(n<i?'Validée':n===i?'Carte à associer':'À suivre')+' · '+(n+1)+' / '+cards.length+'</small>'+ascensionLinkCardMarkup(c)+'</div>').join('')+'</div>';
+  const buttons=options.slice().sort((a,b)=>a.localeCompare(b,'fr')).map(v=>button(v,ascensionLinkFields(v.split(' · '),['TCG','Langue']),x.kind,true)).join('');
+  return {prompt:'<p class="ascension-consigne">Associez les cartes, dans l’ordre indiqué, à leur TCG et leur langue. Répondez pour la carte mise en évidence.</p>'+html,controls:'<div class="ascension-link-single">'+buttons+'</div>',custom:true};
+ }
+ if(x.kind!=='answer')return null;
+ if(text==='Un seul de ces couples univers / extension figure dans votre collection. Retrouvez le lien attesté.'||text==='Une seule combinaison de cette matrice univers/langue est absente de votre collection. Identifiez-la.'){
+  const matrix=text.includes('matrice'),sep=matrix?' · ':' / ',pairs=options.map(v=>v.split(sep));
+  if(pairs.some(p=>p.length!==2||p.some(v=>!v)))return null;
+  return wrap(matrix?'Quelle association TCG / langue est absente de votre collection ?':'Quelle association TCG / Set existe dans votre collection ?','<div class="ascension-link-single">'+options.map((v,i)=>button(v,ascensionLinkFields(pairs[i],['TCG',matrix?'Langue':'Set']),x.kind,true)).join('')+'</div>');
+ }
+ if(text.startsWith('Deux exemplaires strictement identiques ne peuvent être enregistrés séparément. Quelle empreinte serait identique à ')&&text.endsWith(' ?')){
+  const raw=text.slice('Deux exemplaires strictement identiques ne peuvent être enregistrés séparément. Quelle empreinte serait identique à '.length,-2),base=raw.split(' · '),choices=options.map(v=>v.split(' · '));
+  if(base.length!==5||choices.some(v=>v.length!==5))return null;
+  const details=v=>ascensionLinkFields(v,['TCG','Référence','Nom','Type','Langue']);
+  return {prompt:'<p class="ascension-consigne">Quelle fiche décrit exactement le même exemplaire ?</p><div class="ascension-link-subject"><small>Exemplaire de référence</small>'+details(base)+'</div>',controls:'<div class="ascension-link-single">'+options.map((v,i)=>button(v,details(choices[i]),x.kind,true)).join('')+'</div>',custom:true};
+ }
+ if(text==='Identifiez la paire réellement liée par une variante légitime.'){
+  const pairs=options.map(v=>v.split(' / '));
+  if(pairs.some(p=>p.length!==2||p[0]!==pairs[0][0]))return null;
+  const base=ascensionLinkCard(pairs[0][0],2),cards=pairs.map(p=>ascensionLinkCard(p[1],2));
+  if(!base||cards.some(c=>!c))return null;
+  const detail=c=>ascensionLinkCardMarkup(c)+ascensionLinkFields(c.extra,['Langue','Type']);
+  return {prompt:'<p class="ascension-consigne">Quelle carte forme une variante légitime avec la carte de référence ?</p><div class="ascension-link-subject"><small>Carte de référence</small>'+detail(base)+'</div>',controls:'<div class="ascension-link-single">'+options.map((v,i)=>button(v,detail(cards[i]),x.kind,true)).join('')+'</div>',custom:true};
+ }
+ // Audit/reconciliation: the displayed evidence may intentionally contain incorrect
+ // credits. Preserve those exact strings, not the live card's correct data.
+ if(text.startsWith('Une ligne associe un crédit exact à un crédit erroné. Repérez-la dans cet extrait :\n')||text.startsWith('Une seule référence a été déplacée. Comparez au registre :\n')){
+  const credit=text.startsWith('Une ligne'),rows=text.split('\n').slice(1).map(l=>l.split(credit?' / ':' — '));
+  if(rows.length!==options.length||rows.some(p=>p.length!==(credit?3:2)||!ascensionLinkCard(p[0]))||!options.every(v=>rows.filter(p=>p[0]===v).length===1))return null;
+  return wrap(credit?'Quelle carte présente un crédit erroné ?':'Quelle carte présente une référence erronée ?','<div class="ascension-link-single">'+options.map(v=>{const p=rows.find(p=>p[0]===v);return button(v,ascensionLinkCardMarkup(ascensionLinkCard(v))+ascensionLinkFields(p.slice(1),credit?['Illustrateur affiché','Éditeur affiché']:['Référence affichée']),x.kind,true);}).join('')+'</div>');
+ }
+ return null;
+}
 function ascensionStageMarkup(q){return q.stages.filter(x=>x.openedAt!==null&&!ascensionCore.branchExcluded(q,x)).map(x=>{
  const status=x.completedAt!==null?'done':'active';if(x.techUnavailable)return '<p><small>Étape temporairement indisponible. Le Système recherche une transmission faisable.</small></p>';if(x.completedAt!==null)return `<div class="rpg-quest-objective" data-objective-state="done">${questObjectiveMarker('done')}<p>Objectif accompli${x.required?'':' (facultatif)'}</p></div>`;
  const memorizing=['memory','memorySequence'].includes(x.kind)&&!x.memoryStartedAt;
@@ -269,8 +338,9 @@ function ascensionStageMarkup(q){return q.stages.filter(x=>x.openedAt!==null&&!a
  if(directCards){
   controls=x.options.map(v=>{const c=question.rows.find(c=>c.label===v),inner=ascensionCardRow(c,question.fields,true);return x.kind==='multi'?'<button type="button" class="ascension-card-evidence ascension-card-choice" data-a-choice="'+esc(v)+'" aria-pressed="false">'+inner+'</button>':button(v,inner,x.kind,true,true);}).join('')+(x.kind==='multi'?button('','Valider la sélection'):'');
  }
- const instruction=x.kind==='multi'?'Sélectionnez toutes les réponses demandées, puis validez.':(['sequence','memorySequence'].includes(x.kind)&&!memorizing?'Appuyez sur les réponses dans l’ordre demandé.': '');
- return `<div class="rpg-quest-objective ascension-stage" data-objective-state="${status}">${questObjectiveMarker(status)}<div>${!x.required?'<small class="ascension-optional">Objectif facultatif</small>':''}${directCards?question.promptHtml:question.html}${proof?proof.html:''}${x.target>1&&!memorizing?`<small class="ascension-progress">${x.kind==='dossier'?'Questions validées : ':['sequence','memorySequence'].includes(x.kind)?'Réponses validées : ':'Progression : '}${x.progress} / ${x.target}</small>`:''}${evidence?'<details class="ascension-evidence" open><summary>Cartes du dossier</summary>'+evidence.html+'</details>':''}${instruction?'<p class="ascension-instruction">'+esc(instruction)+'</p>':''}${controls?'<div class="ascension-actions">'+controls+'</div>':''}</div></div>`;
+ const link=ascensionLinkView(x,button);if(link)controls=link.controls;
+ const instruction=link?'':x.kind==='multi'?'Sélectionnez toutes les réponses demandées, puis validez.':(['sequence','memorySequence'].includes(x.kind)&&!memorizing?'Appuyez sur les réponses dans l’ordre demandé.': '');
+ return `<div class="rpg-quest-objective ascension-stage" data-objective-state="${status}">${questObjectiveMarker(status)}<div>${!x.required?'<small class="ascension-optional">Objectif facultatif</small>':''}${link?link.prompt:directCards?question.promptHtml:question.html}${proof?proof.html:''}${x.target>1&&!memorizing?`<small class="ascension-progress">${x.kind==='dossier'?'Questions validées : ':['sequence','memorySequence'].includes(x.kind)?'Réponses validées : ':'Progression : '}${x.progress} / ${x.target}</small>`:''}${evidence?'<details class="ascension-evidence" open><summary>Cartes du dossier</summary>'+evidence.html+'</details>':''}${instruction?'<p class="ascension-instruction">'+esc(instruction)+'</p>':''}${controls?'<div class="ascension-actions">'+controls+'</div>':''}</div></div>`;
  }).join('');}
 function ascensionPanel(q,label){
  const locked=q.stages.some(x=>x.openedAt===null&&!ascensionCore.branchExcluded(q,x)),ratio=ascensionCore.progress(q);
@@ -280,7 +350,13 @@ function ascensionPanel(q,label){
  if(q.cadence==='daily'&&q.done)rest+=ascensionNextDaily(q);
  return `<section class="rpg-panel rpg-quest-card${classes}">${questCardHeader(q.cadence,label,q.title,success)}${q.cadence!=='daily'?`<div class="ascension-quest-progress"><progress aria-label="Progression de la quête" max="100" value="${Math.floor(ratio*100)}"></progress><small>${Math.floor(ratio*100)} %</small></div>`:''}${rest}${systemFooter('MOD_Q_'+q.cadence.toUpperCase())}</section>`;
 }
-function ascensionBind(root,callback=()=>render()){root.querySelectorAll('[data-a-choice]').forEach(b=>b.onclick=()=>b.setAttribute('aria-pressed',String(b.getAttribute('aria-pressed')!=='true')));root.querySelectorAll('[data-a-action]').forEach(b=>b.onclick=()=>{if(!b.isConnected||b.disabled||checkBinderStorage())return;const a=ascensionStore(),q=Object.values(a?.quests||{}).find(x=>x.id===b.dataset.aQuest)||state.rpg.urgent;if(!q||q.id!==b.dataset.aQuest||q.done)return;const x=q.stages.find(x=>x.id===b.dataset.aStage);if(!x||x.openedAt===null||x.completedAt!==null)return;b.disabled=true;
+function ascensionBind(root,callback=()=>render()){root.querySelectorAll('[data-a-choice]').forEach(b=>b.onclick=()=>{
+ const group=b.closest('[data-a-link-group]'),matching=group?.closest('[data-a-link-matching]');
+ const selected=b.getAttribute('aria-pressed')!=='true';
+ if(group)group.querySelectorAll('[data-a-choice]').forEach(other=>other.setAttribute('aria-pressed','false'));
+ b.setAttribute('aria-pressed',String(selected));
+ if(matching){const total=matching.querySelectorAll('[data-a-link-group]').length,count=matching.querySelectorAll('[data-a-choice][aria-pressed=true]').length;matching.querySelector('[data-a-link-count]').textContent=count+' / '+total;matching.querySelector('[data-a-link-submit]').disabled=count!==total;b.closest('.ascension-stage')?.querySelector('.ascension-feedback')?.remove();}
+ });root.querySelectorAll('[data-a-action]').forEach(b=>b.onclick=()=>{if(!b.isConnected||b.disabled||checkBinderStorage())return;const a=ascensionStore(),q=Object.values(a?.quests||{}).find(x=>x.id===b.dataset.aQuest)||state.rpg.urgent;if(!q||q.id!==b.dataset.aQuest||q.done)return;const x=q.stages.find(x=>x.id===b.dataset.aStage);if(!x||x.openedAt===null||x.completedAt!==null)return;b.disabled=true;
  let changed=false;try{changed=ascensionEvent(b.dataset.aAction,{quest:q.id,stage:x.id,caseIndex:b.dataset.aCase===''?undefined:Number(b.dataset.aCase),value:b.dataset.aAction==='multi'?[...b.closest('.ascension-stage').querySelectorAll('[data-a-choice][aria-pressed=true]')].map(x=>x.dataset.aChoice):b.dataset.aValue});}catch(error){if(q.kind==='ascensionUrgent'){ascensionIncident(state.rpg.urgent?.id===q.id?state.rpg.urgent:q);try{ascensionUrgentSync();}catch(_){}}b.disabled=false;return;}if(!changed){b.disabled=false;const p=b.closest('.ascension-stage');if(p&&!p.querySelector('.ascension-feedback'))p.insertAdjacentHTML('beforeend','<small class="ascension-feedback" role="status">Réponse non validée. Vous pouvez réessayer.</small>');return;}callback();});}
 function ascensionPlayerExtra(){const a=state?.rpg?.ascension;if(!a)return '';const u=state.rpg.urgent;const history=[...a.archive,...Object.values(a.quests).filter(q=>q.done&&!a.archive.some(x=>x.id===q.id))].filter(q=>['weekly','monthly'].includes(q.cadence)).slice().reverse();return `<section class="rpg-panel"><h3>Les Voies de l’Ascension</h3>${u?.kind==='ascensionUrgent'&&['generated','pending','accepted'].includes(u.status)?'<button id="ascension-urgent-open" class="primary">Consulter la transmission urgente</button>':''}<details><summary>Registre des aventures</summary>${history.length?history.map(q=>`<p><strong>${esc(q.title)}</strong> · ${esc(q.period)} · ${esc(q.verdict||'Terminée')} · +${q.xpEarned||0} XP${(a.receipts[q.id]?.discovered||[]).length?' · '+a.receipts[q.id].discovered.map(esc).join(' · '):''}</p>`).join(''):'<p>Aucune aventure achevée.</p>'}</details>${a.rewards?.length?`<details><summary>Récompenses découvertes</summary>${a.rewards.map(x=>`<p>${esc(x.name)}${x.family==='favor'?' · '+x.charges+' utilisation(s) restante(s)':''}</p>`).join('')}</details>`:''}</section>`;}
 function ascensionBindPlayer(){const root=document.querySelector('#view');if(!root)return;ascensionBind(root);root.querySelector('#ascension-urgent-open')?.addEventListener('click',ascensionUrgentDialog);}

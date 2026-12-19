@@ -6983,6 +6983,29 @@ body > nav { bottom: var(--binder-navigation-offset); }
 .ascension-card-field-label { color:var(--sys-muted,#9fbec5); font-size:.75rem; }
 .ascension-actions .ascension-card-choice[aria-pressed=true] { border-color:#a8e8d9; background:#193d3b; }
 
+/* Associations: group the subject and choices; preserve raw values and validation. */
+.ascension-link-matching,.ascension-link-single,.ascension-link-order { display:grid; grid-column:1/-1; gap:10px; min-width:0; width:100%; }
+.ascension-link-group { min-width:0; margin:0; border:1px solid #47717a; background:#0b1c23; border-radius:6px; padding:10px; }
+.ascension-link-group legend { padding:0 6px; color:var(--sys-muted,#9fbec5); font-size:.78rem; }
+.ascension-link-subject { min-width:0; display:grid; gap:4px; padding:10px; border:1px solid #47717a; border-radius:5px; background:#0b1c23; overflow-wrap:anywhere; }
+.ascension-link-group .ascension-link-subject { border:0; padding:0 0 10px; }
+.ascension-link-subject strong { color:var(--sys-highlight,#b4eaf0); line-height:1.35; }
+.ascension-link-subject small { color:var(--sys-muted,#9fbec5); font-size:.75rem; }
+.ascension-link-options { display:grid; gap:6px; }
+.ascension-actions button.ascension-link-option { display:flex; gap:8px; align-items:center; justify-content:space-between; text-align:left; padding:10px 12px; min-height:46px; }
+.ascension-link-radio { width:17px; height:17px; flex:none; border:1px solid #84afb7; border-radius:50%; }
+.ascension-link-option[aria-pressed=true] { background:#24505b; border-color:#9cdddd; }
+.ascension-link-option[aria-pressed=true] .ascension-link-radio { background:#9cdddd; border:4px solid #24505b; box-shadow:0 0 0 1px #9cdddd; }
+.ascension-link-count { display:flex; justify-content:space-between; align-items:center; gap:8px; color:var(--sys-muted,#9fbec5); font-size:.8rem; }
+.ascension-actions [data-a-link-submit] { text-align:center; }
+.ascension-actions [data-a-link-submit]:disabled { opacity:.48; cursor:not-allowed; }
+.ascension-link-current { border-color:#a6e2e8; box-shadow:inset 3px 0 #a6e2e8; }
+.ascension-actions .ascension-link-single>button { text-align:left; display:grid; gap:4px; min-width:0; width:100%; padding:10px; }
+.ascension-link-fields { display:grid; width:100%; min-width:0; gap:5px; }
+.ascension-link-fields>span { display:grid; grid-template-columns:minmax(65px,.65fr) minmax(0,1.35fr); gap:8px; align-items:start; border-top:1px solid #ffffff20; padding-top:5px; overflow-wrap:anywhere; }
+.ascension-link-fields small { font-size:.75rem; color:var(--sys-muted,#9fbec5); }
+.ascension-link-fields strong { font-size:.85rem; font-weight:500; line-height:1.4; }
+
 /* constellations.css */
 .b33-constellation-summary{background:radial-gradient(ellipse at 50% 12%,#293348 0,#151a27 60%,#151821 100%);border-color:#5b5140;color:#eadac0;text-align:center;padding:18px}
 .b33-constellation-summary h3{text-align:left;color:#e5bf76}
