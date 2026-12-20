@@ -7069,6 +7069,23 @@ body > nav { bottom: var(--binder-navigation-offset); }
 .ascension-link-fields small { font-size:.75rem; color:var(--sys-muted,#9fbec5); }
 .ascension-link-fields strong { font-size:.85rem; font-weight:500; line-height:1.4; }
 
+/* Embedded evidence: reference and candidates are visibly distinct on mobile. */
+.ascension-evidence-section { min-width:0; margin:14px 0; }
+.ascension-stage h4.ascension-evidence-caption { margin:0 0 7px; color:var(--sys-muted,#9fbec5); font-size:.78rem; font-weight:650; line-height:1.4; letter-spacing:.045em; text-transform:uppercase; }
+.ascension-evidence-section .ascension-evidence-grid { margin:0; }
+.ascension-reference-group .ascension-card-evidence { background:var(--sys-raised,#15343e); border-color:var(--sys-cyan,#64bcc6); }
+.ascension-evidence-section .ascension-card-evidence dl>div { grid-template-columns:58px minmax(0,1fr); gap:8px; }
+.ascension-evidence-section .ascension-card-evidence dd { font-size:.87rem; }
+.ascension-evidence-section .ascension-card-evidence>small { color:var(--sys-cyan,#64bcc6); font-weight:650; }
+.ascension-stage .ascension-card-evidence>strong { overflow-wrap:anywhere; }
+.ascension-actions.ascension-actions-numeric { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.ascension-actions.ascension-actions-numeric button { min-height:48px; font-size:1.05rem; font-weight:650; text-align:center; }
+.ascension-actions.ascension-actions-numeric button:last-child:nth-child(odd) { grid-column:1/-1; }
+.ascension-stage h4.ascension-answer-caption { margin-top:14px; }
+.ascension-actions.ascension-actions-compact { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.ascension-actions.ascension-actions-compact button:last-child:nth-child(odd) { grid-column:1/-1; }
+.ascension-stage .ascension-feedback { display:block; margin-top:8px; line-height:1.45; overflow-wrap:anywhere; }
+
 /* constellations.css */
 .b33-constellation-summary{background:radial-gradient(ellipse at 50% 12%,#293348 0,#151a27 60%,#151821 100%);border-color:#5b5140;color:#eadac0;text-align:center;padding:18px}
 .b33-constellation-summary h3{text-align:left;color:#e5bf76}

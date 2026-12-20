@@ -208,12 +208,89 @@ function ascensionOptionLabel(value,rows=[]){
  if(match){
   // When the evidence already contains the full card, identify it without repeating the metadata.
   const ambiguous=rows.some(c=>c!==match&&c.name===match.name&&c.ref===match.ref);
-  return '<strong>'+esc(match.name)+'</strong><span class="ascension-card-ref">'+esc(match.ref)+(ambiguous?' · '+esc(match.tcg)+' · '+esc(match.set):'')+'</span>';
+  return '<strong>'+esc(match.name)+'</strong><span class="ascension-card-ref">'+esc(match.ref)+'</span>'+(ambiguous?'<span class="ascension-option-meta">'+esc(match.tcg)+'</span>'+(match.set?'<span class="ascension-option-meta">'+esc(match.set)+'</span>':''):'');
  }
  // Do not infer fields from opaque answer values. Only format a label whose identity is verifiable.
  const known=(typeof state!=='undefined'&&state?.cards||[]).find(c=>[c.name||'Carte',c.ref||'—',c.tcg||'—',...(c.set?[c.set]:[])].join(' · ')===raw);
- if(known)return '<strong>'+esc(known.name||'Carte')+'</strong><span class="ascension-card-ref">'+esc(known.ref||'—')+'</span><span class="ascension-option-meta">'+esc(known.tcg||'—')+(known.set?' · '+esc(known.set):'')+'</span>';
+ if(known)return '<strong>'+esc(known.name||'Carte')+'</strong><span class="ascension-card-ref">'+esc(known.ref||'—')+'</span><span class="ascension-option-meta">'+esc(known.tcg||'—')+'</span>'+(known.set?'<span class="ascension-option-meta">'+esc(known.set)+'</span>':'');
  return esc(raw);
+}
+// Historic question strings are immutable. Parse only the explicitly known
+// templates and their already supplied labels; never enrich them from state.
+function ascensionEmbeddedQuestion(text){
+ const labels=(source,count,separator=' / ')=>{
+  const parts=source.split(separator);
+  if(parts.length!==count)return null;
+  const cards=parts.map(raw=>{const c=ascensionLinkCard(raw);return c?{...c,label:raw}:null;});
+  return cards.every(Boolean)?cards:null;
+ };
+ const promptHtml=prompt=>'<p class="ascension-consigne">'+esc(prompt)+'</p>';
+ const section=(title,cards,ordered=false,reference=false)=>'<section class="ascension-evidence-section'+(reference?' ascension-reference-group':'')+'"><h4 class="ascension-evidence-caption">'+esc(title)+'</h4><div class="ascension-evidence-grid">'+cards.map((c,i)=>ascensionCardRow({...c,code:ordered?String(i+1):undefined},c.set?['tcg','set']:['tcg'])).join('')+'</div></section>';
+ const result=(prompt,groups,range)=>({rows:groups.flatMap(g=>g.cards),html:promptHtml(prompt)+groups.map(g=>section(g.title,g.cards,g.ordered,g.reference)).join(''),numberRange:range});
+ const grouped=(prompt,ref,others,count,range)=>{
+  const anchor=labels(ref,1),cards=labels(others,count);
+  if(!anchor||!cards)return null;
+  return result(prompt,[{title:'Carte de référence',cards:anchor,reference:true},{title:'Cartes à examiner',cards}],range);
+ };
+ let m=text.match(/^Combien des deux balises (.+) partagent le libellé de set de (.+) mais proviennent d’un autre monde \?$/);
+ if(m)return grouped('Parmi les deux cartes ci-dessous, combien appartiennent à une extension portant le même nom que celle de la carte de référence, mais à un TCG différent ?',m[2],m[1],2,[0,2]);
+ m=text.match(/^Combien des balises (.+) partagent exactement un des deux attributs \(langue, monde\) de (.+) \?$/);
+ if(m)return grouped('Combien de cartes partagent une seule des deux caractéristiques de la carte de référence (langue ou TCG, mais pas les deux) ?',m[2],m[1],3,[0,3]);
+ m=text.match(/^Combien des trois dernières balises partagent simultanément l’éditeur ET le crédit d’illustration de (.+) \? (.+)$/);
+ if(m)return grouped('Combien des trois cartes à examiner ont à la fois le même éditeur et le même illustrateur que la carte de référence ?',m[1],m[2],3,[0,3]);
+ m=text.match(/^Combien des trois autres balises partagent à la fois la langue et la finition de (.+) : (.+) \?$/);
+ if(m)return grouped('Combien des trois cartes à examiner partagent à la fois la langue et le Type de la carte de référence ?',m[1],m[2],3,[0,3]);
+ const listTemplates=[
+  [/^Combien de ces entrées occupent une position paire \? (.+)$/,'Combien de ces cartes occupent une position paire dans le Binder ?',3,' / ',[0,3]],
+  [/^Les balises suivantes ont été mélangées\. Combien changeraient de position si elles étaient classées par nom \? (.+)$/,'Combien de ces cartes changeraient de position si vous les classiez par nom ?',4,' / ',[0,4],true],
+  [/^Combien d’illustrateurs différents sont crédités dans ce groupe \? (.+)$/,'Combien d’illustrateurs différents sont crédités sur ces cartes ?',5,' / ',[1,5]],
+  [/^Combien de mondes sont représentés par ces balises \? (.+)$/,'Combien de TCG différents sont représentés par ces cartes ?',5,' / ',[1,5]],
+  [/^Quelle est l’année médiane de sortie de ces trois cartes \? (.+)$/,'Quelle est l’année médiane de sortie de ces trois cartes ?',3],
+  [/^Combien de décennies différentes couvrent les dates de sortie des quatre cartes \? (.+)$/,'Combien de décennies différentes sont représentées par les années de sortie de ces cartes ?',4,' / ',[1,4]],
+  [/^Additionnez les numéros d’ordre des deux balises : (.+)$/,'Additionnez les numéros d’ordre de ces deux cartes dans le Binder.',2],
+  [/^Combien de paires, parmi ces cartes, partagent leur langue mais pas leur monde \? (.+)$/,'Combien de paires de cartes ont la même langue mais des TCG différents ?',4,' / ',[0,6]],
+  [/^Combien de pages théoriques séparent les deux positions de (.+) \?$/,'Combien de pages théoriques séparent ces deux cartes ?',2,' et '],
+  [/^Quelle est l’année moyenne de sortie, arrondie à l’unité, de (.+) \?$/,'Quelle est l’année moyenne de sortie de ces cartes, arrondie à l’unité ?',4],
+  [/^Quelle langue occupe le plus de positions dans (.+) \?$/,'Quelle langue est la plus représentée parmi ces cartes ?',5],
+  [/^Combien de ces quatre cartes sont strictement antérieures à (\d{4}) : (.+) \?$/,m=>'Combien de ces cartes sont sorties avant '+m[1]+' ?',4,' / ',[0,4]],
+  [/^Combien de couleurs distinctes couvre l’ensemble (.+) \?$/,'Combien de couleurs différentes sont représentées par ces cartes ?',4,' / ',[1,8]],
+  [/^Combien de changements d’origine observe-t-on le long des cinq balises (.+) \?$/,'Combien de changements d’origine d’acquisition observez-vous entre ces cartes, dans l’ordre indiqué ?',5,' / ',[0,4],true],
+  [/^Classez ces cartes selon la date de sortie, de la plus ancienne à la plus récente : (.+)\.$/,'Classez ces cartes selon leur date de sortie, de la plus ancienne à la plus récente.',3],
+  [/^Combien de paires sont inversées par rapport à l’ordre historique dans la séquence (.+) \?$/,'Combien de paires de cartes sont dans l’ordre inverse de leur ordre historique dans le Binder ?',4,' → ',[0,6],true],
+  [/^Combien d’années de sortie apparaissent exactement deux fois parmi (.+) \?$/,'Combien d’années de sortie sont représentées exactement deux fois parmi ces cartes ?',5,' / ',[0,2]],
+  [/^Une seule permutation de deux inscriptions a altéré cette séquence historique : (.+)\. Sélectionnez les deux inscriptions à échanger pour retrouver l’ordre\.$/,'Deux cartes ont été échangées. Sélectionnez celles qu’il faut permuter pour retrouver l’ordre historique.',3,' → ',undefined,true],
+  [/^L’extrait du (\d{4}-\d{2}-\d{2}) a perdu une de ces inscriptions : (.+)\. Retrouvez la troisième inscription attestée\.$/,m=>'Quelle autre carte figure dans l’entrée du '+m[1]+' avec ces deux cartes ?',2,' ; ']
+ ];
+ for(const [pattern,prompt,count,separator,range,ordered] of listTemplates){
+  m=text.match(pattern);if(!m)continue;
+  const cards=labels(m.at(-1),count,separator);if(!cards)return null;
+  return result(typeof prompt==='function'?prompt(m):prompt,[{title:ordered?'Cartes dans l’ordre indiqué':'Cartes à examiner',cards,ordered}],range);
+ }
+ // Also separate a single full card label from its question without supplying
+ // the missing field the player is being asked to find.
+ const singleTemplates=[
+  [/^Retrouvez le numéro d’ordre de (.+) dans le registre\.$/,'Quel est le numéro d’ordre de cette carte dans le Binder ?'],
+  [/^Quelle carte précède immédiatement (.+) dans les archives \?$/,'Quelle carte précède immédiatement cette carte dans le Binder ?'],
+  [/^Quelle carte se trouve deux positions après (.+) \?$/,'Quelle carte se trouve deux positions après cette carte ?'],
+  [/^Quel artisan est crédité sur (.+) \?$/,'Quel illustrateur est crédité sur cette carte ?'],
+  [/^Quel éditeur a publié (.+) \?$/,'Quel éditeur a publié cette carte ?'],
+  [/^Parmi ces cartes, laquelle partage le crédit de (.+) \?$/,'Quelle carte partage le même illustrateur que cette carte ?'],
+  [/^Quelle couleur est renseignée pour (.+) \?$/,'Quelle couleur est renseignée pour cette carte ?'],
+  [/^Retrouvez la rareté native de (.+)\.$/,'Quelle est la rareté native de cette carte ?'],
+  [/^Rétablissez la finition enregistrée de (.+)\.$/,'Quel est le Type enregistré pour cette carte ?'],
+  [/^Quelle origine a été enregistrée pour (.+) \?$/,'Quelle origine d’acquisition a été enregistrée pour cette carte ?'],
+  [/^Quelle langue est imprimée sur (.+) \?$/,'Dans quelle langue cette carte est-elle imprimée ?'],
+  [/^En quelle année l’extension de (.+) est-elle sortie \?$/,'En quelle année l’extension de cette carte est-elle sortie ?'],
+  [/^Dans quelle poche \(1 à 12\) se trouve (.+) selon l’ordre historique par pages de douze \?$/,'Dans quelle poche (1 à 12) se trouve cette carte selon l’ordre historique par pages de douze ?',[1,12]],
+  [/^Dans quel intervalle de cinq ans se situe la sortie de (.+) \?$/,'Dans quel intervalle de cinq ans se situe la sortie de cette carte ?'],
+  [/^Retrouvez (.+) dans la collection et consultez son véritable détail de Prestige\.$/,'Retrouvez cette carte dans la collection et consultez son détail de Prestige.']
+ ];
+ for(const [pattern,prompt,range] of singleTemplates){
+  m=text.match(pattern);if(!m)continue;
+  const cards=labels(m[1],1);if(!cards)return null;
+  return result(prompt,[{title:'Carte de référence',cards,reference:true}],range);
+ }
+ return null;
 }
 function ascensionQuestionMarkup(text,{dossier=false,memory=false}={}){
  let raw=String(text??''),lines=raw.split('\n'),rows=[],prompt=lines.shift()||'';
@@ -221,6 +298,7 @@ function ascensionQuestionMarkup(text,{dossier=false,memory=false}={}){
  const comparison=prompt.match(/^(Sur ces cinq champs \(univers, extension, langue, finition, rareté\), combien diffèrent \?) (.+)$/);
  if(comparison){prompt=comparison[1];lines.unshift(comparison[2]);}
  if(dossier){lines=raw.split('\n');prompt='';}
+ if(!dossier&&!memory&&!lines.length){const embedded=ascensionEmbeddedQuestion(prompt);if(embedded)return embedded;}
  const parsed=lines.map(l=>ascensionRows(l,dossier));
  if(lines.length&&parsed.every(Boolean)){
   rows=parsed;
@@ -329,7 +407,13 @@ function ascensionStageMarkup(q){return q.stages.filter(x=>x.openedAt!==null&&!a
  const evidence=x.kind==='dossier'?ascensionQuestionMarkup(x.context||'',{dossier:true}):null;
  const button=(v,txt,action=x.kind,formatted=false,card=false)=>`<button type="button"${card?' class="ascension-card-evidence ascension-card-choice"':''} data-a-action="${esc(action)}" data-a-quest="${esc(q.id)}" data-a-stage="${esc(x.id)}" data-a-value="${esc(v)}" data-a-case="${x.kind==='dossier'?x.progress:''}">${formatted?txt:esc(txt)}</button>`;let controls='';
  const answerButton=v=>button(v,ascensionOptionLabel(v,question.rows),x.kind,true);
- if(['answer','choice','sequence'].includes(x.kind)){const values=x.kind==='sequence'?x.options.slice().sort((a,b)=>a.localeCompare(b,'fr')):x.options;controls=values.map(answerButton).join('');}
+ let displayedOptions=x.options;
+ if(x.kind==='answer'&&question.numberRange&&Array.isArray(displayedOptions)&&displayedOptions.every(v=>/^\d+$/.test(v))){
+  const [min,max]=question.numberRange,valid=displayedOptions.filter(v=>Number(v)>=min&&Number(v)<=max);if(valid.length>=2)displayedOptions=valid;
+ }
+ const numericAnswers=x.kind==='answer'&&Array.isArray(displayedOptions)&&displayedOptions.length>1&&displayedOptions.every(v=>/^\d+$/.test(v));
+ const compactAnswers=x.kind==='answer'&&Array.isArray(displayedOptions)&&displayedOptions.length>=2&&displayedOptions.length<=4&&displayedOptions.every(v=>String(v).length<=25&&!ascensionOptionLabel(v,question.rows).includes('<'));
+ if(['answer','choice','sequence'].includes(x.kind)){const values=x.kind==='sequence'?x.options.slice().sort((a,b)=>a.localeCompare(b,'fr')):displayedOptions;controls=values.map(answerButton).join('');}
  if(x.kind==='dossier'&&x.cases?.[x.progress])controls=x.cases[x.progress].options.map(answerButton).join('');
  if(x.kind==='attest')controls=button('confirm','Confirmer');
  if(['memory','memorySequence'].includes(x.kind)){if(!x.memoryStartedAt)controls=button('start','Je suis prêt','memoryStart');else controls=x.options.map(answerButton).join('')+button('retry','Relire la transmission','memoryRetry');}
@@ -340,7 +424,7 @@ function ascensionStageMarkup(q){return q.stages.filter(x=>x.openedAt!==null&&!a
  }
  const link=ascensionLinkView(x,button);if(link)controls=link.controls;
  const instruction=link?'':x.kind==='multi'?'Sélectionnez toutes les réponses demandées, puis validez.':(['sequence','memorySequence'].includes(x.kind)&&!memorizing?'Appuyez sur les réponses dans l’ordre demandé.': '');
- return `<div class="rpg-quest-objective ascension-stage" data-objective-state="${status}">${questObjectiveMarker(status)}<div>${!x.required?'<small class="ascension-optional">Objectif facultatif</small>':''}${link?link.prompt:directCards?question.promptHtml:question.html}${proof?proof.html:''}${x.target>1&&!memorizing?`<small class="ascension-progress">${x.kind==='dossier'?'Questions validées : ':['sequence','memorySequence'].includes(x.kind)?'Réponses validées : ':'Progression : '}${x.progress} / ${x.target}</small>`:''}${evidence?'<details class="ascension-evidence" open><summary>Cartes du dossier</summary>'+evidence.html+'</details>':''}${instruction?'<p class="ascension-instruction">'+esc(instruction)+'</p>':''}${controls?'<div class="ascension-actions">'+controls+'</div>':''}</div></div>`;
+ return `<div class="rpg-quest-objective ascension-stage" data-objective-state="${status}">${questObjectiveMarker(status)}<div>${!x.required?'<small class="ascension-optional">Objectif facultatif</small>':''}${link?link.prompt:directCards?question.promptHtml:question.html}${proof?proof.html:''}${x.target>1&&!memorizing?`<small class="ascension-progress">${x.kind==='dossier'?'Questions validées : ':['sequence','memorySequence'].includes(x.kind)?'Réponses validées : ':'Progression : '}${x.progress} / ${x.target}</small>`:''}${evidence?'<details class="ascension-evidence" open><summary>Cartes du dossier</summary>'+evidence.html+'</details>':''}${instruction?'<p class="ascension-instruction">'+esc(instruction)+'</p>':''}${controls?(numericAnswers&&!link?'<h4 class="ascension-evidence-caption ascension-answer-caption">Réponse</h4>':'')+'<div class="ascension-actions'+(numericAnswers&&!link?' ascension-actions-numeric':compactAnswers&&!link?' ascension-actions-compact':'')+'">'+controls+'</div>':''}</div></div>`;
  }).join('');}
 function ascensionPanel(q,label){
  const locked=q.stages.some(x=>x.openedAt===null&&!ascensionCore.branchExcluded(q,x)),ratio=ascensionCore.progress(q);
@@ -357,7 +441,7 @@ function ascensionBind(root,callback=()=>render()){root.querySelectorAll('[data-
  b.setAttribute('aria-pressed',String(selected));
  if(matching){const total=matching.querySelectorAll('[data-a-link-group]').length,count=matching.querySelectorAll('[data-a-choice][aria-pressed=true]').length;matching.querySelector('[data-a-link-count]').textContent=count+' / '+total;matching.querySelector('[data-a-link-submit]').disabled=count!==total;b.closest('.ascension-stage')?.querySelector('.ascension-feedback')?.remove();}
  });root.querySelectorAll('[data-a-action]').forEach(b=>b.onclick=()=>{if(!b.isConnected||b.disabled||checkBinderStorage())return;const a=ascensionStore(),q=Object.values(a?.quests||{}).find(x=>x.id===b.dataset.aQuest)||state.rpg.urgent;if(!q||q.id!==b.dataset.aQuest||q.done)return;const x=q.stages.find(x=>x.id===b.dataset.aStage);if(!x||x.openedAt===null||x.completedAt!==null)return;b.disabled=true;
- let changed=false;try{changed=ascensionEvent(b.dataset.aAction,{quest:q.id,stage:x.id,caseIndex:b.dataset.aCase===''?undefined:Number(b.dataset.aCase),value:b.dataset.aAction==='multi'?[...b.closest('.ascension-stage').querySelectorAll('[data-a-choice][aria-pressed=true]')].map(x=>x.dataset.aChoice):b.dataset.aValue});}catch(error){if(q.kind==='ascensionUrgent'){ascensionIncident(state.rpg.urgent?.id===q.id?state.rpg.urgent:q);try{ascensionUrgentSync();}catch(_){}}b.disabled=false;return;}if(!changed){b.disabled=false;const p=b.closest('.ascension-stage');if(p&&!p.querySelector('.ascension-feedback'))p.insertAdjacentHTML('beforeend','<small class="ascension-feedback" role="status">Réponse non validée. Vous pouvez réessayer.</small>');return;}callback();});}
+ let changed=false;try{changed=ascensionEvent(b.dataset.aAction,{quest:q.id,stage:x.id,caseIndex:b.dataset.aCase===''?undefined:Number(b.dataset.aCase),value:b.dataset.aAction==='multi'?[...b.closest('.ascension-stage').querySelectorAll('[data-a-choice][aria-pressed=true]')].map(x=>x.dataset.aChoice):b.dataset.aValue});}catch(error){if(q.kind==='ascensionUrgent'){ascensionIncident(state.rpg.urgent?.id===q.id?state.rpg.urgent:q);try{ascensionUrgentSync();}catch(_){}}b.disabled=false;return;}if(!changed){b.disabled=false;const p=b.closest('.ascension-stage')?.querySelector(':scope > div');if(p&&!p.querySelector('.ascension-feedback'))p.insertAdjacentHTML('beforeend','<small class="ascension-feedback" role="status">Réponse non validée. Vous pouvez réessayer.</small>');return;}callback();});}
 function ascensionPlayerExtra(){const a=state?.rpg?.ascension;if(!a)return '';const u=state.rpg.urgent;const history=[...a.archive,...Object.values(a.quests).filter(q=>q.done&&!a.archive.some(x=>x.id===q.id))].filter(q=>['weekly','monthly'].includes(q.cadence)).slice().reverse();return `<section class="rpg-panel"><h3>Les Voies de l’Ascension</h3>${u?.kind==='ascensionUrgent'&&['generated','pending','accepted'].includes(u.status)?'<button id="ascension-urgent-open" class="primary">Consulter la transmission urgente</button>':''}<details><summary>Registre des aventures</summary>${history.length?history.map(q=>`<p><strong>${esc(q.title)}</strong> · ${esc(q.period)} · ${esc(q.verdict||'Terminée')} · +${q.xpEarned||0} XP${(a.receipts[q.id]?.discovered||[]).length?' · '+a.receipts[q.id].discovered.map(esc).join(' · '):''}</p>`).join(''):'<p>Aucune aventure achevée.</p>'}</details>${a.rewards?.length?`<details><summary>Récompenses découvertes</summary>${a.rewards.map(x=>`<p>${esc(x.name)}${x.family==='favor'?' · '+x.charges+' utilisation(s) restante(s)':''}</p>`).join('')}</details>`:''}</section>`;}
 function ascensionBindPlayer(){const root=document.querySelector('#view');if(!root)return;ascensionBind(root);root.querySelector('#ascension-urgent-open')?.addEventListener('click',ascensionUrgentDialog);}
 function ascensionEchoPending(){const a=state?.rpg?.ascension;if(!a)return null;return Object.keys(a.echoes).sort().find(d=>!a.echoAcknowledged?.[d]&&a.echoes[d]?.length)||null;}
