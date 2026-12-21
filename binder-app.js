@@ -1,6 +1,6 @@
 // Single public version after the System awakening.
-const binderRelease = '3.14.9';
-const binderDevelopmentCount = 459;
+const binderRelease = '3.14.10';
+const binderDevelopmentCount = 460;
 const binderEra = 'Les Voies de l’Ascension';
 function binderVersion() { return binderRelease; }
 const fields={ref:'Référence',name:'Nom',rarity:'Rareté',type:'Type',tcg:'TCG',publisher:'Éditeur',illustrator:'Illustrateur',set:'Set',lang:'Langue',notes:'Notes'}, keys=['tcg','set','rarity','type','lang','publisher','illustrator'];const optionalCardLists=new Set(['publisher','illustrator']);let state,page='collection',query='',sort='binder',filters={},currentPage=1,pageSize=33;const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])), norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim(), ordered=a=>[...new Set(a)].sort((a,b)=>a.localeCompare(b,'fr',{numeric:true,sensitivity:'base'}));
@@ -4586,7 +4586,7 @@ function quizPrompt(question) {
 function quizCardDetails(card, field) {
   return {
     ...quizCardIdentity(card),
-    ref:[card.ref,field!=='set'&&card.set].filter(Boolean).join(' · '),
+    ref:[card.ref,!['set','tcg','year'].includes(field)&&card.set].filter(Boolean).join(' · '),
     context:[field!=='tcg'&&card.tcg,card.lang,card.type].filter(Boolean).join(' · ')
   };
 }
@@ -4604,7 +4604,7 @@ function quizSubject(question) {
   const {card,subjectCards}=question.presentation||{};
   const clues=question.presentation?.clues;
   const clueBlock=clues?.length?'<div class="binder-quiz-clues">'+clues.map(({label,value})=>'<div class="binder-quiz-clue"><span>'+esc(label)+'</span><strong>'+esc(value)+'</strong></div>').join('')+'</div>':'';
-  return clueBlock+(subjectCards||(card?[card]:[])).map(item=>'<p class="binder-quiz-subject">'+quizCardMarkup(item)+'</p>').join('');
+  return clueBlock+(subjectCards||(card?[card]:[])).map(item=>{const subject=['tcg','set','year'].includes(question.category)?{...item,ref:item.ref?.split(' · ')[0],context:question.category==='tcg'?'':item.context}:item;return '<p class="binder-quiz-subject">'+quizCardMarkup(subject)+'</p>';}).join('');
 }
 
 function quizAnswerButtons(question, attribute, prefix='') {
@@ -5679,7 +5679,7 @@ function questCyclePanel(quest,label) {
       controls=quizSubject(q)+'<p>'+quizPrompt(q)+'</p>'+quizAnswerButtons(q,'data-quest-answer',token+':');
     }
     const objectiveState=active?'active':'queued';
-    return '<div class="rpg-quest-objective" data-objective-state="'+objectiveState+'">'+(cadence==='daily'?'':questObjectiveMarker(objectiveState))+'<div><p>'+prefix+esc(questTaskText(task))+' <small>'+Math.min(task.progress,task.target)+' / '+task.target+'</small></p>'+controls+'</div></div>';
+    return '<div class="rpg-quest-objective" data-objective-state="'+objectiveState+'"><div><small class="quest-stage-label">'+(objectiveState==='active'?'En cours':'À venir')+'</small><p>'+prefix+esc(questTaskText(task))+' <small>'+Math.min(task.progress,task.target)+' / '+task.target+'</small></p>'+controls+'</div></div>';
   }).join('');
   return header+(quest.brief?'<p>'+esc(quest.brief)+'</p>':'')+(quest.failed?'<p class="rpg-quest-failure">Quête échouée</p>':'<div class="rpg-quest-objectives'+(cadence==='daily'?'':' system-objective-track')+'">'+content+'</div>')+
     (cadence==='daily'?'':questCardProgress(progress,quest.tasks.length,cadence==='weekly'?'objectifs':'étapes'))+

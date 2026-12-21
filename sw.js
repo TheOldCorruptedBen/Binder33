@@ -1,6 +1,6 @@
 'use strict';
 // RELEASE START
-const RELEASE = 'fcb06dbc7587a98ce5a7';
+const RELEASE = '06139fcab378e798ec05';
 const REQUIRED = {
  "achievement-art.js": "sha256-MYRQra9hsIymLjMka3k/1QczqQcMc/tVWr951YyM3O0=",
  "achievements-notice.js": "sha256-lT0mt97HvPalUdIzEuRlaCzDt+x0PgH71kXQBp/DvBQ=",
@@ -11,16 +11,16 @@ const REQUIRED = {
  "artifacts.js": "sha256-oVsTuz1lN2LAG/X7OgXvnoRfMza+E4ekshFpE8fga3Y=",
  "artisans-period.js": "sha256-XGbbkDOlwCKoLYPa0wlw4WfEiJzOb1BeavwIY1XSbEg=",
  "artisans-worlds.js": "sha256-/kOwI4wixRcBEu94XbLerIuu+SgRd1vDiTv9Tm3dkO0=",
- "ascension-adapter.js": "sha256-WDY7lcNywc9mjYcJiZ3bUVahrpl5g/C6DBSzD/L8r3M=",
+ "ascension-adapter.js": "sha256-SRLd+uwyToepjKMMOUF/fbyE4XoHAs1HXQ5sYLtQSPw=",
  "ascension-engine.js": "sha256-mCJ/tgf5AchZBj01qf2ij7tPmhlYfHaFfZ1+Eot0MVs=",
  "ascension-models.js": "sha256-xZCyAUPOVAb8Ds4ZvDJvKKCcnAzlsN2cmE/7NDioRHY=",
  "ascension-v3.12.0-release.json": "sha256-J7nGT/FQBBPT5jQ3bCqfA1XUgDaOMVqQWx6bNlWfMHs=",
- "binder-app.js": "sha256-3sFIWAeAeUpCuiC23hunHo5RxtA7VTW8uG9BYHSr4nc=",
+ "binder-app.js": "sha256-efk2ABNkLg6N5Rf1TidoBAdkUNKT4slhblkyyvgpYX8=",
  "binder-folds.js": "sha256-daWH0IARdaQBnX//CNWi9VcwvdYGy5wI4aGKTLqW4z8=",
  "binder-integrity.js": "sha256-+cS8Y0aYMvhncwS/CmGOCZeym1kPvTq+IT4mkbr4i9M=",
  "binder-navigation.js": "sha256-8qSaY6TOV0h9pc6m1CynZtWIFnmFDXhqKrDQyjZ9+Y4=",
  "binder-storage.js": "sha256-mORSvif62WgrBf5UoNsnMBi2mmWsw/D2SZjBtWQZ1Uo=",
- "binder-styles.css": "sha256-wyYezUtvIwTcIpG2K59uD4osBtP1eQliAgWxB0E6LwE=",
+ "binder-styles.css": "sha256-ESZtDcMrsiOk2j+Mt3TELiasZN/+XiRhhBGmybWE3k4=",
  "binder-viewport.js": "sha256-0qThfIG2kxOH8se57ngyWXCV3LVtO9ZOPIjs6/1XC48=",
  "card-list.js": "sha256-g+7lQTtn1TK7ZMkgFfzXiRWo8rOhCMLbs7RDkDR6BLM=",
  "cards.json": "sha256-T1PNoYwrqgwDVLtfmj7L5e0Sq02OEbqHPC8RFhICuUU=",
@@ -33,7 +33,7 @@ const REQUIRED = {
  "constellations.js": "sha256-Oy/Ipub0jogVxurGiMFcat4hhs/IUS4KaQ8yfwQvXx8=",
  "exploration-mission.js": "sha256-5jF03mEh0LkZze07biYApYQkMw1cLiNJnVvByUKGXTw=",
  "icon.png": "sha256-jN8mEjlVTNJTsdZ+46CqFL+381yp8oGy3AVFY6XLgqE=",
- "index.html": "sha256-ZvFvQijJsGN307D/oLo4P99jY0mtO4cPBW31iQt1/Q8=",
+ "index.html": "sha256-L87eh+gfB39jCUOVHs/xw9smQnGt4cbJEssSXHiLdOc=",
  "journal-capsules.js": "sha256-OnP1Puqnce4RP4YTfrzPdtzxBF07uLE7egBdWwJFxZs=",
  "journal-chronicles.js": "sha256-9X7jKH7dz4q4GJobPOTnOe42vhWAhJ3M9c1zekg8AGQ=",
  "journal-discoveries.js": "sha256-cI9CAxfCCPZaKi2zYCSpavbFx5x0393anLJ9cb4uOHY=",

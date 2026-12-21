@@ -1,0 +1,13 @@
+'use strict';
+// Synthetic profiles exercise every catalog definition without player data.
+module.exports=function questFormatFixtures(){
+const E=require('../ascension-engine'),{models}=require('../ascension-models');const now=E.at9('2027-01-04');
+const profiles=[];for(let mode=0;mode<12;mode++){const cards=Array.from({length:240},(_,i)=>({id:i+1,name:'Carte fictive '+(mode%2?i%50:i%79),ref:'R'+(i%37)+'-033',tcg:'TCG '+(mode===1?Math.floor(i/10):i%(mode===2?3:33)),set:'Set '+(i%(mode===3?4:19)),lang:['FR','EN','JP','KR','DE'][mode===4?Math.floor(i/50):i%5],type:['Standard','Foil','Holo'][i%3],rarity:['C','R','SR'][i%3],illustrator:i%8?'Artiste '+i%31:'',publisher:'Editeur '+(i%12),year:1995+i%31,month:i%12+1,colors:[['Rouge','Bleu','Vert'][i%3]],origin:['gift','bulk','purchase','booster'][i%4],cardDetail:i%2?'Détail':'',shop:'Échoppe '+i%3,explorationId:i%3}));profiles.push({cards,callAvailable:true,adventureActive:true,homeAvailable:true,travelAvailable:true,acquireAvailable:true,acquisitions:Array.from({length:30},(_,i)=>({day:E.shift('2026-11-14',i),cards:cards.slice(i*4,i*4+4)})),explorations:[0,1,2].map(i=>({id:i,start:'2026-11-14T10:00:00Z',end:'2026-11-14T'+(11+i)+':00:00Z'})),journalHistory:Array.from({length:30},(_,i)=>({kind:'acquisitions',day:E.shift('2026-11-14',i),cards:cards.slice(i*4,i*4+4)}))});}
+profiles.push({...profiles[0],cards:profiles[0].cards.map((c,i)=>({...c,name:['Alpha','Beta','Gamma','Delta','Epsilon'][i%5]+'x'.repeat(i%12)+i,ref:['A','BC','DEF','GHIJ'][i%4]+(i%37)+'-033',tcg:'TCG '+Math.floor(i/10),lang:i%10<7?'FR':'EN',illustrator:i%10===0?'Unique '+Math.floor(i/10):['Alice','Benoit','Chloe','Diane'][i%4],publisher:['Studio','Maison','Collectif'][i%3]}))});
+const base=profiles[0].cards[0];profiles.push({...profiles[0],cards:[{...base,id:900,name:'A',tcg:'A',lang:'FR',set:'S'},{...base,id:901,name:'B',tcg:'A',lang:'EN',set:'S'},{...base,id:902,name:'C',tcg:'B',lang:'FR',set:'T'}]});
+profiles.push({...profiles[0],cards:[...profiles[0].cards,...profiles[0].cards.slice(0,20).map((c,i)=>({...c,id:1000+i,lang:'ES',type:'Foil'}))]});
+const built=[],missing=[];let seed=12345;const rnd=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+for(const m of models){let item;for(const snap of profiles){for(let i=0;i<60&&!item;i++){const b=m.build(snap,now,rnd);if(b)item={id:m.id,cadence:m.cadence,built:b};}if(item)break;}if(item)built.push(item);else missing.push(m.id);}
+return {now,profiles,fixtures:built,missing,total:models.length};
+};
+if(require.main===module){const result=module.exports();if(process.argv[2])require('node:fs').writeFileSync(process.argv[2],JSON.stringify(result));console.log(JSON.stringify({total:result.total,built:result.fixtures.length,missing:result.missing}));}

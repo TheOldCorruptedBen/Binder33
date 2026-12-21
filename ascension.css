@@ -144,3 +144,25 @@
 .ascension-attempts span { color:var(--sys-muted,#9fbec5); }
 .ascension-attempts-last { border-color:#c49b6a; }
 .ascension-attempts-last strong { color:#e4bd8e; }
+
+/* Shared stage vocabulary across daily, weekly, monthly and urgent quests. */
+.ascension-step { min-width:0; margin:12px 0; }
+.ascension-stage-status,.ascension-step-status { display:block; padding:10px 12px; margin:10px 0; border:1px solid var(--sys-line,#47717a); background:var(--sys-paper,#091a20); color:var(--sys-highlight,#b4eaf0); font-family:var(--sys-mono,monospace); font-size:.8rem; line-height:1.45; overflow-wrap:anywhere; }
+.ascension-stage-status[data-objective-state="done"] { border-color:#527e67; color:#a4e7c2; }
+.ascension-stage .ascension-actions { margin-top:12px; }
+.ascension-selection-count { margin:8px 0; color:var(--sys-muted,#9fbec5); font-size:.8rem; }
+.ascension-selection-count strong { color:var(--sys-highlight,#b4eaf0); }
+.ascension-memory-list { list-style:none; padding:0; display:grid; gap:8px; counter-reset:memory-step; }
+.ascension-memory-list>li { display:grid; gap:5px; padding:10px; border:1px solid var(--sys-line,#47717a); background:var(--sys-paper,#091a20); counter-increment:memory-step; }
+ol.ascension-memory-list>li::before { content:'Élément ' counter(memory-step); color:var(--sys-muted,#9fbec5); font-family:var(--sys-mono,monospace); font-size:.75rem; }
+.ascension-actions:has(>.ascension-identity-choice) { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.ascension-actions>button.ascension-identity-choice { display:grid; align-content:center; gap:5px; grid-column:auto; text-align:left; min-height:76px; }
+.ascension-actions>button.ascension-identity-choice:last-child:nth-child(odd) { grid-column:1/-1; }
+.ascension-evidence-gallery { margin:10px 0; }
+.ascension-evidence-gallery .ascension-card-evidence { height:100%; }
+.rpg-emergency .ascension-step { width:100%; }
+.ascension-text-evidence { display:grid; gap:8px; }
+.ascension-text-evidence>p { margin:0; }
+@media(min-width:680px){.ascension-evidence-grid:has(>.ascension-card-evidence:nth-child(2)):not(:has(>.ascension-card-evidence:nth-child(3))){grid-template-columns:repeat(2,minmax(0,1fr));}}
+.quest-stage-label { display:block; margin-bottom:6px; color:var(--sys-muted,#9fbec5); font-family:var(--sys-mono,monospace); font-size:.75rem; }
+.rpg-quest-card:not(.ascension-panel) .rpg-quest-objective[data-objective-state="active"]::after { display:none; }

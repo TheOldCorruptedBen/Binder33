@@ -1,0 +1,37 @@
+'use strict';
+const assert=require('node:assert/strict'),{chromium}=require('playwright');
+async function settle(p){for(let i=0;i<8;i++){await p.evaluate(()=>{document.querySelector('.daily-echo button')?.click();document.querySelector('.achievement-toast button')?.click();for(const d of document.querySelectorAll('dialog[open]')){d.querySelector('button[aria-label="Fermer"],button')?.click();if(d.open)d.close();}});await p.waitForTimeout(70);}}
+(async()=>{const b=await chromium.launch({executablePath:process.env.B33_CHROME_EXECUTABLE,headless:true,args:['--no-sandbox']});try{
+ const ctx=await b.newContext({viewport:{width:393,height:852},isMobile:true,hasTouch:true,timezoneId:'Europe/Paris',reducedMotion:'reduce'}),p=await ctx.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));p.on('dialog',d=>d.accept());await p.clock.setFixedTime(new Date('2027-01-04T10:00:00+01:00'));await p.goto('http://127.0.0.1:8765/');await p.waitForFunction(()=>typeof state!=='undefined'&&state?.rpg?.ascension&&!document.querySelector('nav').inert);await settle(p);
+ async function install(kind,cadence='weekly'){
+  const id=await p.evaluate(({kind,cadence})=>{const a=ascensionStore(),now=Date.now();a.history[cadence]=[];if(cadence!=='urgent')delete a.quests[cadence];
+   const first={id:'0',kind,text:'Consigne fictive de certification.',target:1,options:['A','B','C'],answer:'A'};
+   if(['sequence','memorySequence'].includes(kind))Object.assign(first,{target:2,sequence:['A','B']});
+   if(kind==='multi')first.answer=['A','B'];
+   if(kind.startsWith('memory'))first.memoryEvidence='Alpha · R033 · Univers A · Set A\nBeta · R034 · Univers B · Set B';
+   const last={id:'1',kind:'answer',text:'Question fictive suivante ?',options:['A','B'],answer:'A',after:['0'],...(kind==='choice'?{branch:{from:'0',value:'A'}}:{})};
+   const model={id:'format-interaction-'+kind,cadence,family:'synthetic',difficulty:0,nature:'digital',build:()=>({title:'Formats de certification',stages:[first,last,...(['weekly','monthly'].includes(cadence)?[{id:'2',kind:'visit',text:'SEALED_FUTURE',match:'journal',gate:ascensionCore.range(cadence,ascensionCore.period(cadence,now)).firstSublimation}]:[])]})};
+   let q;if(cadence==='urgent'){q=ascensionCore.openUrgent(a,[model],now,ascensionSnapshot(),()=>.4);ascensionCore.consult(a,state.rpg,q,now);ascensionCore.accept(q,now);state.rpg.urgent=q;}else q=ascensionCore.open(a,cadence,[model],now,ascensionSnapshot(),()=>.4);
+   ascensionMirror(a);savePlayerBookkeeping();page='player';render();if(cadence==='urgent')ascensionUrgentDialog();return q.id;
+  },{kind,cadence});if(cadence!=='urgent')await settle(p);return id;
+ }
+ for(const [kind,cadence] of [['sequence','weekly'],['choice','monthly'],['multi','weekly'],['attest','monthly']]){
+  const id=await install(kind,cadence);let step=p.locator('[data-a-view-quest="'+id+'"][data-a-view-stage="0"]');
+  if(kind==='multi'){
+   await step.locator('[data-a-choice="A"]').click();assert.equal(await step.locator('[data-a-selection-count]').innerText(),'1');await step.locator('[data-a-choice="A"]').click();assert.equal(await step.locator('[data-a-selection-count]').innerText(),'0');await step.locator('[data-a-choice="A"]').click();await step.locator('[data-a-choice="B"]').click();await step.locator('[data-a-action=multi]').click();
+  }else await step.locator('[data-a-action]').filter({hasText:kind==='attest'?'Confirmer':'A'}).first().click();
+  assert.equal(await step.locator('.ascension-dossier-loading').count(),1);assert.equal(await step.locator('[data-a-action]').count(),0);await p.waitForTimeout(1100);
+  if(kind==='sequence'){await step.locator('[data-a-value="B"]').click();await p.waitForTimeout(1100);}
+  const next=p.locator('[data-a-view-quest="'+id+'"][data-a-view-stage="1"]');assert.equal(await next.locator('[data-a-action]').count(),2);assert.equal(await p.evaluate(()=>document.activeElement?.closest('[data-a-view-stage]')?.dataset.aViewStage),'1');assert.equal(await p.locator('#view').getByText('SEALED_FUTURE').count(),0);
+  console.log('PASS '+cadence+' '+kind+': saved transition, selection, next stage focus and locked content');
+ }
+ const memoryId=await install('memorySequence','daily');let memory=p.locator('[data-a-view-quest="'+memoryId+'"][data-a-view-stage="0"]');assert.match(await memory.innerText(),/Observation/);assert.equal(await memory.locator('.ascension-memory-list>li').count(),2);await memory.locator('[data-a-action=memoryStart]').click();assert.equal(await memory.locator('.ascension-memory-list').count(),0);assert.match(await memory.locator('.ascension-dossier-loading').innerText(),/Observation terminée/);await p.waitForTimeout(1100);assert.match(await memory.innerText(),/Phase 2/);assert.equal(await memory.locator('.ascension-memory-list').count(),0);
+ await memory.locator('[data-a-action=memoryRetry]').click();assert.match(await memory.locator('.ascension-dossier-loading').innerText(),/Relecture/);await p.waitForTimeout(1100);assert.equal(await memory.locator('.ascension-memory-list>li').count(),2);
+ await memory.locator('[data-a-action=memoryStart]').click();await p.waitForTimeout(1100);await memory.locator('[data-a-value="A"]').click();assert.equal(await memory.locator('.ascension-dossier-loading').count(),1);await p.reload();await p.waitForFunction(()=>!document.querySelector('nav').inert);await settle(p);await p.evaluate(()=>{page='player';render()});await settle(p);assert.match(await memory.locator('.ascension-progress').innerText(),/1 \/ 2/);assert.equal(await memory.locator('.ascension-memory-list').count(),0);
+ console.log('PASS memory observation, hidden evidence, reread and reload during sequence');
+ const urgentId=await install('sequence','urgent'),dialog=p.locator('dialog[open].rpg-emergency'),u=dialog.locator('[data-a-view-stage="0"]');await u.locator('[data-a-value="A"]').click();assert.equal(await u.locator('.ascension-dossier-loading').count(),1);await p.waitForTimeout(1100);await u.locator('[data-a-value="B"]').click();await p.waitForTimeout(1100);assert.equal(await dialog.locator('[data-a-view-stage="1"] [data-a-action]').count(),2);await dialog.locator('[data-a-urgent=close]').click();assert.equal(await dialog.count(),0);assert.equal(await p.evaluate(()=>state.rpg.urgent.stages[0].progress),2);
+ console.log('PASS urgent modal transitions and close preserve the accepted mission');
+ const legacy=await p.evaluate(()=>{const shell=document.createElement('div');let good=true;for(const cadence of ['weekly','monthly']){const q={kind:'cycle',cadence,title:'Ancienne quête fictive',period:questPeriod(cadence),index:0,tasks:[{kind:'calls',target:3,progress:1,done:false}]},before=JSON.stringify(q);shell.innerHTML=questCyclePanel(q,cadence);good&&=JSON.stringify(q)===before&&!shell.querySelector('[data-objective-state=active] .rpg-check')&&!!shell.querySelector('.quest-stage-label');}
+  for(const category of ['tcg','set','year']){const q={category,presentation:{card:{name:'Carte fictive',ref:'033 · SET_SECRET',context:category==='tcg'?'TCG_SECRET':'FR'}}},before=JSON.stringify(q);shell.innerHTML=quizSubject(q);good&&=JSON.stringify(q)===before&&!shell.textContent.includes('SET_SECRET')&&!shell.textContent.includes('TCG_SECRET');}return good;});assert(legacy);assert.deepEqual(errors,[]);await ctx.close();
+ console.log('PASS preserved legacy objectives and masked legacy subject metadata');
+}finally{await b.close();}})().catch(e=>{console.error(e.stack);process.exitCode=1;});
