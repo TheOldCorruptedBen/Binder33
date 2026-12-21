@@ -17,7 +17,7 @@ async function boot(b,url,raw,width=393){const ctx=await b.newContext({viewport:
  const {p,ctx}=await boot(b,'http://127.0.0.1:8765/',prior);
  await p.evaluate(()=>{page='player';render()});await settle(p);
  const initial=JSON.parse(prior),actual=await p.evaluate(()=>({version:binderRelease,count:binderDevelopmentCount,cards:state.cards,bonus:state.rpg.bonus,q:state.rpg.ascension.quests.daily,history:state.rpg.ascension.history,sanctions:state.rpg.ascension.sanctions,artifacts:state.rpg.artifacts}));
- assert.equal(actual.version,'3.14.2');assert.equal(actual.count,452);assert.deepEqual(actual.cards,initial.cards);assert.equal(actual.bonus,initial.rpg.bonus);assert.deepEqual(actual.q,initial.rpg.ascension.quests.daily);assert.deepEqual(actual.history,initial.rpg.ascension.history);assert.deepEqual(actual.sanctions,initial.rpg.ascension.sanctions);assert.deepEqual(actual.artifacts,initial.rpg.artifacts);
+ assert.equal(actual.version,'3.14.7');assert.equal(actual.count,457);assert.deepEqual(actual.cards,initial.cards);assert.equal(actual.bonus,initial.rpg.bonus);assert.deepEqual(actual.q,initial.rpg.ascension.quests.daily);assert.deepEqual(actual.history,initial.rpg.ascension.history);assert.deepEqual(actual.sanctions,initial.rpg.ascension.sanctions);assert.deepEqual(actual.artifacts,initial.rpg.artifacts);
  pass('migration stable : carte, quête ouverte, valeur, XP, historique, sanctions et artefacts conservés');
  let quest=p.locator('.ascension-panel').first(),groups=quest.locator('[data-a-link-group]'),submit=quest.locator('[data-a-link-submit]');
  assert.equal(await groups.count(),2);assert.equal(await quest.locator('[data-a-choice]').count(),4);assert(await submit.isDisabled());assert.equal(await quest.locator('[data-a-link-count]').innerText(),'0 / 2');
@@ -45,7 +45,7 @@ async function boot(b,url,raw,width=393){const ctx=await b.newContext({viewport:
   for(const [id,kind] of tests){
    const model=ascensionModels.find(m=>m.id===id);let built;for(let i=0;i<200&&!built;i++)built=model.build(id==='d-quick-missing-matrix'?{...snapshot,cards:only}:snapshot,now,Math.random);must(built);
    const v=built.stages[0],x={...v,id:'0',openedAt:now,completedAt:null,required:true,progress:0,target:v.target??1,weight:1},q={id:'fixture',stages:[x]};
-   must(v.kind===kind);const before=JSON.stringify(q);shell.innerHTML=ascensionStageMarkup(q);must(before===JSON.stringify(q));must(shell.querySelector('.ascension-link-single,.ascension-link-matching'));must(shell.scrollWidth<=shell.clientWidth+1);
+   must(v.kind===kind);const before=JSON.stringify(q);shell.innerHTML=ascensionStageMarkup(q);must(before===JSON.stringify(q));must(shell.querySelector('.ascension-link-single,.ascension-link-matching,.ascension-association-answers'));must(shell.scrollWidth<=shell.clientWidth+1);
    const actual=[...shell.querySelectorAll(kind==='multi'?'[data-a-choice]':'[data-a-action]')].map(b=>kind==='multi'?b.dataset.aChoice:b.dataset.aValue).sort();must(JSON.stringify(actual)===JSON.stringify([...v.options].sort()));
    // Changing the answer without changing disclosed data cannot alter the UI.
    const copy=structuredClone(q);copy.stages[0].answer='SECRET_ANSWER';copy.stages[0].sequence=['SECRET_SEQUENCE'];
@@ -56,8 +56,27 @@ async function boot(b,url,raw,width=393){const ctx=await b.newContext({viewport:
  });assert.equal(coverage,9);pass('9 familles/formats d’association : valeurs brutes identiques, mobile étroit, absence de fuite et états verrouillés');
  await p.evaluate(()=>{const a=ascensionStore(),now=Date.now();a.history.daily=[];delete a.quests.daily;const pool=ascensionModels.filter(m=>m.id==='d-trial-double-check');for(let i=0;i<100&&!a.quests.daily;i++)ascensionCore.open(a,'daily',pool,now,ascensionSnapshot(),Math.random);if(!a.quests.daily)throw Error('Sequential fixture unavailable');ascensionMirror(a);page='player';render();});await settle(p);
  let stage=p.locator('.ascension-panel').first();assert.equal(await stage.locator('.ascension-link-current').count(),1);
- for(let i=0;i<3;i++){const index=await p.evaluate(()=>{let q=ascensionStore().quests.daily,s=q.stages[0];return [...document.querySelectorAll('.ascension-panel [data-a-action="sequence"]')].findIndex(b=>b.dataset.aValue===s.sequence[s.progress]);});assert(index>=0);await stage.locator('[data-a-action="sequence"]').nth(index).click();await settle(p);}
+ assert.equal(await stage.locator('.rpg-check').count(),0);assert.equal(await stage.locator('.ascension-link-subject').count(),1);
+ const sequenceBefore=await p.evaluate(()=>JSON.stringify(ascensionStore().quests.daily));
+ const bad=await p.evaluate(()=>{const s=ascensionStore().quests.daily.stages[0];return [...document.querySelectorAll('.ascension-association [data-a-action]')].findIndex(b=>b.dataset.aValue!==s.sequence[s.progress]);});
+ await stage.locator('[data-a-action="sequence"]').nth(bad).click();assert.equal(await stage.locator('.ascension-feedback').count(),1);assert.equal(await p.evaluate(()=>JSON.stringify(ascensionStore().quests.daily)),sequenceBefore);
+ for(let i=0;i<3;i++){
+  await p.clock.setFixedTime(new Date(Date.parse(at)+i*10000));
+  await p.setViewportSize({width:[320,393,430][i],height:852});
+  assert.equal(await stage.locator('.ascension-link-subject').count(),1);assert.equal(await stage.locator('[data-a-action="sequence"]').count(),3);
+  assert.equal(await stage.locator('.ascension-stage').evaluate(e=>e.scrollWidth<=e.clientWidth+1),true);
+  assert.match(await stage.locator('.ascension-association-card>small').innerText(),new RegExp('Carte '+(i+1)+' sur 3'));
+  const layout=await stage.locator('[data-a-action="sequence"]').evaluateAll(es=>es.map(e=>{const r=e.getBoundingClientRect();return {y:r.y,h:r.height}}));assert(layout[0].y===layout[1].y&&layout[2].y>layout[0].y&&layout.every(r=>r.h>=76));
+  if(i===1)await stage.screenshot({path:process.env.B33_SCREEN_DIR+'/association-sequentielle.png'});
+  const index=await p.evaluate(()=>{let q=ascensionStore().quests.daily,s=q.stages[0];return [...document.querySelectorAll('.ascension-panel [data-a-action="sequence"]')].findIndex(b=>b.dataset.aValue===s.sequence[s.progress]);});assert(index>=0);
+  const stale=await stage.locator('[data-a-action="sequence"]').nth(index).elementHandle();
+  await stale.click();if(i<2){assert.equal(await stage.locator('.ascension-dossier-loading').count(),1,'transition '+i);assert.equal(await stage.locator('[data-a-action]').count(),0);} // The final answer may already open the normal reward notice.
+  assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('binder33-v2')).rpg.ascension.quests.daily.stages[0].progress),i+1);
+  await stale.evaluate(b=>b.click());assert.equal(await p.evaluate(()=>ascensionStore().quests.daily.stages[0].progress),i+1);
+  if(i===0){await p.reload();await p.waitForFunction(()=>!document.querySelector('nav').inert);await settle(p);await p.evaluate(()=>{page='player';render()});await settle(p);assert.equal(await p.evaluate(()=>ascensionStore().quests.daily.stages[0].progress),1);}
+  else {await p.waitForTimeout(1100);await settle(p);}
+ }
  assert(await p.evaluate(()=>ascensionStore().quests.daily.done));pass('association séquentielle : trois réponses dans l’ordre, progression native conservée');
- await p.waitForFunction(async()=>!!(await navigator.serviceWorker.getRegistration())?.active,{},{timeout:20000});await p.reload();await p.waitForFunction(()=>navigator.serviceWorker.controller!==null,{},{timeout:30000});await p.waitForFunction(()=>!document.querySelector('nav').inert);await ctx.setOffline(true);await p.reload();await p.waitForFunction(()=>!document.querySelector('nav').inert);assert.equal(await p.evaluate(()=>binderRelease),'3.14.2');assert.deepEqual(await p.evaluate(()=>state.cards),initial.cards);pass('PWA hors ligne : version et collection préservées');
+ await p.waitForFunction(async()=>!!(await navigator.serviceWorker.getRegistration())?.active,{},{timeout:20000});await p.reload();await p.waitForFunction(()=>navigator.serviceWorker.controller!==null,{},{timeout:30000});await p.waitForFunction(()=>!document.querySelector('nav').inert);await ctx.setOffline(true);await p.reload();await p.waitForFunction(()=>!document.querySelector('nav').inert);assert.equal(await p.evaluate(()=>binderRelease),'3.14.7');assert.deepEqual(await p.evaluate(()=>state.cards),initial.cards);pass('PWA hors ligne : version et collection préservées');
  assert.deepEqual(errors,[]);await ctx.close();
- }finally{await b.close();}})().catch(e=>{console.error(e.message,e.stack?.split('\n').slice(1,4).join('\n'));process.exitCode=1;});
+ }finally{await b.close();}})().catch(e=>{console.error(e.stack);process.exitCode=1;});

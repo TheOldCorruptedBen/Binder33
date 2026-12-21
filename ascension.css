@@ -125,3 +125,15 @@
 .ascension-dossier-loader::after { content:''; display:block; width:45%; height:100%; background:var(--sys-cyan,#64bcc6); animation:ascension-dossier-transfer .8s ease-in-out infinite alternate; }
 @keyframes ascension-dossier-transfer { to { transform:translateX(125%); } }
 @media(prefers-reduced-motion:reduce){.ascension-dossier-loader::after{animation:none;width:100%;}}
+
+/* Sequential associations: the active card and its choices share one system panel. */
+.ascension-panel .ascension-association { display:block; margin-block:14px; }
+.ascension-association .ascension-dossier-status { margin-bottom:12px; }
+.ascension-association-card { margin:10px 0 14px; scroll-margin-block:110px; }
+.ascension-association-card>small { font-family:var(--sys-mono,monospace); color:var(--sys-highlight,#b4eaf0); }
+.ascension-association .ascension-association-answers { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.rpg-panel .ascension-association-answers>button { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; min-height:76px; padding:10px 8px; text-align:center; }
+.ascension-association-answers>button:last-child:nth-child(odd) { grid-column:1/-1; }
+.ascension-association-answers>button>strong { font-size:.85rem; font-weight:600; line-height:1.35; }
+.ascension-association-lang { font-family:var(--sys-mono,monospace); font-size:.85rem; }
+.ascension-association-lang>small { color:var(--sys-muted,#9fbec5); font-size:.72rem; }
