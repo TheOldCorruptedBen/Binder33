@@ -315,7 +315,7 @@ function ascensionQuestionMarkup(text,{dossier=false,memory=false}={}){
  if(!dossier&&!memory&&!lines.length){const embedded=ascensionEmbeddedQuestion(prompt);if(embedded)return embedded;}
  const parsed=lines.map(l=>ascensionRows(l,dossier));
  if(lines.length&&parsed.every(Boolean)){
-  rows=parsed;
+  rows=/^Combien de paires de cartes sont dans l’ordre inverse de leur ordre d’ajout/.test(prompt)?parsed.map((c,i)=>({...c,code:String(i+1)})):parsed;
   const fields=dossier?['tcg','set','lang','type','rarity','illustrator','publisher','year']:
    /^Une seule inscription contredit|^Sélectionnez uniquement les cartes qui satisfont|^Formez le plus petit groupe/.test(prompt)?['tcg','lang']:
    /^Trois identités sont comparées/.test(prompt)?['tcg']:['tcg','set','lang','type','rarity'];
