@@ -1,6 +1,6 @@
 'use strict';
 // RELEASE START
-const RELEASE = 'e6cad271c69016efe565';
+const RELEASE = '11021067de47c5ed6251';
 const REQUIRED = {
  "achievement-art.js": "sha256-MYRQra9hsIymLjMka3k/1QczqQcMc/tVWr951YyM3O0=",
  "achievements-notice.js": "sha256-lT0mt97HvPalUdIzEuRlaCzDt+x0PgH71kXQBp/DvBQ=",
@@ -15,7 +15,7 @@ const REQUIRED = {
  "ascension-engine.js": "sha256-xDPpeMrtgWsh11dWC+EFFR2sLa2rJmkuBV34k44/FoE=",
  "ascension-models.js": "sha256-xZCyAUPOVAb8Ds4ZvDJvKKCcnAzlsN2cmE/7NDioRHY=",
  "ascension-v3.12.0-release.json": "sha256-J7nGT/FQBBPT5jQ3bCqfA1XUgDaOMVqQWx6bNlWfMHs=",
- "binder-app.js": "sha256-LWcUiDZReX6DexrTF7y+1PeJMV3CSws91ulTVGhcR/Q=",
+ "binder-app.js": "sha256-FRH/vJ3OJWsIx8hwO0IrW+leqsuzHzK/4BxpOODHJ+g=",
  "binder-folds.js": "sha256-daWH0IARdaQBnX//CNWi9VcwvdYGy5wI4aGKTLqW4z8=",
  "binder-integrity.js": "sha256-+cS8Y0aYMvhncwS/CmGOCZeym1kPvTq+IT4mkbr4i9M=",
  "binder-navigation.js": "sha256-8qSaY6TOV0h9pc6m1CynZtWIFnmFDXhqKrDQyjZ9+Y4=",
@@ -33,7 +33,7 @@ const REQUIRED = {
  "constellations.js": "sha256-Oy/Ipub0jogVxurGiMFcat4hhs/IUS4KaQ8yfwQvXx8=",
  "exploration-mission.js": "sha256-5jF03mEh0LkZze07biYApYQkMw1cLiNJnVvByUKGXTw=",
  "icon.png": "sha256-jN8mEjlVTNJTsdZ+46CqFL+381yp8oGy3AVFY6XLgqE=",
- "index.html": "sha256-i6YjAkLRUFCal0qrnEpr2BftfpR6ebzjIeUMYfW3Ho0=",
+ "index.html": "sha256-Yai3nBFzzW/v7bk933W0vowhjkQXkQJ2fgVk8gqxD/M=",
  "journal-capsules.js": "sha256-OnP1Puqnce4RP4YTfrzPdtzxBF07uLE7egBdWwJFxZs=",
  "journal-chronicles.js": "sha256-9X7jKH7dz4q4GJobPOTnOe42vhWAhJ3M9c1zekg8AGQ=",
  "journal-discoveries.js": "sha256-cI9CAxfCCPZaKi2zYCSpavbFx5x0393anLJ9cb4uOHY=",
@@ -55,7 +55,7 @@ const REQUIRED = {
  "quest-campaigns.js": "sha256-Q3Cgeci48IiFA1V8PbN45sY+3dxtev9CQCTC+wgfFNc=",
  "sealed-event.js": "sha256-hu3K4Z5TJG/D5zwyEsW6SyWiKTylIm6yeB1kjpbjDu4=",
  "sealed-package.js": "sha256-jNBDRkj1U/aLaJq1kUgoFTt2MBpZAZmMFSlvhzj2TLc=",
- "sealed-release.js": "sha256-tP0bVHe8+vV5d9C37jcCo/xCBIKdRcCBscGgapkiUSs=",
+ "sealed-release.js": "sha256-i7CFLBfGAtdPi2p/SRkwvv25PgqX+ldIFjQUb/5WNTg=",
  "seasons.js": "sha256-huAXGC/mDdGtpJZ7NehPB4oKlz29R35+hczdp74eTEI=",
  "set-reference.js": "sha256-zdbhlKcY2WhYvO9jhCgkH0mEdRDxqj8ojsFkU3zH2eM=",
  "shop-map-countries.json": "sha256-fFCEk8M97rlgyaMaTjznkfBLJZsp9keOqKEmrgbxiGM=",
