@@ -61,9 +61,35 @@
  function unlock(q,now){let changed=false;if(q.done||now>=q.end)return changed;for(const stage of q.stages){if(stage.openedAt!==null||now<stage.gate||!branchActive(q,stage))continue;const parents=(stage.after||[]).map(id=>q.stages.find(x=>x.id===String(id)));if(parents.some(p=>!p||p.completedAt===null))continue;stage.openedAt=Math.max(q.createdAt,stage.gate,...parents.map(x=>x.completedAt));changed=true;}return changed;}
  function progress(q){const stages=q.stages.filter(s=>s.required&&!branchExcluded(q,s));const total=stages.reduce((n,s)=>n+s.weight,0);if(!total)return 0;if(stages.every(x=>x.completedAt!==null))return 1;return Math.min(1-Number.EPSILON,stages.reduce((n,s)=>n+s.weight*Math.min(1,s.progress/s.target),0)/total);}
  function optionalXp(q){return q.stages.filter(x=>!x.required&&x.completedAt!==null).reduce((n,x)=>n+(x.bonusXp||0),0);}
+ // Only explicit, valid submissions to verifiable daily questions consume attempts.
+ const dailyAnswerKinds=new Set(['answer','multi','sequence','memory','memorySequence','dossier']);
+ function dailyAnswerLimited(q){return q?.cadence==='daily'&&q.stages.some(x=>dailyAnswerKinds.has(x.kind)&&x.openedAt!==null&&x.completedAt===null&&!branchExcluded(q,x));}
+ function dailyAnswerOutcome(q,stage,event){
+  if(q.cadence!=='daily'||!dailyAnswerKinds.has(stage.kind)||event.kind!==stage.kind||event.quest!==q.id||event.stage!==stage.id||!event.id||stage.seen.includes(String(event.id)))return null;
+  if((event.expectedMistakes!==undefined&&event.expectedMistakes!==(q.answerMistakes||0))||(event.progressIndex!==undefined&&event.progressIndex!==stage.progress))return null;
+  if(['memory','memorySequence'].includes(stage.kind)&&!stage.memoryStartedAt)return null;
+  const item=stage.kind==='dossier'?stage.cases?.[stage.progress]:stage,options=item?.options;
+  if(!Array.isArray(options)||stage.kind==='dossier'&&Number(event.caseIndex)!==stage.progress)return null;
+  if(stage.kind==='multi'){
+   if(!Array.isArray(event.value)||!event.value.length||new Set(event.value).size!==event.value.length||event.value.some(v=>!options.includes(v))||!Array.isArray(stage.answer))return null;
+   return JSON.stringify([...event.value].sort())===JSON.stringify([...stage.answer].sort());
+  }
+  if(!options.includes(event.value))return null;
+  const expected=['sequence','memorySequence'].includes(stage.kind)?stage.sequence?.[stage.progress]:item.answer;
+  return expected===event.value;
+ }
  function apply(q,event){
-  if(q.done||q.kind==='ascensionUrgent'&&q.status!=='accepted'||event.quest&&event.quest!==q.id||event.at<q.createdAt||event.at>=q.end)return false;let changed=unlock(q,event.at);
+  if(q.done||q.answerFailed||q.kind==='ascensionUrgent'&&q.status!=='accepted'||event.quest&&event.quest!==q.id||event.at<q.createdAt||event.at>=q.end)return false;let changed=unlock(q,event.at);
   for(const stage of q.stages){if(stage.openedAt===null||stage.techUnavailable||stage.completedAt!==null||event.at<stage.openedAt||event.stage&&event.stage!==stage.id)continue;
+   if(q.cadence==='daily'&&dailyAnswerKinds.has(stage.kind)&&event.kind===stage.kind){
+    if((event.expectedMistakes!==undefined&&event.expectedMistakes!==(q.answerMistakes||0))||(event.progressIndex!==undefined&&event.progressIndex!==stage.progress))continue;
+    if(q.answerMistakeEvents?.includes(String(event.id))||stage.seen.includes(String(event.id)))continue;
+    if(dailyAnswerOutcome(q,stage,event)===false){
+     (q.answerMistakeEvents??=[]).push(String(event.id));q.answerMistakes=(q.answerMistakes||0)+1;
+     if(q.answerMistakes>=2)q.answerFailed=true;
+     return true;
+    }
+   }
    let special=false;
    const eventMatches=req=>req&&req.kind===event.kind&&(req.match===undefined||String(req.match)===String(event.value))&&(req.kind!=='acquire'||event.eligible===true);
    if(stage.kind==='either'){
@@ -106,13 +132,14 @@
  function receipt(s,q,{at,natural=false,xp,reward=null,verdict,ratio}){
   if(s.receipts[q.id])return s.receipts[q.id];
   const record={id:q.id,cadence:q.cadence,period:q.period,title:q.title,at,natural,xp,reward,verdict,ratio};
+  if(q.cadence==='daily'&&q.answerMistakes){record.answerMistakes=q.answerMistakes;record.xpMultiplier=verdict==='Sublimation'?0.5:0;}
   s.receipts[q.id]=record;q.done=true;q.rewarded=xp>0||Boolean(reward);q.failed=verdict==='Échec'||verdict==='failed';q.completedAt=new Date(at).toISOString();q.xpEarned=xp;q.verdict=verdict;q.ratio=ratio;
   if(natural&&['weekly','monthly'].includes(q.cadence)&&xp>0){const echo=shift(day(at),-1);(s.echoes[echo]??=[]).push({id:q.id,cadence:q.cadence,xp});}
   return record;
  }
  function settle(s,q,now,rewardFor=()=>null){
   if(!q||q.done)return null;const ratio=progress(q),natural=now>=q.end;let xp=0,verdict=0;
-  if(q.cadence==='daily'){if(ratio<1&&!natural)return null;verdict=ratio===1?4:0;xp=ratio===1?dailyRewards[q.difficulty]+optionalXp(q):0;}
+  if(q.cadence==='daily'){if(ratio<1&&!natural&&!q.answerFailed)return null;verdict=ratio===1&&!q.answerFailed?4:0;xp=verdict===4?(dailyRewards[q.difficulty]+optionalXp(q))*(q.answerMistakes?0.5:1):0;}
   else{if(!natural&&(ratio<1||now<q.firstSublimation))return null;verdict=grade(ratio);xp=rewards[q.cadence][verdict]+optionalXp(q);}
   const at=natural?q.end:now;return receipt(s,q,{at,natural,xp:xp*xpFactor(at),reward:q.cadence==='monthly'&&verdict>=3?rewardFor(q,verdict):null,verdict:grades[verdict],ratio});
  }
@@ -173,5 +200,5 @@
   const replacement=openUrgent(s,models,now,snapshot,rnd,{substitute:true,excluded:u.mechanic||u.model});if(!replacement)return null;
   resolveUrgent(s,u,'derogation',now,targets,rnd,rewardFor);return replacement;
  }
- return Object.freeze({HOUR,DAY,MIN,calendar,day,shift,at9,period,range,activation,grade,grades,rewards,dailyRewards,dailyWeights,urgentRewards,urgentWeights,makeState,eligibleModel,select,open,unlock,branchActive,branchExcluded,progress,apply,settle,tick,dispatch,xpFactor,drawUrgent,urgentWindow,openUrgent,consult,accept,resolveUrgent,expireUrgent,substitute,sanctions,sanction});
+ return Object.freeze({HOUR,DAY,MIN,calendar,day,shift,at9,period,range,activation,grade,grades,rewards,dailyRewards,dailyWeights,urgentRewards,urgentWeights,makeState,eligibleModel,select,open,unlock,branchActive,branchExcluded,progress,dailyAnswerLimited,apply,settle,tick,dispatch,xpFactor,drawUrgent,urgentWindow,openUrgent,consult,accept,resolveUrgent,expireUrgent,substitute,sanctions,sanction});
 });

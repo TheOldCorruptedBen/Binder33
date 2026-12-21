@@ -7122,6 +7122,13 @@ body > nav { bottom: var(--binder-navigation-offset); }
 .ascension-association-lang { font-family:var(--sys-mono,monospace); font-size:.85rem; }
 .ascension-association-lang>small { color:var(--sys-muted,#9fbec5); font-size:.72rem; }
 
+/* Daily answer policy is visible before a submission and survives the first error. */
+.ascension-attempts { display:grid; gap:5px; margin:12px 0; padding:10px 12px; border:1px solid var(--sys-line,#47717a); background:var(--sys-paper,#091a20); font-size:.8rem; line-height:1.45; overflow-wrap:anywhere; }
+.ascension-attempts strong { color:var(--sys-highlight,#b4eaf0); font-family:var(--sys-mono,monospace); font-size:.78rem; }
+.ascension-attempts span { color:var(--sys-muted,#9fbec5); }
+.ascension-attempts-last { border-color:#c49b6a; }
+.ascension-attempts-last strong { color:#e4bd8e; }
+
 /* constellations.css */
 .b33-constellation-summary{background:radial-gradient(ellipse at 50% 12%,#293348 0,#151a27 60%,#151821 100%);border-color:#5b5140;color:#eadac0;text-align:center;padding:18px}
 .b33-constellation-summary h3{text-align:left;color:#e5bf76}

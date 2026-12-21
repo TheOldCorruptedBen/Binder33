@@ -17,7 +17,7 @@ async function boot(b,url,raw,width=393){const ctx=await b.newContext({viewport:
  const {p,ctx}=await boot(b,'http://127.0.0.1:8765/',prior);
  await p.evaluate(()=>{page='player';render()});await settle(p);
  const initial=JSON.parse(prior),actual=await p.evaluate(()=>({version:binderRelease,count:binderDevelopmentCount,cards:state.cards,bonus:state.rpg.bonus,q:state.rpg.ascension.quests.daily,history:state.rpg.ascension.history,sanctions:state.rpg.ascension.sanctions,artifacts:state.rpg.artifacts}));
- assert.equal(actual.version,'3.14.8');assert.equal(actual.count,458);assert.deepEqual(actual.cards,initial.cards);assert.equal(actual.bonus,initial.rpg.bonus);assert.deepEqual(actual.q,initial.rpg.ascension.quests.daily);assert.deepEqual(actual.history,initial.rpg.ascension.history);assert.deepEqual(actual.sanctions,initial.rpg.ascension.sanctions);assert.deepEqual(actual.artifacts,initial.rpg.artifacts);
+ assert.equal(actual.version,'3.14.9');assert.equal(actual.count,459);assert.deepEqual(actual.cards,initial.cards);assert.equal(actual.bonus,initial.rpg.bonus);assert.deepEqual(actual.q,initial.rpg.ascension.quests.daily);assert.deepEqual(actual.history,initial.rpg.ascension.history);assert.deepEqual(actual.sanctions,initial.rpg.ascension.sanctions);assert.deepEqual(actual.artifacts,initial.rpg.artifacts);
  pass('migration stable : carte, quête ouverte, valeur, XP, historique, sanctions et artefacts conservés');
  let quest=p.locator('.ascension-panel').first(),groups=quest.locator('[data-a-link-group]'),submit=quest.locator('[data-a-link-submit]');
  assert.equal(await groups.count(),2);assert.equal(await quest.locator('[data-a-choice]').count(),4);assert(await submit.isDisabled());assert.equal(await quest.locator('[data-a-link-count]').innerText(),'0 / 2');
@@ -25,7 +25,7 @@ async function boot(b,url,raw,width=393){const ctx=await b.newContext({viewport:
  await groups.nth(0).locator('[data-a-choice]').nth(1).click();assert.equal(await groups.nth(0).locator('[aria-pressed=true]').count(),1);assert.equal(await quest.locator('[data-a-link-count]').innerText(),'1 / 2');assert(await submit.isDisabled());
  // The same incorrect credit on both subjects must be selectable and rejected only on submit.
  await groups.nth(1).locator('[data-a-choice]').nth(1).click();assert.equal(await quest.locator('[data-a-link-count]').innerText(),'2 / 2');assert(!(await submit.isDisabled()));await submit.click();
- assert.equal(await p.evaluate(()=>state.rpg.bonus),actual.bonus);assert.equal(await p.evaluate(()=>ascensionStore().quests.daily.done),false);assert.equal(await quest.locator('.ascension-feedback').count(),1);
+ assert.equal(await p.evaluate(()=>state.rpg.bonus),actual.bonus);assert.equal(await p.evaluate(()=>ascensionStore().quests.daily.done),false);assert.equal(await quest.locator('.ascension-attempts-last').count(),1);
  const good=await p.evaluate(()=>{const s=ascensionStore().quests.daily.stages[0];return [...document.querySelectorAll('[data-a-link-group]')].map(g=>[...g.querySelectorAll('[data-a-choice]')].findIndex(x=>s.answer.includes(x.dataset.aChoice)));});
  for(let i=0;i<2;i++){let choice=groups.nth(i).locator('[data-a-choice]').nth(good[i]);if(await choice.getAttribute('aria-pressed')!=='true')await choice.click();}
  assert.equal(await quest.locator('[data-a-link-count]').innerText(),'2 / 2');await quest.screenshot({path:process.env.B33_SCREEN_DIR+'/association.png'});await submit.click();await settle(p);
@@ -66,7 +66,7 @@ async function boot(b,url,raw,width=393){const ctx=await b.newContext({viewport:
  assert.equal(await stage.locator('.rpg-check').count(),0);assert.equal(await stage.locator('.ascension-link-subject').count(),1);
  const sequenceBefore=await p.evaluate(()=>JSON.stringify(ascensionStore().quests.daily));
  const bad=await p.evaluate(()=>{const s=ascensionStore().quests.daily.stages[0];return [...document.querySelectorAll('.ascension-association [data-a-action]')].findIndex(b=>b.dataset.aValue!==s.sequence[s.progress]);});
- await stage.locator('[data-a-action="sequence"]').nth(bad).click();assert.equal(await stage.locator('.ascension-feedback').count(),1);assert.equal(await p.evaluate(()=>JSON.stringify(ascensionStore().quests.daily)),sequenceBefore);
+ await stage.locator('[data-a-action="sequence"]').nth(bad).click();assert.equal(await stage.locator('.ascension-attempts-last').count(),1);assert.equal(await p.evaluate(()=>ascensionStore().quests.daily.answerMistakes),1);assert.equal(await p.evaluate(()=>ascensionStore().quests.daily.stages[0].progress),0);
  for(let i=0;i<3;i++){
   await p.clock.setFixedTime(new Date(Date.parse(at)+i*10000));
   await p.setViewportSize({width:[320,393,430][i],height:852});
@@ -87,6 +87,6 @@ async function boot(b,url,raw,width=393){const ctx=await b.newContext({viewport:
   else {await p.waitForTimeout(1100);await settle(p);}
  }
  assert(await p.evaluate(()=>ascensionStore().quests.daily.done));pass('association séquentielle : trois réponses dans l’ordre, progression native conservée');
- await p.waitForFunction(async()=>!!(await navigator.serviceWorker.getRegistration())?.active,{},{timeout:20000});await p.reload();await p.waitForFunction(()=>navigator.serviceWorker.controller!==null,{},{timeout:30000});await p.waitForFunction(()=>!document.querySelector('nav').inert);await ctx.setOffline(true);await p.reload();await p.waitForFunction(()=>!document.querySelector('nav').inert);assert.equal(await p.evaluate(()=>binderRelease),'3.14.8');assert.deepEqual(await p.evaluate(()=>state.cards),initial.cards);pass('PWA hors ligne : version et collection préservées');
+ await p.waitForFunction(async()=>!!(await navigator.serviceWorker.getRegistration())?.active,{},{timeout:20000});await p.reload();await p.waitForFunction(()=>navigator.serviceWorker.controller!==null,{},{timeout:30000});await p.waitForFunction(()=>!document.querySelector('nav').inert);await ctx.setOffline(true);await p.reload();await p.waitForFunction(()=>!document.querySelector('nav').inert);assert.equal(await p.evaluate(()=>binderRelease),'3.14.9');assert.deepEqual(await p.evaluate(()=>state.cards),initial.cards);pass('PWA hors ligne : version et collection préservées');
  assert.deepEqual(errors,[]);await ctx.close();
  }finally{await b.close();}})().catch(e=>{console.error(e.stack);process.exitCode=1;});
