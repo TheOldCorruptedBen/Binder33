@@ -7086,6 +7086,30 @@ body > nav { bottom: var(--binder-navigation-offset); }
 .ascension-actions.ascension-actions-compact button:last-child:nth-child(odd) { grid-column:1/-1; }
 .ascension-stage .ascension-feedback { display:block; margin-top:8px; line-height:1.45; overflow-wrap:anywhere; }
 
+/* Dossiers: full-width system file, horizontal sheets and explicit handover. */
+.ascension-panel .ascension-dossier { display:block; margin-block:14px; }
+.ascension-dossier-status { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; padding:10px 12px; border:1px solid var(--sys-cyan,#64bcc6); background:var(--sys-raised,#15343e); color:var(--sys-highlight,#b4eaf0); font-family:var(--sys-mono,monospace); font-size:.8rem; }
+.ascension-dossier-status strong { font-size:1rem; white-space:nowrap; }
+.ascension-dossier-intro { margin-top:12px; color:var(--sys-muted,#9fbec5); }
+.ascension-dossier-question { margin:14px 0; padding:12px; border-left:3px solid var(--sys-cyan,#64bcc6); background:var(--sys-paper,#091a20); scroll-margin-block:110px; }
+.ascension-dossier-question>small { display:block; font-family:var(--sys-mono,monospace); color:var(--sys-highlight,#b4eaf0); margin-bottom:8px; }
+.ascension-dossier-question .ascension-consigne { margin:0; font-weight:600; }
+.ascension-dossier-file { min-width:0; padding:10px; border:1px solid var(--sys-line,#47717a); background:#07171d55; }
+.ascension-dossier-track { position:relative; display:flex; gap:10px; overflow-x:auto; scroll-snap-type:x mandatory; overscroll-behavior-x:contain; scrollbar-width:thin; }
+.ascension-dossier-sheet { flex:0 0 100%; min-width:0; scroll-snap-align:start; scroll-snap-stop:always; }
+.ascension-dossier-sheet>.ascension-card-evidence { height:100%; box-sizing:border-box; border-radius:0; }
+.ascension-dossier-nav { display:grid; grid-template-columns:46px minmax(0,1fr) 46px; gap:8px; align-items:center; margin-top:10px; text-align:center; font-family:var(--sys-mono,monospace); }
+.ascension-dossier-nav button { min-width:0; min-height:46px; padding:8px; }
+.ascension-dossier-nav button:disabled { opacity:.35; }
+.ascension-dossier .ascension-dossier-answers { grid-template-columns:repeat(2,minmax(0,1fr)); margin-top:14px; }
+.ascension-dossier .ascension-dossier-answers-short { grid-template-columns:repeat(4,minmax(0,1fr)); }
+.rpg-panel .ascension-dossier .ascension-dossier-answers button { min-height:48px; }
+.ascension-dossier-loading { display:grid; align-content:center; justify-items:center; gap:16px; min-height:220px; padding:20px; border:1px solid var(--sys-cyan,#64bcc6); background:var(--sys-paper,#091a20); color:var(--sys-highlight,#b4eaf0); font-family:var(--sys-mono,monospace); font-size:.85rem; text-align:center; }
+.ascension-dossier-loader { width:100%; max-width:180px; height:4px; background:var(--sys-line,#47717a); overflow:hidden; }
+.ascension-dossier-loader::after { content:''; display:block; width:45%; height:100%; background:var(--sys-cyan,#64bcc6); animation:ascension-dossier-transfer .8s ease-in-out infinite alternate; }
+@keyframes ascension-dossier-transfer { to { transform:translateX(125%); } }
+@media(prefers-reduced-motion:reduce){.ascension-dossier-loader::after{animation:none;width:100%;}}
+
 /* constellations.css */
 .b33-constellation-summary{background:radial-gradient(ellipse at 50% 12%,#293348 0,#151a27 60%,#151821 100%);border-color:#5b5140;color:#eadac0;text-align:center;padding:18px}
 .b33-constellation-summary h3{text-align:left;color:#e5bf76}
