@@ -366,7 +366,7 @@ function ascensionLinkView(x,button){
   const labels=text.slice('Associez successivement chaque balise à son couple monde / langue : '.length).split(' / '),cards=labels.map(v=>ascensionLinkCard(v)),pairs=options.map(v=>v.split(' · ')),i=Number(x.progress);
   if(cards.length!==options.length||cards.some(c=>!c)||pairs.some(p=>p.length!==2)||!Number.isInteger(i)||i<0||i>=cards.length)return null;
   // The original sequential validation is deliberately retained (no new atomic submission).
-  const html='<div class="ascension-link-subject ascension-link-current ascension-association-card" tabindex="-1"><small>Carte '+(i+1)+' sur '+cards.length+'</small>'+ascensionLinkCardMarkup(cards[i])+'</div>';
+  const html='<div class="ascension-link-subject ascension-link-current ascension-association-card" tabindex="-1"><small>Carte '+(i+1)+' sur '+cards.length+'</small>'+'<strong>'+esc(cards[i].name)+'</strong><span class="ascension-card-ref">'+esc(cards[i].ref)+'</span></div>';
   const buttons=options.slice().sort((a,b)=>a.localeCompare(b,'fr')).map(v=>{const [tcg,lang]=v.split(' · ');return button(v,'<strong>'+esc(tcg)+'</strong><span class="ascension-association-lang"><small>Langue</small> '+esc(lang)+'</span>',x.kind,true);}).join('');
   return {prompt:'<p class="ascension-consigne">Retrouvez le TCG et la langue de cette carte.</p>'+html,controls:buttons,sequential:true,custom:true};
  }

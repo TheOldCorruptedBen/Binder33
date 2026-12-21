@@ -17,7 +17,7 @@ async function boot(b,url,raw,width=393){const ctx=await b.newContext({viewport:
  const {p,ctx}=await boot(b,'http://127.0.0.1:8765/',prior);
  await p.evaluate(()=>{page='player';render()});await settle(p);
  const initial=JSON.parse(prior),actual=await p.evaluate(()=>({version:binderRelease,count:binderDevelopmentCount,cards:state.cards,bonus:state.rpg.bonus,q:state.rpg.ascension.quests.daily,history:state.rpg.ascension.history,sanctions:state.rpg.ascension.sanctions,artifacts:state.rpg.artifacts}));
- assert.equal(actual.version,'3.14.7');assert.equal(actual.count,457);assert.deepEqual(actual.cards,initial.cards);assert.equal(actual.bonus,initial.rpg.bonus);assert.deepEqual(actual.q,initial.rpg.ascension.quests.daily);assert.deepEqual(actual.history,initial.rpg.ascension.history);assert.deepEqual(actual.sanctions,initial.rpg.ascension.sanctions);assert.deepEqual(actual.artifacts,initial.rpg.artifacts);
+ assert.equal(actual.version,'3.14.8');assert.equal(actual.count,458);assert.deepEqual(actual.cards,initial.cards);assert.equal(actual.bonus,initial.rpg.bonus);assert.deepEqual(actual.q,initial.rpg.ascension.quests.daily);assert.deepEqual(actual.history,initial.rpg.ascension.history);assert.deepEqual(actual.sanctions,initial.rpg.ascension.sanctions);assert.deepEqual(actual.artifacts,initial.rpg.artifacts);
  pass('migration stable : carte, quête ouverte, valeur, XP, historique, sanctions et artefacts conservés');
  let quest=p.locator('.ascension-panel').first(),groups=quest.locator('[data-a-link-group]'),submit=quest.locator('[data-a-link-submit]');
  assert.equal(await groups.count(),2);assert.equal(await quest.locator('[data-a-choice]').count(),4);assert(await submit.isDisabled());assert.equal(await quest.locator('[data-a-link-count]').innerText(),'0 / 2');
@@ -47,6 +47,13 @@ async function boot(b,url,raw,width=393){const ctx=await b.newContext({viewport:
    const v=built.stages[0],x={...v,id:'0',openedAt:now,completedAt:null,required:true,progress:0,target:v.target??1,weight:1},q={id:'fixture',stages:[x]};
    must(v.kind===kind);const before=JSON.stringify(q);shell.innerHTML=ascensionStageMarkup(q);must(before===JSON.stringify(q));must(shell.querySelector('.ascension-link-single,.ascension-link-matching,.ascension-association-answers'));must(shell.scrollWidth<=shell.clientWidth+1);
    const actual=[...shell.querySelectorAll(kind==='multi'?'[data-a-choice]':'[data-a-action]')].map(b=>kind==='multi'?b.dataset.aChoice:b.dataset.aValue).sort();must(JSON.stringify(actual)===JSON.stringify([...v.options].sort()));
+   if(kind==='sequence'){
+    const prefix='Associez successivement chaque balise à son couple monde / langue : ',labels=x.text.slice(prefix.length).split(' / '),card=ascensionLinkCard(labels[0]),subject=shell.querySelector('.ascension-association-card');
+    must(subject.children.length===3&&subject.querySelector('strong').textContent===card.name&&subject.querySelector('.ascension-card-ref').textContent===card.ref);
+    // Hidden TCG/set metadata must not leak into visible text or attributes.
+    const changed=structuredClone(q);changed.stages[0].text=prefix+labels.map(raw=>{const parts=raw.split(' · ');parts[2]='TCG_A_MASQUER';if(parts.length===4)parts[3]='SET_A_MASQUER';return parts.join(' · ');}).join(' / ');
+    must(ascensionStageMarkup(changed)===ascensionStageMarkup(q));
+   }
    // Changing the answer without changing disclosed data cannot alter the UI.
    const copy=structuredClone(q);copy.stages[0].answer='SECRET_ANSWER';copy.stages[0].sequence=['SECRET_SEQUENCE'];
    must(ascensionStageMarkup(copy)===ascensionStageMarkup(q));
@@ -66,6 +73,9 @@ async function boot(b,url,raw,width=393){const ctx=await b.newContext({viewport:
   assert.equal(await stage.locator('.ascension-link-subject').count(),1);assert.equal(await stage.locator('[data-a-action="sequence"]').count(),3);
   assert.equal(await stage.locator('.ascension-stage').evaluate(e=>e.scrollWidth<=e.clientWidth+1),true);
   assert.match(await stage.locator('.ascension-association-card>small').innerText(),new RegExp('Carte '+(i+1)+' sur 3'));
+  const subject=await p.evaluate(()=>{const q=ascensionStore().quests.daily,s=q.stages[0],raw=s.text.slice('Associez successivement chaque balise à son couple monde / langue : '.length).split(' / ')[s.progress],card=ascensionLinkCard(raw),node=document.querySelector('.ascension-association-card');return {children:node.children.length,name:node.querySelector('strong').textContent,ref:node.querySelector('.ascension-card-ref').textContent,expectedName:card.name,expectedRef:card.ref};});
+  assert.equal(subject.children,3);assert.equal(subject.name,subject.expectedName);assert.equal(subject.ref,subject.expectedRef);
+
   const layout=await stage.locator('[data-a-action="sequence"]').evaluateAll(es=>es.map(e=>{const r=e.getBoundingClientRect();return {y:r.y,h:r.height}}));assert(layout[0].y===layout[1].y&&layout[2].y>layout[0].y&&layout.every(r=>r.h>=76));
   if(i===1)await stage.screenshot({path:process.env.B33_SCREEN_DIR+'/association-sequentielle.png'});
   const index=await p.evaluate(()=>{let q=ascensionStore().quests.daily,s=q.stages[0];return [...document.querySelectorAll('.ascension-panel [data-a-action="sequence"]')].findIndex(b=>b.dataset.aValue===s.sequence[s.progress]);});assert(index>=0);
@@ -77,6 +87,6 @@ async function boot(b,url,raw,width=393){const ctx=await b.newContext({viewport:
   else {await p.waitForTimeout(1100);await settle(p);}
  }
  assert(await p.evaluate(()=>ascensionStore().quests.daily.done));pass('association séquentielle : trois réponses dans l’ordre, progression native conservée');
- await p.waitForFunction(async()=>!!(await navigator.serviceWorker.getRegistration())?.active,{},{timeout:20000});await p.reload();await p.waitForFunction(()=>navigator.serviceWorker.controller!==null,{},{timeout:30000});await p.waitForFunction(()=>!document.querySelector('nav').inert);await ctx.setOffline(true);await p.reload();await p.waitForFunction(()=>!document.querySelector('nav').inert);assert.equal(await p.evaluate(()=>binderRelease),'3.14.7');assert.deepEqual(await p.evaluate(()=>state.cards),initial.cards);pass('PWA hors ligne : version et collection préservées');
+ await p.waitForFunction(async()=>!!(await navigator.serviceWorker.getRegistration())?.active,{},{timeout:20000});await p.reload();await p.waitForFunction(()=>navigator.serviceWorker.controller!==null,{},{timeout:30000});await p.waitForFunction(()=>!document.querySelector('nav').inert);await ctx.setOffline(true);await p.reload();await p.waitForFunction(()=>!document.querySelector('nav').inert);assert.equal(await p.evaluate(()=>binderRelease),'3.14.8');assert.deepEqual(await p.evaluate(()=>state.cards),initial.cards);pass('PWA hors ligne : version et collection préservées');
  assert.deepEqual(errors,[]);await ctx.close();
  }finally{await b.close();}})().catch(e=>{console.error(e.stack);process.exitCode=1;});
