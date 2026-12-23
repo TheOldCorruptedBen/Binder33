@@ -32,8 +32,22 @@ function ascensionReward(q,grade){
  return {items};
 }
 function ascensionDailyStreak(q,record){if(record.verdict!=='Sublimation')return;const r=state.rpg,d=q.period,p=r.dailyStreak?.lastDay,prev=ascensionCore.shift(d,-1);if(p&&p>d)return;const current=p===d?(r.dailyStreak?.current||1):p===prev?(r.dailyStreak?.current||0)+1:1;r.dailyStreak={lastDay:d,current,best:Math.max(current,r.dailyStreak?.best||0)};}
+// Repair only unfinished instances of the old comparison, retaining their frozen counts.
+function ascensionRepairComparison(q){
+ if(!q||q.done||q.answerFailed||q.cadence!=='daily'||q.model!=='d-quick-truth-test')return false;
+ let changed=false;
+ for(const x of q.stages||[]){
+  if(x.kind!=='answer'||x.completedAt!==null)continue;
+  const m=/^Les effectifs de (.+) \((\d+)\) et (.+) \((\d+)\) sont-ils strictement égaux \?$/.exec(x.text);
+  if(!m)continue;
+  const [,a,v,b,w]=m,tie='Autant de cartes dans les deux';
+  x.text='Entre '+a+' et '+b+', quel univers compte le plus de cartes dans ta collection ?';
+  x.options=[a,b,tie];x.answer=Number(v)===Number(w)?tie:Number(v)>Number(w)?a:b;changed=true;
+ }
+ return changed;
+}
 function ascensionHydrate(q,now=Date.now()){
- if(!q||q.done)return false;let changed=false;
+ if(!q||q.done)return false;let changed=ascensionRepairComparison(q);
  for(const stage of q.stages||[]){
   if(stage.openedAt===null||stage.completedAt!==null||(!stage.dynamicCandidates?.length&&!stage.dossierSpec)||stage.hydratedAt||stage.hydrateRetry>now)continue;
   const snapshot=ascensionSnapshot();let fresh=null;
@@ -470,6 +484,8 @@ function ascensionStageContent(q,x){
 }
 function ascensionAttemptMarkup(q){
  if(q.done||!ascensionCore.dailyAnswerLimited(q))return '';
+ const binary=q.stages.some(x=>x.openedAt!==null&&x.completedAt===null&&!ascensionCore.branchExcluded(q,x)&&ascensionCore.binaryAnswer(x));
+ if(binary)return '<div class="ascension-attempts ascension-attempts-last" role="status"><strong>Récompense : '+(q.answerMistakes?'50':'100')+' %</strong><span>Question Vrai/Faux ou Oui/Non : une seule tentative. Une erreur fait échouer la quête.</span></div>';
  return '<div class="ascension-attempts'+(q.answerMistakes?' ascension-attempts-last':'')+'" role="status">'+(q.answerMistakes?'<strong>Dernière tentative · Récompense réduite à 50 %</strong><span>Une nouvelle erreur fera échouer cette quête.</span>':'<strong>Récompense : 100 %</strong><span>Première erreur : XP divisée par deux. Deuxième erreur : quête échouée.</span>')+'</div>';
 }
 function ascensionPanel(q,label){
@@ -477,7 +493,7 @@ function ascensionPanel(q,label){
  const success=q.done&&!q.failed&&['Accomplissement','Sublimation'].includes(q.verdict),partial=q.done&&!q.failed&&!success;
  const classes=' ascension-panel'+(success?' rpg-quest-complete':q.done&&q.failed?' rpg-quest-failed':partial?' ascension-partial':'')+(q.done&&q.cadence==='daily'?' rpg-quest-waiting':'');
  let rest=q.done?`<div class="ascension-result"><strong>${esc(q.cadence==='daily'&&success?'Quête accomplie':q.cadence==='daily'&&q.answerFailed?'Quête échouée':q.verdict||'Terminée')}</strong><span>+${Number(q.xpEarned||0).toLocaleString('fr-FR')} XP</span></div>`:ascensionStageMarkup(q)+(locked?'<p><small>La suite de votre chemin demeure scellée.</small></p>':'');
- if(q.cadence==='daily'&&q.answerFailed)rest+='<p class="ascension-feedback">Deux erreurs ont mis fin à cette quête. Aucun XP attribué.</p>';
+ if(q.cadence==='daily'&&q.answerFailed)rest+='<p class="ascension-feedback">'+(q.answerFailureReason==='binary'?'Une réponse incorrecte à une question Vrai/Faux ou Oui/Non a mis fin à cette quête.':'Deux erreurs ont mis fin à cette quête.')+' Aucun XP attribué.</p>';
  if(q.cadence==='daily'&&q.done)rest+=ascensionNextDaily(q);
  return `<section class="rpg-panel rpg-quest-card${classes}">${questCardHeader(q.cadence,label,q.title,success)}${q.cadence!=='daily'?`<div class="ascension-quest-progress"><progress aria-label="Progression de la quête" max="100" value="${Math.floor(ratio*100)}"></progress><small>${Math.floor(ratio*100)} %</small></div>`:''}${ascensionAttemptMarkup(q)}${rest}${systemFooter('MOD_Q_'+q.cadence.toUpperCase())}</section>`;
 }

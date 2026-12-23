@@ -64,6 +64,13 @@
  // Only explicit, valid submissions to verifiable daily questions consume attempts.
  const dailyAnswerKinds=new Set(['answer','multi','sequence','memory','memorySequence','dossier']);
  function dailyAnswerLimited(q){return q?.cadence==='daily'&&q.stages.some(x=>dailyAnswerKinds.has(x.kind)&&x.openedAt!==null&&x.completedAt===null&&!branchExcluded(q,x));}
+ function binaryAnswer(stage){
+  if(!['answer','memory','dossier'].includes(stage?.kind))return false;
+  const options=(stage.kind==='dossier'?stage.cases?.[stage.progress]:stage)?.options;
+  if(!Array.isArray(options)||options.length!==2)return false;
+  const labels=options.map(x=>String(x).trim().toLocaleLowerCase('fr')).sort().join('|');
+  return labels==='non|oui'||labels==='faux|vrai';
+ }
  function dailyAnswerOutcome(q,stage,event){
   if(q.cadence!=='daily'||!dailyAnswerKinds.has(stage.kind)||event.kind!==stage.kind||event.quest!==q.id||event.stage!==stage.id||!event.id||stage.seen.includes(String(event.id)))return null;
   if((event.expectedMistakes!==undefined&&event.expectedMistakes!==(q.answerMistakes||0))||(event.progressIndex!==undefined&&event.progressIndex!==stage.progress))return null;
@@ -86,7 +93,7 @@
     if(q.answerMistakeEvents?.includes(String(event.id))||stage.seen.includes(String(event.id)))continue;
     if(dailyAnswerOutcome(q,stage,event)===false){
      (q.answerMistakeEvents??=[]).push(String(event.id));q.answerMistakes=(q.answerMistakes||0)+1;
-     if(q.answerMistakes>=2)q.answerFailed=true;
+     if(binaryAnswer(stage)||q.answerMistakes>=2){q.answerFailed=true;q.answerFailureReason=binaryAnswer(stage)?'binary':'mistakes';}
      return true;
     }
    }
@@ -200,5 +207,5 @@
   const replacement=openUrgent(s,models,now,snapshot,rnd,{substitute:true,excluded:u.mechanic||u.model});if(!replacement)return null;
   resolveUrgent(s,u,'derogation',now,targets,rnd,rewardFor);return replacement;
  }
- return Object.freeze({HOUR,DAY,MIN,calendar,day,shift,at9,period,range,activation,grade,grades,rewards,dailyRewards,dailyWeights,urgentRewards,urgentWeights,makeState,eligibleModel,select,open,unlock,branchActive,branchExcluded,progress,dailyAnswerLimited,apply,settle,tick,dispatch,xpFactor,drawUrgent,urgentWindow,openUrgent,consult,accept,resolveUrgent,expireUrgent,substitute,sanctions,sanction});
+ return Object.freeze({HOUR,DAY,MIN,calendar,day,shift,at9,period,range,activation,grade,grades,rewards,dailyRewards,dailyWeights,urgentRewards,urgentWeights,makeState,eligibleModel,select,open,unlock,branchActive,branchExcluded,progress,dailyAnswerLimited,binaryAnswer,apply,settle,tick,dispatch,xpFactor,drawUrgent,urgentWindow,openUrgent,consult,accept,resolveUrgent,expireUrgent,substitute,sanctions,sanction});
 });

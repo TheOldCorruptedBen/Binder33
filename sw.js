@@ -1,6 +1,6 @@
 'use strict';
 // RELEASE START
-const RELEASE = 'f5459bc755a7fd456263';
+const RELEASE = '3500ba3e342842ba0980';
 const REQUIRED = {
  "achievement-art.js": "sha256-MYRQra9hsIymLjMka3k/1QczqQcMc/tVWr951YyM3O0=",
  "achievements-notice.js": "sha256-lT0mt97HvPalUdIzEuRlaCzDt+x0PgH71kXQBp/DvBQ=",
@@ -11,11 +11,11 @@ const REQUIRED = {
  "artifacts.js": "sha256-oVsTuz1lN2LAG/X7OgXvnoRfMza+E4ekshFpE8fga3Y=",
  "artisans-period.js": "sha256-XGbbkDOlwCKoLYPa0wlw4WfEiJzOb1BeavwIY1XSbEg=",
  "artisans-worlds.js": "sha256-/kOwI4wixRcBEu94XbLerIuu+SgRd1vDiTv9Tm3dkO0=",
- "ascension-adapter.js": "sha256-g1Mty9J1QYfMoJIIFiyHOXsSGX0JGXdl2Yof8rI1/c8=",
- "ascension-engine.js": "sha256-mCJ/tgf5AchZBj01qf2ij7tPmhlYfHaFfZ1+Eot0MVs=",
- "ascension-models.js": "sha256-4seFkINtCfM7uGcoEQ4OXTnlr1x4AyCUe3w/b0m6geY=",
+ "ascension-adapter.js": "sha256-4CM4fckqUw+DxuQXi2XLYiOSoh+sHzFq0aPvIzi1wBo=",
+ "ascension-engine.js": "sha256-Awvb3MlWu9knrUCziQmke4HyRiH7wJ+2rC8ZnrsraY8=",
+ "ascension-models.js": "sha256-ECHmCQbYvZz7LsrhWRpNI/qEg0FDTMpSpbr+7/WieBk=",
  "ascension-v3.12.0-release.json": "sha256-J7nGT/FQBBPT5jQ3bCqfA1XUgDaOMVqQWx6bNlWfMHs=",
- "binder-app.js": "sha256-+BPRaD6/BKN5uRyC2+JQCxIANxbDBQXd8KAU3gFDoDw=",
+ "binder-app.js": "sha256-1fb9z6YtRWcLCgnbUkK38yJns+u9NwdiNSQjyaXp+48=",
  "binder-folds.js": "sha256-daWH0IARdaQBnX//CNWi9VcwvdYGy5wI4aGKTLqW4z8=",
  "binder-integrity.js": "sha256-+cS8Y0aYMvhncwS/CmGOCZeym1kPvTq+IT4mkbr4i9M=",
  "binder-navigation.js": "sha256-8qSaY6TOV0h9pc6m1CynZtWIFnmFDXhqKrDQyjZ9+Y4=",
@@ -33,7 +33,7 @@ const REQUIRED = {
  "constellations.js": "sha256-Oy/Ipub0jogVxurGiMFcat4hhs/IUS4KaQ8yfwQvXx8=",
  "exploration-mission.js": "sha256-5jF03mEh0LkZze07biYApYQkMw1cLiNJnVvByUKGXTw=",
  "icon.png": "sha256-jN8mEjlVTNJTsdZ+46CqFL+381yp8oGy3AVFY6XLgqE=",
- "index.html": "sha256-67jPJqmfJssxxVowe/Y21BsAHOjuqvwPO7fBD1IYvO0=",
+ "index.html": "sha256-FpBrHnrH+fLYYqhv3jMTcwZj5I2yQ7Tw5CIvDM+ScYQ=",
  "journal-capsules.js": "sha256-OnP1Puqnce4RP4YTfrzPdtzxBF07uLE7egBdWwJFxZs=",
  "journal-chronicles.js": "sha256-9X7jKH7dz4q4GJobPOTnOe42vhWAhJ3M9c1zekg8AGQ=",
  "journal-discoveries.js": "sha256-cI9CAxfCCPZaKi2zYCSpavbFx5x0393anLJ9cb4uOHY=",
