@@ -54,14 +54,14 @@ function curiosityDiversity(cards,distributions,add){
   const known=language.cards.filter(card=>tcgCanonical(card.tcg)).length;
   if(worlds.length>=3&&known===language.cards.length)
    add('languages','language-worlds','Une langue sans frontières',
-   `La langue ${language.label} relie ${curiosityCount(language.cards.length,'carte')} venues de ${curiosityCount(worlds.length,'univers','univers')} différents.`,'',language.key);
+   `La langue « ${murmurLanguage(language.label)} » relie ${curiosityCount(language.cards.length,'carte')} venues de ${curiosityCount(worlds.length,'univers','univers')} différents.`,'',language.key);
  }
  for(const [key,group] of curiosityGroups(cards,card=>norm(card.ref)&&tcgCanonical(card.tcg)&&
    JSON.stringify([tcgCanonical(card.tcg),norm(card.ref),norm(card.name)]))){
   const languages=atlasFeatureGroups(group,atlasPeriodDimensions.lang).groups;
   if(languages.length>=2&&group[0].name)
    add('languages','multilingual-print','Une identité, plusieurs voix',
-   `Dans ${group[0].tcg}, ${group[0].name} conserve la référence ${group[0].ref} en ${languages.map(row=>row.label).join(', ')}. Le numéro traverse les langues.`,'',key);
+   `Dans ${group[0].tcg}, ${group[0].name} conserve la référence ${group[0].ref} en ${languages.map(row=>murmurLanguage(row.label)).join(', ')}. Le numéro traverse les langues.`,'',key);
  }
  for(const group of rarity.groups){
   const worlds=tcgCounts(group.cards);
@@ -287,7 +287,7 @@ const murmurAxes={
  publisher:['artisans','crédit d’édition',c=>cardPublishers(c).map(n=>[norm(n),n])],
  shop:['shops','Échoppe',c=>personalOrigins.includes(c.origin)&&norm(c.shop)?[[norm(c.shop),c.shop]]:[]],
  donor:['companions','Compagnon',c=>c.origin==='gift'&&!anonymousGift(c)&&!reservedCompanion(c.donor)?[[norm(c.donor),c.donor]]:[]],
- origin:['history','mode d’acquisition',c=>{const k=originStatKey(c);return k==='unknown'?[]:[[k,originStatDefs.find(r=>r[0]===k)[1]]];}],
+ origin:['history','mode d’acquisition',c=>{const k=originStatKey(c);return ['unknown','anonymous'].includes(k)?[]:[[k,originStatDefs.find(r=>r[0]===k)[1]]];}],
  nature:['worlds','nature de carte',c=>[[c.tcc===true?'TCC':'TCG',c.tcc===true?'Cartes de collection':'Cartes de jeu']]]
 };
 // Titles are deliberately tailored to the two fields, rather than generated from card names.
@@ -300,6 +300,38 @@ const murmurRelations=[
  ['color','year','Les couleurs des époques'],['color','month','La ronde des couleurs'],['color','artist','Les affinités chromatiques'],['color','publisher','Les nuances des Guildes'],['color','shop','Les palettes des Échoppes'],['color','donor','Les couleurs de la générosité'],['color','origin','Les pigments du voyage'],['color','nature','Deux palettes à collectionner'],
  ['year','artist','Des signatures à travers les âges'],['year','publisher','Les Guildes au fil du temps'],['year','shop','Les Échoppes du Temps'],['year','donor','Des souvenirs d’autres époques'],['year','origin','Le passé retrouvé'],['year','nature','Des générations de cartes'],['month','artist','Le rendez-vous des artistes']
 ];
+// Each dimension supplies a grammatical description of cards, including people and languages.
+function murmurLanguage(label){
+ return ({FR:'français',EN:'anglais',JP:'japonais',JA:'japonais',KR:'coréen',KO:'coréen',DE:'allemand',ES:'espagnol',IT:'italien',PT:'portugais',RU:'russe','ZH-HANS':'chinois simplifié','ZH-HANT':'chinois traditionnel',ZH:'chinois',NL:'néerlandais'})[String(label).toUpperCase()]||label;
+}
+function murmurCards(axis,label){
+ switch(axis){
+  case 'world':return `de ${label}`;
+  case 'edition':return `de l’extension « ${label} »`;
+  case 'language':return `en ${murmurLanguage(label)}`;
+  case 'rarity':return `de rareté « ${label} »`;
+  case 'type':return `à la finition « ${label} »`;
+  case 'color':return `portant la couleur ${label}`;
+  case 'year':return `sorties en ${label}`;
+  case 'month':return `sorties au mois de ${label}, toutes années confondues`;
+  case 'artist':return `créditant ${label} à l’illustration`;
+  case 'publisher':return `éditées par ${label}`;
+  case 'shop':return `trouvées chez ${label}`;
+  case 'donor':return `offertes par ${label}`;
+  case 'origin':return ({Achats:'achetées',Fouilles:'trouvées en fouillant',Boosters:'trouvées dans des boosters',Compagnons:'offertes par vos Compagnons'})[label]||`acquises par ${label}`;
+  case 'nature':return label==='Cartes de jeu'?'destinées au jeu':'destinées à la collection';
+ }
+}
+function murmurPredicate(axis,label){
+ const description=murmurCards(axis,label);
+ if(axis==='color')return `portent la couleur ${label}`;
+ if(axis==='artist')return `créditent ${label} à l’illustration`;
+ if(['year','month'].includes(axis))return 'sont '+description.replace(/^sorties/,'sorties');
+ if(axis==='publisher')return `ont été éditées par ${label}`;
+ if(axis==='shop')return `ont été trouvées chez ${label}`;
+ if(axis==='donor')return `ont été offertes par ${label}`;
+ return 'sont '+description;
+}
 function murmurRelationsFor(cards,add){
  // Precompute the memberships once, deduplicating multi-credit and bicolour groups.
  const rows=cards.map(card=>Object.fromEntries(Object.entries(murmurAxes).map(([id,[,,extract]])=>[
@@ -307,9 +339,8 @@ function murmurRelationsFor(cards,add){
  ])));
  for(const [a,b,title] of murmurRelations){
   const [theme,kindA]=murmurAxes[a],kindB=murmurAxes[b][1];
-  const describe=(kind,label)=>`la rubrique « ${label} » (${kind})`;
-  const aLabel=x=>describe(kindA,x.label),bLabel=x=>describe(kindB,x.label);
-  const plural={world:'univers',edition:'extensions',language:'langues',rarity:'familles de rareté',type:'finitions',color:'couleurs',year:'années de sortie',month:'mois de sortie',artist:'crédits d’illustration',publisher:'crédits d’édition',shop:'Échoppes',donor:'Compagnons',origin:'modes d’acquisition',nature:'natures de carte'}[b];
+  const aLabel=x=>murmurCards(a,x.label),bLabel=x=>murmurCards(b,x.label);
+  const plural={world:'univers',edition:'extensions',language:'langues',rarity:'familles de rareté',type:'finitions',color:'couleurs',year:'années de sortie',month:'mois de sortie',artist:'crédits d’illustration',publisher:'éditeurs',shop:'échoppes',donor:'Compagnons',origin:'modes d’acquisition',nature:'natures de carte'}[b];
   const left=new Map(),right=new Map(),edges=new Map();let total=0;
   const group=(map,key,label)=>{if(!map.has(key))map.set(key,{key,label,n:0,links:new Map()});return map.get(key);};
   for(const row of rows){
@@ -324,23 +355,23 @@ function murmurRelationsFor(cards,add){
    }
   }
   if(total<6||left.size<2||right.size<2)continue;
-  const scope='Parmi les cartes où ces deux renseignements sont connus.';
+  const scope=total<cards.length?'Selon les informations renseignées.':'';
   const emit=(kind,headline,body,subject)=>add(theme,`murmur-${a}-${b}-${kind}`,headline,body,scope,subject);
   const orderedEdges=[...edges.values()].sort((x,y)=>y.n-x.n);
   // Coverage is about the repertoire, regardless of frequency.
   const cover=[...left.values()].find(x=>right.size>=(b==='nature'?2:3)&&x.links.size===right.size&&x.n*2<=total);
-  if(cover)emit('coverage',title,`Sur seulement ${curiosityCount(cover.n,'carte')} liées à ${aLabel(cover)}, vous retrouvez tout le répertoire documenté de ${right.size} ${plural}.`,cover.key);
+  if(cover)emit('coverage',title,`Vos ${curiosityCount(cover.n,'carte')} ${aLabel(cover)} réunissent à elles seules les ${right.size} ${plural} de cette sélection.`,cover.key);
   // Exclusivity requires every observed membership of B to belong to just A.
   const exclusive=orderedEdges.find(e=>e.n>=2&&e.B.links.size===1&&e.n===e.B.n&&e.A.n<total);
-  if(exclusive){const {A,B,n}=exclusive;emit('exclusive',`${title} · Un lien exclusif`,`Les ${curiosityCount(n,'carte')} associées à ${bLabel(B)} ont une autre particularité en commun : ${aLabel(A)}. C’est leur seul point de rattachement documenté dans cette catégorie.`,[A.key,B.key]);}
+  if(exclusive){const {A,B,n}=exclusive;emit('exclusive',title,`Vos ${curiosityCount(n,'carte')} ${bLabel(B)} ${murmurPredicate(a,A.label)}.`,[A.key,B.key]);}
   // A singular intersection is only remarkable when both margins have other cards.
   const singular=orderedEdges.find(e=>e.n===1&&e.A.n>=4&&e.B.n>=4);
-  if(singular){const {A,B}=singular;emit('intersection',`${title} · Le point de rencontre`,`Les chemins de ${aLabel(A)} et de ${bLabel(B)} se croisent sur une seule carte. Pourtant, leurs traces respectives s’étendent à ${A.n} et ${B.n} pièces.`,[A.key,B.key]);}
+  if(singular){const {A,B}=singular;emit('intersection',title,`Parmi vos ${curiosityCount(A.n,'carte')} ${aLabel(A)}, une seule figure aussi parmi les ${B.n} cartes ${bLabel(B)}. Un unique point de rencontre dans votre collection.`,[A.key,B.key]);}
   // Affinity compares independent groups (inside A versus outside A), not a rank or count.
   const affinity=orderedEdges.map(e=>({...e,inside:e.n/e.A.n,outside:(e.B.n-e.n)/(total-e.A.n)}))
    .filter(e=>e.n>=3&&e.A.n>=4&&total-e.A.n>=4&&e.B.links.size>=2&&e.inside-e.outside>=.4&&e.inside>=.6)
    .sort((x,y)=>(y.inside-y.outside)-(x.inside-x.outside))[0];
-  if(affinity){const {A,B,n,inside,outside}=affinity;emit('affinity',`${title} · Une affinité singulière`,`Pour ${aLabel(A)}, ${bLabel(B)} apparaît sur ${Math.round(inside*100)} % des ${curiosityCount(A.n,'carte')}, contre ${Math.round(outside*100)} % hors de ce groupe. Une affinité qui se dessine dans vos archives.`,[A.key,B.key]);}
+  if(affinity){const {A,B,n,inside,outside}=affinity;emit('affinity',title,`Sur vos ${curiosityCount(A.n,'carte')} ${aLabel(A)}, ${Math.round(inside*100)} % ${murmurPredicate(b,B.label)}. Cette proportion est de ${Math.round(outside*100)} % parmi les autres cartes.`,[A.key,B.key]);}
  }
 }
 function murmurIndividual(context,cards,add,prestige=statsPeriodPrestigeModel(context)){
@@ -388,9 +419,6 @@ function murmurIndividual(context,cards,add,prestige=statsPeriodPrestigeModel(co
   const yCollect=cards.filter(c=>c.tcc===true&&validYear(c.year)).map(c=>Number(c.year));
   if(yGame.length&&yCollect.length&&Math.min(...yGame)!==Math.min(...yCollect))add('age','murmur-nature-oldest','Deux histoires parallèles',`La plus ancienne année de sortie renseignée côté jeu est ${Math.min(...yGame)} ; côté collection, elle est ${Math.min(...yCollect)}. Deux chronologies qui se rencontrent dans votre Binder.`);
  }
- const gift=cards.filter(c=>c.origin==='gift');
- const anonymous=gift.filter(anonymousGift);
- if(anonymous.length&&anonymous.length<gift.length)add('companions','murmur-anonymous-share','Les mains invisibles',`Parmi vos ${curiosityCount(gift.length,'carte offerte','cartes offertes')}, ${curiosityCount(anonymous.length,'carte')} ${anonymous.length===1?'n’est associée':'ne sont associées'} à aucun Compagnon nommé.`);
  const editions=atlasFeatureGroups(cards,atlasPeriodDimensions.set).groups;
  const sameSet=editions.find(e=>e.cards.length>=3&&e.cards.every(c=>validYear(c.year)&&validMonth(c.month))&&new Set(e.cards.map(c=>`${c.year}-${Number(c.month)}`)).size>=2);
  if(sameSet)add('age','murmur-edition-calendar','Une édition, plusieurs dates',`« ${sameSet.label} » réunit ${curiosityCount(sameSet.cards.length,'carte')} aux dates de sortie renseignées sur des mois calendaires différents. Les fiches conservent chacune leur date.`);
@@ -418,7 +446,7 @@ function murmurIndividual(context,cards,add,prestige=statsPeriodPrestigeModel(co
   const tie=ordered.filter(x=>x.v===top.v);
   if(tie.length>=2&&tie.length<count&&tie.every(x=>name(x.c)))add('prestige','murmur-top-tie','Un sommet partagé',`${curiosityCount(tie.length,'carte')} se partagent la valeur maximale de Prestige observée : ${prestigeNumber(top.v)} points chacune.`,prestige.note);
  }
- const origin=originRows(cards).filter(r=>r.k!=='unknown'&&r.n>0);
+ const origin=originRows(cards).filter(r=>!['unknown','anonymous'].includes(r.k)&&r.n>0);
  if(origin.length>=3&&origin.every(r=>r.n===origin[0].n))add('history','murmur-origin-balance','Des chemins à parts égales',`${origin.length} modes d’acquisition renseignés ont exactement le même poids en nombre de cartes : ${curiosityCount(origin[0].n,'carte')} chacun.`);
  const shop=shopRows(cards).find(x=>new Set(x.cards.map(c=>c.origin)).size===3);
  if(shop)add('shops','murmur-shop-three-routes','Les trois voies du comptoir',`Vous avez trouvé chez ${shop.name} des cartes par chacun des trois modes documentés d’acquisition personnelle : achat, fouille et booster.`);

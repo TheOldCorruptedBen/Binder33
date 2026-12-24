@@ -32,11 +32,11 @@ function annualFields() {
     publishers:cardPublishers,
     rarities:c=>c.rarity?[[rarityKey(c.rarity),rarityFull(c.rarity)]]:[],
     formats:c=>[c.type],
-    languages:c=>[c.lang],
+    languages:c=>[c.lang?murmurLanguage(c.lang):null],
     colors:cardColors,
     years:c=>Number(c.year)>0?[String(c.year)]:[],
     decades:c=>Number(c.year)>0?[Math.floor(Number(c.year)/10)*10+'–'+(Math.floor(Number(c.year)/10)*10+9)]:[],
-    origins:c=>[originStatDefs.find(([key])=>key===(anonymousGift(c)?'anonymous':c.origin))?.[1]],
+    origins:c=>anonymousGift(c)?[]:[originStatDefs.find(([key])=>key===(anonymousGift(c)?'anonymous':c.origin))?.[1]],
     shops:c=>[c.shop],
     companions:c=>[companionArrivalName(c)]
   };
@@ -153,39 +153,21 @@ const annualPalettes = [
   {ink:'#211222',accent:'#ffa8bb',light:'#ffeaf5',flare:'#674dc1'}
 ];
 
-function annualComparison(count, subject, style) {
-  const n=annualNumber.format(count);
-  if(style===0&&count<=64) return {
-    text:'Avec une case par '+subject+', il resterait '+annualWord(64-count,'case')+' de libre sur un échiquier réglementaire.',
-    source:{title:'FIDE · Règles des échecs, art. 2.1',url:'https://handbook.fide.com/chapter/E012023'}
-  };
-  if(style===1) return {text:'À une seconde par '+subject+', le défilé durerait '+n+' s. Le Système demande une ouverture officielle.'};
-  if(style===2) return {text:'Avec une chaise par '+subject+', il faudrait '+annualWord(Math.ceil(count/4),'table')+' de quatre. Le Système s’est déjà assis.'};
-  if(style===3) return {text:'À trois pas par '+subject+', le Système compterait '+annualWord(3*count,'pas','pas')+'. Aucun couloir n’a été mesuré.'};
-  if(style===4) return {text:'À deux mètres de ruban par '+subject+', il faudrait '+annualWord(2*count,'mètre')+' pour emballer ce dossier.'};
-  if(style===5) return {text:'À une ligne par '+subject+', sur du papier à dix lignes par feuille, le rapport prendrait '+annualWord(Math.ceil(count/10),'feuille')+'. Sans les annexes.'};
-  if(style===6) return {text:'Avec un bip par '+subject+' toutes les deux secondes, on entendrait le dernier bip '+annualWord(Math.max(0,2*(count-1)),'seconde')+' après le premier.'};
-  if(style===7) return {text:'À deux dés à six faces par '+subject+', on pourrait afficher au maximum '+annualNumber.format(12*count)+' points en une seule fois.'};
-  if(style===8) return {text:'À un tiroir par '+subject+', un meuble de trois tiroirs suffirait '+annualWord(Math.ceil(count/3),'fois','fois')+'. Prévoir les vis.'};
-  if(style===9) return {text:'À une virgule par '+subject+', cette phrase aurait '+n+' virgules. Le service de ponctuation demande une pause.'};
-  return {text:'En donnant un billet à chaque '+subject+', il faudrait imprimer '+annualWord(count,'billet')+'. Le guichet est purement imaginaire.'};
-}
-
 const annualChapters = [
   ['worlds','Les mondes traversés','univers','univers','orbit'],
-  ['sets','La carte du territoire','regroupement de sets','regroupements de sets','atlas'],
+  ['sets','Les extensions explorées','extension','extensions','atlas'],
   ['artists','Les mains derrière l’image','illustrateur','illustrateurs','prism'],
   ['studios','L’envers des images','studio','studios','prism'],
   ['publishers','L’adresse des mondes','éditeur','éditeurs','atlas'],
   ['rarities','Le poids des trouvailles','rareté','raretés','prism'],
   ['formats','La matière des archives','finition','finitions','prism'],
   ['languages','La même page, plusieurs voix','langue','langues','orbit'],
-  ['colors','Les encres de ton année','couleur','couleurs','spectrum'],
+  ['colors','Les couleurs de votre année','couleur','couleurs','spectrum'],
   ['years','L’année dans les années','année de sortie','années de sortie','atlas'],
   ['decades','Les archives du temps','décennie','décennies','atlas'],
-  ['origins','Comment elles t’ont trouvé','origine','origines','atlas'],
+  ['origins','Les chemins de vos découvertes','origine','origines','atlas'],
   ['shops','Les portes de l’expédition','échoppe','échoppes','atlas'],
-  ['companions','Les présences à tes côtés','compagnon','compagnons','orbit']
+  ['companions','Les Compagnons de l’Expédition','compagnon','compagnons','orbit']
 ];
 
 function annualSlide(id,title,value,label,text,layout='pulse',extra={}) {
@@ -203,12 +185,12 @@ function annualDeck(year,data,previous) {
   const add=(slide,weight)=>candidates.push({slide,weight});
   if(cards.length) {
     add(annualSlide('cards','L’année prend forme',cards.length,'Cartes acquises',
-      cards.length===1?'Une seule entrée peut changer le récit.':'Voilà ce qui a rejoint tes pages cette année.','pulse',
+      cards.length===1?'Votre première découverte de l’année ouvre le récit.':'Autant de découvertes qui ont rejoint votre collection cette année.','pulse',
       {compare:[cards.length,'carte'],share:true}),30);
     const first=cards[0],last=cards.at(-1);
     add(annualSlide('bookends',cards.length===1?'La trace retrouvée':'D’un bout à l’autre',first.name,
-      cards.length===1?'Carte consignée':'Première acquisition retrouvée',
-      cards.length>1?'La dernière trace consignée porte le nom de « '+last.name+' ».':
+      cards.length===1?'Carte consignée':'Première acquisition de l’année recensée',
+      cards.length>1?'La dernière acquisition recensée est « '+last.name+' ».':
         (first.tcg||'Cette découverte')+' ouvre les archives de '+year+'.','atlas'),6);
   }
   if(days.length) {
@@ -216,18 +198,36 @@ function annualDeck(year,data,previous) {
     const equal=runner?.count===day.count;
     add(annualSlide('peak',equal?'Une journée parmi les plus denses':'Le jour où les pages ont accéléré',day.count,
       annualWord(day.count,'carte')+' · '+annualDay.format(new Date(day.label+'T00:00:00Z')),
-      'Des acquisitions sont datées sur '+annualWord(days.length,'journée')+' de l’année.','atlas',
+      'Vous avez enrichi votre collection au cours de '+annualWord(days.length,'journée')+' de l’année.','atlas',
       {rows:days.slice(0,5).map(row=>({...row,label:annualDay.format(new Date(row.label+'T00:00:00Z'))})),share:true}),days.length>1?12:2);
   }
   if(months.length>1) add(annualSlide('rhythm','Le rythme des pages',months.length,'Mois avec acquisitions',
-    'Chaque barre représente un mois ayant laissé une trace.','spectrum',
+    'Des mois de découvertes, chacun à son rythme.','spectrum',
     {rows:[...months].sort((a,b)=>a.label.localeCompare(b.label)).map(row=>({...row,label:statMonth(row.label,true)}))}),11);
   for(const [index,[id,title,one,many,layout]] of annualChapters.entries()) {
     const rows=dimensions[id];
     if(!rows.length) continue;
     const [top,second]=rows;
-    const text=rows.length===1?top.label:second.count===top.count?'Plusieurs entrées à égalité, dont « '+top.label+' ».':
-      '« '+top.label+' » arrive en tête avec '+annualWord(top.count,'carte')+'.';
+    const tie=second?.count===top.count;
+    const lead=tie?' partage la première place':' arrive en tête';
+    const total=annualWord(top.count,'carte');
+    const descriptions={
+      worlds:()=>`${top.label}${lead}, avec ${total} parmi vos découvertes de l’année.`,
+      sets:()=>`L’extension « ${top.label} »${lead}, avec ${total}.`,
+      artists:()=>`${top.label} signe ${total} de votre sélection annuelle${tie?', à égalité avec d’autres artistes':''}.`,
+      studios:()=>`${total} de l’année portent le crédit de ${top.label}${tie?', à égalité en tête':''}.`,
+      publishers:()=>`${top.label} est crédité à l’édition de ${total}${tie?', à égalité en tête':''}.`,
+      rarities:()=>`La rareté « ${top.label} »${lead}, avec ${total}.`,
+      formats:()=>`La finition « ${top.label} »${lead}, avec ${total}.`,
+      languages:()=>`Vous avez ajouté ${total} en ${top.label}, la langue ${tie?'qui partage la première place':'la plus représentée'} de vos acquisitions.`,
+      colors:()=>`${total} de l’année portent la couleur ${top.label}${tie?', à égalité en tête':''}.`,
+      years:()=>`${top.label} est ${tie?'l’une des années de sortie les plus représentées':'l’année de sortie la plus représentée'} : ${total} de vos découvertes en proviennent.`,
+      decades:()=>`La période ${top.label} rassemble ${total} de vos découvertes${tie?', à égalité en tête':''}.`,
+      origins:()=>`« ${top.label} »${lead} parmi les modes d’acquisition renseignés, avec ${total}.`,
+      shops:()=>`${top.label} a été le point de départ de ${total} de vos découvertes${tie?', à égalité en tête':''}.`,
+      companions:()=>`${top.label} vous a offert ${total} cette année${tie?', à égalité en tête parmi vos Compagnons':''}.`
+    };
+    const text=descriptions[id]();
     add(annualSlide(id,title,rows.length,rows.length===1?one:many,text,layout,
       {rows:rows.length>1?rows.slice(0,4):[],compare:[rows.length,one],
         share:!['shops','companions'].includes(id)}),4+Math.min(rows.length,8)+(index+year)%5);
@@ -240,31 +240,31 @@ function annualDeck(year,data,previous) {
   }
   if(prestige.length) {
     const total=prestige.reduce((sum,c)=>sum+c.prestige,0);
-    add(annualSlide('prestige','Ce que la lumière a retenu',total,'Prestige des acquisitions encore présentes',
-      'Parmi les cartes mesurables, « '+prestige[0].name+' » porte la valeur la plus élevée.','prism',{share:true}),11);
+    add(annualSlide('prestige','Les pièces qui se distinguent',total,'Prestige des acquisitions encore présentes',
+      'Parmi les cartes dont le Prestige est connu, « '+prestige[0].name+' » affiche le Prestige le plus élevé.','prism',{share:true}),11);
   }
   const links=Object.entries({Trios:relations.trios,Reflets:relations.reflets,'Reflets multiversels':relations.multiverse,
     Convergences:relations.convergences,Constellations:relations.constellations||[]}).map(([label,group])=>({label,count:group.length})).filter(row=>row.count);
   if(links.length) add(annualSlide('links','Des cartes qui se retrouvent',links.length,'Familles de liens représentées',
-    'Le Système a rapproché les acquisitions de l’année à partir de leurs liens dans le Binder.','orbit',{rows:links,share:true}),16);
+    'Vos découvertes de l’année ont tissé ces liens à travers la collection.','orbit',{rows:links,share:true}),16);
   const celestialCards=new Set((relations.constellations||[]).flat());
   const treasures=annualCounts(cards,c=>[c.relic?'Reliques':null,c.vestige?'Vestiges':null,celestialCards.has(c.key)?'Constellations':null]);
   if(treasures.length) add(annualSlide('treasure','Une autre forme de mémoire',cards.filter(c=>c.relic||c.vestige||celestialCards.has(c.key)).length,
     'Cartes remarquables','Certaines découvertes portent aussi une autre histoire.','prism',{rows:treasures,share:true}),15);
-  if(explorations.length) add(annualSlide('explore','Là où tu es allé chercher',explorations.length,'Explorations clôturées',
+  if(explorations.length) add(annualSlide('explore','Au fil des explorations',explorations.length,'Explorations clôturées',
     annualWord(explorations.reduce((sum,e)=>sum+(e.minutes||0),0),'minute')+' consignées sur le terrain.','atlas',
     {compare:[explorations.length,'exploration'],share:true}),17);
-  if(quiz&&quiz.correct+quiz.wrong) add(annualSlide('quiz','Les archives te répondent',Math.round(100*quiz.correct/(quiz.correct+quiz.wrong))+' %',
-    'Réussite aux questions suivies',annualWord(quiz.correct,'bonne réponse')+' sur '+annualNumber.format(quiz.correct+quiz.wrong)+
-    '. Meilleure série suivie : '+annualNumber.format(quiz.record)+'.','spectrum',
+  if(quiz&&quiz.correct+quiz.wrong) add(annualSlide('quiz','La collection mise à l’épreuve',Math.round(100*quiz.correct/(quiz.correct+quiz.wrong))+' %',
+    'de bonnes réponses enregistrées',annualWord(quiz.correct,'bonne réponse')+' sur '+annualNumber.format(quiz.correct+quiz.wrong)+
+    '. Meilleure série enregistrée : '+annualNumber.format(quiz.record)+'.','spectrum',
     {compare:[quiz.correct+quiz.wrong,'question'],share:true}),18);
-  if(quests.length) add(annualSlide('quests','Les missions menées à terme',quests.length,'Quêtes validées consignées',
-    'Le Journal de bord garde la trace des différents rythmes de mission.','atlas',
+  if(quests.length) add(annualSlide('quests','Les missions menées à terme',quests.length,'Quêtes validées dans le Journal',
+    'Des épreuves quotidiennes aux aventures plus longues, chaque quête a jalonné votre progression.','atlas',
     {rows:annualCounts(quests,q=>[({daily:'Journalières',weekly:'Hebdomadaires',monthly:'Mensuelles'})[q.type]||q.type]),
       compare:[quests.length,'quête'],share:true}),15);
   if(achievements.length) add(annualSlide('achievements','Ce que le Système a inscrit',achievements.length,'Exploits consignés',
     'Dernière inscription de l’année dans le Journal : « '+achievements.at(-1).name+' ».','prism'),14);
-  if(player) add(annualSlide('player','Le Joueur au bout du signal',player.level,'Dernier niveau relevé',
+  if(player) add(annualSlide('player','Votre progression',player.level,'Dernier niveau enregistré de l’année',
     [player.className,'Rang '+player.rank,annualWord(player.xp,'XP','XP'),
       classHistory.length?annualWord(classHistory.length,'inscription de classe'):null].filter(Boolean).join(' · '),
     'pulse',{rows:Object.entries(player.characteristics).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([label,count])=>({label,count})),share:true}),13);
@@ -276,7 +276,7 @@ function annualDeck(year,data,previous) {
   }
   const cross=[...worlds].sort((a,b)=>b[1].size-a[1].size)[0];
   if(cross?.[1].size>1) add(annualSlide('cross','Un monde à plusieurs voix',cross[1].size,'Langues dans un même univers',
-    '« '+tcgLabel(cross[0],cross[0])+' » figure parmi les univers les plus polyglottes de tes acquisitions.','orbit',{share:true}),19);
+    '« '+tcgLabel(cross[0],cross[0])+' » figure parmi les univers les plus polyglottes de vos découvertes de l’année.','orbit',{share:true}),19);
   if(previous?.year===year-1&&previous.data?.cards?.length&&cards.length) {
     const delta=cards.length-previous.data.cards.length;
     add(annualSlide('change','Deux années dans le rétroviseur',(delta>0?'+':'')+annualNumber.format(delta),
@@ -289,7 +289,7 @@ function annualDeck(year,data,previous) {
     record=Math.max(streak,record);
     lastDay=label;
   }
-  if(record>1) add(annualSlide('streak','Quand les pages se suivent',record,'Jours consécutifs',
+  if(record>1) add(annualSlide('streak','Jour après jour',record,'Jours consécutifs',
     'La plus longue suite de jours avec au moins une acquisition datée.','pulse',
     {compare:[record,'jour'],share:true}),15);
   const knownCredits=cards.filter(c=>c.artists.length>0&&c.publishers.length>0);
@@ -302,22 +302,21 @@ function annualDeck(year,data,previous) {
       }
     }
     const [author,houses]=[...people].sort((a,b)=>b[1].size-a[1].size)[0];
-    if(houses.size>1) add(annualSlide('credits','Une signature, plusieurs adresses',houses.size,'Éditeurs pour un même crédit',
-      '« '+author+' » apparaît sur des acquisitions liées à plusieurs maisons.','prism',
+    if(houses.size>1) add(annualSlide('credits','Une signature, plusieurs adresses',houses.size,'Éditeurs pour un même artiste',
+      author+' signe des cartes publiées par '+annualWord(houses.size,'éditeur')+'.','prism',
       {compare:[houses.size,'éditeur'],share:true}),20);
   }
   const seen=new Set(previous?.slides?.map(slide=>slide.id));
   const count=Math.max(8,Math.min(13,Math.floor(candidates.length*0.68)));
-  let comparisonIndex=0;
   const selection=candidates.sort((a,b)=>(b.weight-Number(seen.has(b.slide.id))*4)-(a.weight-Number(seen.has(a.slide.id))*4))
     .slice(0,count).map(({slide:{compare,...slide}})=>{
-      if(compare) slide.comparison=annualComparison(...compare,(year+comparisonIndex++)%11);
+      // Keep the recap focused on collection facts rather than invented comparisons.
       return slide;
     });
   const open=annualSlide('intro',['Un an dans les archives','Le signal revient','Une année sur la fréquence','Les pages se souviennent'][phase],
-    String(year),'Rétrospective annuelle',selection.length?'Une transmission à parcourir à ton rythme.':'Les archives de cette édition contiennent peu de traces datées.','intro');
+    String(year),'Rétrospective annuelle',selection.length?'Retrouvez les découvertes et les rencontres qui ont marqué votre Expédition.':'Les archives de cette édition contiennent peu de traces datées.','intro');
   const end=annualSlide('end',['Fin de transmission','Retour au présent','Le signal reste ouvert','Archives stabilisées'][phase],
-    '33/','Binder 33/',selection.length?'Cette édition rejoint tes archives. Tu pourras la rouvrir dans le Journal.':'Le Journal conserve cette édition.','end');
+    '33/','Binder 33/',selection.length?'Votre aventure continue. Ce récap restera disponible dans le Journal.':'Vous pourrez retrouver cette édition dans le Journal.','end');
   return [open,...selection,end];
 }
 

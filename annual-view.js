@@ -311,7 +311,7 @@ function annualExportPanel(panel,edition,slide,close) {
       if(!controller.signal.aborted) ready(blob,video?'mp4':'png');
     } catch(error) {
       if(!controller.signal.aborted) status.textContent=video?
-        'La vidéo n’a pas pu être créée. Réessaie ou exporte l’image PNG.':'L’image n’a pas pu être créée. Réessaie.';
+        'La vidéo n’a pas pu être créée. Réessayez ou exportez l’image PNG.':'L’image n’a pas pu être créée. Réessayez.';
     } finally {
       canvas.width=canvas.height=0;
       png.disabled=select.disabled=false;
