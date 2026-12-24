@@ -1,7 +1,7 @@
 'use strict';
 
 const prestigeUniversalScale = 6;
-const prestigeScaleVersion = 7;
+const prestigeScaleVersion = 8;
 // A condition is deliberately optional and never inferred from an image or age.
 const cardConditionNames = Object.freeze({MT:'Mint',NM:'Near Mint',EX:'Excellent',GD:'Good',LP:'Light Played',PL:'Played',PO:'Poor'});
 const cardConditionCodes = Object.freeze(Object.keys(cardConditionNames));
@@ -300,22 +300,32 @@ document.addEventListener('click',event=>{
   const date = new Date(d.reference+(d.reference.length===7?'-01':'')+'T12:00:00').toLocaleDateString('fr-FR',{
     year:'numeric', month:'long', ...(d.reference.length===10?{day:'numeric'}:{})
   });
-  const factors = [['Type · '+(card.type||'Non renseigné'),d.type],['Langue',d.language],['Ancienneté',d.age],['État · '+(cardConditionNames[cardCondition(card)]||'Non renseigné'),d.condition]];
-  const modifiers = [['Première édition',d.edition],['Malus de répétition',d.repetition]]
+  const band=prestigeAgeBand(card,d.reference);
+  const ageLabel=validYear(card.year)?(band===7?'35 ans et plus':`${band*5}–${band*5+4} ans`):'Non renseignée';
+  const languageCode=prestigeToken('lang',card.lang,prestigeLanguages,norm);
+  const languageNames={fr:'Français',francais:'Français',en:'Anglais',anglais:'Anglais',jp:'Japonais',ja:'Japonais',japonais:'Japonais',
+    ch:'Chinois',cn:'Chinois',zh:'Chinois',chinois:'Chinois',kr:'Coréen',ko:'Coréen',coreen:'Coréen',de:'Allemand',allemand:'Allemand',
+    it:'Italien',italien:'Italien',es:'Espagnol',espagnol:'Espagnol',pt:'Portugais',portugais:'Portugais',ru:'Russe',russe:'Russe',
+    th:'Thaï',thailandais:'Thaï',id:'Indonésien',indonesien:'Indonésien'};
+  const factors=[['Rareté',card.rarity||'Non renseignée',d.rarity],['Finition',card.type||'Non renseignée',d.type],
+    ['Langue',languageNames[languageCode]||card.lang||'Non renseignée',d.language],['Ancienneté',ageLabel,d.age],
+    ['État',cardConditionNames[cardCondition(card)]||'Non renseigné',d.condition],['Format',card.oversize===true?'Oversize':'Standard',d.format]];
+  const modifiers=[['Première édition',d.edition],['Malus de répétition',d.repetition]]
     .filter(([,value])=>Number.isFinite(value)&&value!==1);
-  const formula = [d.rarity,...factors.map(([,value])=>value),...modifiers.map(([,value])=>value)]
-    .map(prestigeNumber).join(' × ');
-  openPrestigeDialog(`<h2 id="card-prestige-title">${prestigeDiamond} Prestige</h2>
+  const formula=[...factors.map(([, ,value])=>value),...modifiers.map(([,value])=>value)].map(prestigeNumber).join(' × ');
+  openPrestigeDialog(`<div class="card-prestige-heading"><h2 id="card-prestige-title">${prestigeDiamond} Prestige</h2>
+    <form method="dialog"><button type="submit" autofocus aria-label="Fermer">×</button></form></div>
     <div class="card-prestige-identity"><strong>${binderCardName(card)}</strong>
-    <small>${esc(card.ref||'')}</small>${binderCardRarity(card,!card.rarity)}</div>
-    <dl class="card-prestige-base"><dt>Base · ${esc(card.rarity||'Rareté non renseignée')}</dt><dd>${prestigeNumber(d.rarity)}</dd>
-    <dt>Date de référence</dt><dd>${esc(date)}</dd></dl>
-    <dl class="card-prestige-factors">${factors.map(([label,value])=>
-      `<div><dt>${esc(label)}</dt><dd>×${prestigeNumber(value)}</dd></div>`).join('')}</dl>
+      <div><small>${esc(card.ref||'')}</small>${binderCardFormatBadge(card,false)}</div></div>
+    <p class="card-prestige-result"><strong>${prestigeMark(d.total)}</strong><small>Prestige de la carte</small></p>
+    <dl class="card-prestige-factors">${factors.map(([title,subtitle,value],index)=>
+      `<div${title==='Format'&&card.oversize===true?' class="card-prestige-format"':''}><dt><strong>${title}</strong><span>${esc(subtitle)}</span></dt>
+        <dd>${index===0?'Base ':'×'}${prestigeNumber(value)}</dd></div>`).join('')}</dl>
     ${modifiers.length?`<dl class="card-prestige-base">${modifiers.map(([label,value])=>
       `<dt>${label}</dt><dd>×${prestigeNumber(value)}</dd>`).join('')}</dl>`:''}
     ${d.provisional?`<p class="card-prestige-provisional">Prestige provisoire · ${[d.rarityPending?'rareté':null,d.typePending?'type':null].filter(Boolean).join(' et ')} à calibrer.</p>`:''}
-    <p class="card-prestige-result"><small>${esc(formula)}</small><strong>${prestigeMark(d.total)}</strong></p>`,
+    <p class="card-prestige-date">Calcul au ${esc(date)} · ancienneté à l’ajout</p>
+    <p class="card-prestige-formula" aria-label="Détail du calcul">${esc(formula)}</p>`,
     'card-prestige-dialog','card-prestige-title');
   if(typeof ascensionEvent==='function')ascensionEvent('inspect',{value:String(card.id)});
 });
@@ -340,7 +350,7 @@ function openPrestigeDialog(content,variant,titleId,buttonLabel='Fermer') {
   const dialog = document.createElement('dialog');
   dialog.className = ['prestige-dialog',variant].filter(Boolean).join(' ');
   dialog.setAttribute('aria-labelledby',titleId);
-  dialog.innerHTML = content+'<form method="dialog"><button autofocus>'+esc(buttonLabel)+'</button></form>';
+  dialog.innerHTML = content+(variant==='card-prestige-dialog'?'':'<form method="dialog"><button autofocus>'+esc(buttonLabel)+'</button></form>');
   mountStatsTemporalInDialog(dialog);
   dialog.addEventListener('close',()=>dialog.remove(),{once:true});
   document.body.append(dialog);

@@ -1,6 +1,6 @@
 // Single public version after the System awakening.
-const binderRelease = '3.14.14';
-const binderDevelopmentCount = 464;
+const binderRelease = '3.14.15';
+const binderDevelopmentCount = 465;
 const binderEra = 'Les Voies de l’Ascension';
 function binderVersion() { return binderRelease; }
 const fields={ref:'Référence',name:'Nom',rarity:'Rareté',type:'Type',tcg:'TCG',publisher:'Éditeur',illustrator:'Illustrateur',set:'Set',lang:'Langue',notes:'Notes'}, keys=['tcg','set','rarity','type','lang','publisher','illustrator'];const optionalCardLists=new Set(['publisher','illustrator']);let state,page='collection',query='',sort='binder',filters={},currentPage=1,pageSize=33;const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])), norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim(), ordered=a=>[...new Set(a)].sort((a,b)=>a.localeCompare(b,'fr',{numeric:true,sensitivity:'base'}));
@@ -2177,7 +2177,7 @@ if(x.origin==='gift'&&!anonymousInput.checked){
  prestigeNotices=prestigeAcquired(x,acquiredAt,priorPrestige);
 }if(x.vestige&&!c?.vestige){journalInit();journalAdd('vestige',{cardId:x.id,name:x.name,ref:x.ref,tcg:x.tcg});}else if(c?.vestige&&!x.vestige){state.journal.entries=state.journal.entries.filter(e=>!(e.kind==='vestige'&&e.cardId===x.id));}if(c)for(const e of state.journal.entries)if(e.kind==='acquisitions')for(const j of e.cards||[])if(j.id===x.id){j.explorationId=x.explorationId??null;j.boosterChooser=x.boosterChooser;if(c.origin!==x.origin||norm(c.donor)!==norm(x.donor)){j.origin=x.origin;j.donor=x.donor}};if(x.boosterChooser){state.donorNames=donorNames();}companionArrivalSync();const arrivalName=companionArrivalName(x),arrivalNote=$('#f-arrival-note').value.trim();if(arrivalName&&arrivalNote&&!$('#arrival-note-wrap').hidden){const arrival=state.journal.entries.find(e=>e.kind==='companion-arrival'&&norm(e.name)===norm(arrivalName));if(arrival&&!arrival.note)arrival.note=arrivalNote;}state.binderOrderVersion=1;
 const celestialOperation=!c&&position===state.cards.length?{id:String(x.id),rows:new Map()}:null;
-try{if(assist)scribeMarkSaved(assist);constellationAcquisition=celestialOperation;if(c&&cardCondition(c)!==cardCondition(x))prestigeRefreshOpenCapsule();save()}catch(error){
+try{if(assist)scribeMarkSaved(assist);constellationAcquisition=celestialOperation;if(c&&(cardCondition(c)!==cardCondition(x)||c.oversize!==x.oversize))prestigeRefreshOpenCapsule();save()}catch(error){
  constellationAcquisition=null;
  state=JSON.parse(savedBinderState);
  invalidateSetIndex();

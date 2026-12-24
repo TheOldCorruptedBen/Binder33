@@ -26,7 +26,7 @@ function binderCardJewels(month){
 }
 
 const binderCardIcons={
- format:'<rect x="6" y="3" width="12" height="18" rx="2"/><path d="m9 15 6-6M11 9h4v4M13 15H9v-4"/>',
+ format:'<path d="m6 18 12-12M10 6h8v8M14 18H6v-8"/>',
  date:'<rect x="4" y="6" width="16" height="14" rx="2"/><path d="M8 3v5m8-5v5M4 10h16"/>',
  search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/>',
  mirror:'<path d="M12 3v18M9 5 4 9v6l5 4m6-14 5 4v6l-5 4"/>',
@@ -39,8 +39,10 @@ function binderCardIcon(key){
   stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${binderCardIcons[key]}</svg>`;
 }
 
-function binderCardFormatBadge(card){
- return card.oversize===true?`<button type="button" class="binder-card-format" aria-label="Grand format · 4 poches" title="Grand format · 4 poches">${binderCardIcon('format')}</button>`:'';
+function binderCardFormatBadge(card,interactive=true){
+ if(card.oversize!==true)return '';
+ const tag=interactive?'button':'span';
+ return `<${tag} ${interactive?'type="button"':'role="img"'} class="binder-card-format" aria-label="Grand format · 4 poches" title="Grand format · 4 poches">${binderCardIcon('format')}</${tag}>`;
 }
 function binderCardFormatInfo(){
  let dialog=document.querySelector('#binder-card-format-info');
