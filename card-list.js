@@ -26,6 +26,7 @@ function binderCardJewels(month){
 }
 
 const binderCardIcons={
+ format:'<rect x="6" y="3" width="12" height="18" rx="2"/><path d="m9 15 6-6M11 9h4v4M13 15H9v-4"/>',
  date:'<rect x="4" y="6" width="16" height="14" rx="2"/><path d="M8 3v5m8-5v5M4 10h16"/>',
  search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/>',
  mirror:'<path d="M12 3v18M9 5 4 9v6l5 4m6-14 5 4v6l-5 4"/>',
@@ -36,6 +37,21 @@ const binderCardIcons={
 function binderCardIcon(key){
  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65"
   stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${binderCardIcons[key]}</svg>`;
+}
+
+function binderCardFormatBadge(card){
+ return card.oversize===true?`<button type="button" class="binder-card-format" aria-label="Grand format · 4 poches" title="Grand format · 4 poches">${binderCardIcon('format')}</button>`:'';
+}
+function binderCardFormatInfo(){
+ let dialog=document.querySelector('#binder-card-format-info');
+ if(!dialog){
+  dialog=document.createElement('dialog');
+  dialog.id='binder-card-format-info';
+  dialog.setAttribute('aria-labelledby','binder-card-format-title');
+  dialog.innerHTML='<h2 id="binder-card-format-title">Grand format</h2><p>Cette carte occupe 4 poches du Binder.</p><form method="dialog"><button autofocus>Fermer</button></form>';
+  document.body.append(dialog);
+ }
+ dialog.showModal();
 }
 
 function binderCardNameParts(value){
@@ -141,7 +157,7 @@ function binderCardEntry(card,{position,trio,evidence,jewel,prestige}){
  const artists=unavailable.has('illustrator')?'':collectionCredit('illustrator',cardIllustrators(card).join(' · '));
  const publishers=unavailable.has('publisher')?'':collectionCredit('publisher',cardPublishers(card).join(' · '));
  const type=visibleText('type');
- const traits=(visibleText('rarity')?binderCardRarity(card,false):'')+firstEditionBadge(card)+(type?finishBadge(card.type,card.id):'')+(cardCondition(card)?`<span class="binder-card-condition" title="${cardConditionNames[cardCondition(card)]}" aria-label="État : ${cardConditionNames[cardCondition(card)]}">${cardCondition(card)}</span>`:'');
+ const traits=(visibleText('rarity')?binderCardRarity(card,false):'')+firstEditionBadge(card)+(type?finishBadge(card.type,card.id):'')+(cardCondition(card)?`<span class="binder-card-condition" title="${cardConditionNames[cardCondition(card)]}" aria-label="État : ${cardConditionNames[cardCondition(card)]}">${cardCondition(card)}</span>`:'')+binderCardFormatBadge(card);
  const distinctions=binderCardDistinctions(card,trio,evidence);
  const title=name?`<strong>${binderCardName(card)}</strong>`:cardDetailSuffix(card);
  const searchName=String(card.name??'').trim()||'Carte';

@@ -6908,6 +6908,24 @@ html.viz-report-open,html.viz-report-open body,html.viz-report-open main {
  background:#283226; color:#d5e5c4; font-size:.72rem; font-weight:650; line-height:1.22;
 }
 
+#cards .binder-card-format {
+ display:inline-flex;
+ align-items:center;
+ justify-content:center;
+ flex:0 0 auto;
+ min-width:28px;
+ min-height:28px;
+ margin:0;
+ padding:3px 5px;
+ border:1px solid #aa8d60;
+ border-radius:6px;
+ background:#29231d;
+ color:#e4c28a;
+ line-height:1;
+}
+.binder-card-format svg { width:18px; height:18px; }
+.binder-card-format:focus-visible { outline:2px solid #e4c28a; outline-offset:2px; }
+
 /* mobile-viewport.css */
 :root {
   --binder-navigation-gap: 24px;
