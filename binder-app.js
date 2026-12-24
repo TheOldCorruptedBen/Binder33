@@ -1,6 +1,6 @@
 // Single public version after the System awakening.
-const binderRelease = '3.14.13';
-const binderDevelopmentCount = 463;
+const binderRelease = '3.14.14';
+const binderDevelopmentCount = 464;
 const binderEra = 'Les Voies de l’Ascension';
 function binderVersion() { return binderRelease; }
 const fields={ref:'Référence',name:'Nom',rarity:'Rareté',type:'Type',tcg:'TCG',publisher:'Éditeur',illustrator:'Illustrateur',set:'Set',lang:'Langue',notes:'Notes'}, keys=['tcg','set','rarity','type','lang','publisher','illustrator'];const optionalCardLists=new Set(['publisher','illustrator']);let state,page='collection',query='',sort='binder',filters={},currentPage=1,pageSize=33;const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])), norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim(), ordered=a=>[...new Set(a)].sort((a,b)=>a.localeCompare(b,'fr',{numeric:true,sensitivity:'base'}));
@@ -5836,7 +5836,8 @@ function questRenderAction() {
   if(questActionKind(task)!=='fragments') return;
   const selectors={collection:['article'],stats:['.stat-panel, .stat-kpis > div'],journal:['.journal-panel, .journal-card, .journal-entry']};
   const candidates=systemFragmentCandidates(root,selectors[page],page);
-  const hosts=candidates.length?candidates:[banner];
+  const hosts=candidates;
+  if(!hosts.length)return;
   const day=rpgPeriod('daily');
   const icon=systemFragmentPuzzle;
   const hints=new Set();

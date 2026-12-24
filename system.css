@@ -896,14 +896,15 @@
 .b33-knowledge-track > div { height: 100%; background: var(--sys-cyan); }
 
 .system-fragment-host { position: relative; }
+.system-fragment-surface { isolation: isolate; }
 #view .b33-fragment {
   inset: auto;
   left: var(--fragment-left, 0px);
   top: var(--fragment-top, 0px);
   width: var(--fragment-width, 100%);
-  height: var(--fragment-height, min(100%, 84px));
+  height: var(--fragment-height, 100%);
   min-height: 0;
-  max-height: 84px;
+  max-height: none;
   min-width: 0;
   padding: 0;
   z-index: 20;
@@ -911,7 +912,7 @@
   background:
     linear-gradient(90deg, #0d4b5233 1px, transparent 1px) 0 0 / 11px 11px,
     linear-gradient(#0d4b5233 1px, transparent 1px) 0 0 / 11px 11px,
-    linear-gradient(145deg, #8debf1ba, #32b9c9b8) !important;
+    linear-gradient(145deg, #8debf1e8, #32b9c9eb) !important;
   box-shadow: inset 0 0 0 1px #8df9f9b3, inset 0 0 20px #0f708948;
 }
 #view .b33-fragment::after {
