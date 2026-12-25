@@ -46,8 +46,20 @@ function ascensionRepairComparison(q){
  }
  return changed;
 }
+// Replace the obsolete arithmetic task once; preserve attempts, timing and rewards.
+function ascensionRepairNumberComparison(q){
+ if(!q||q.done||q.failed||q.answerFailed||q.cadence!=='daily'||q.model!=='d-quick-inversions')return false;
+ let changed=false;
+ for(const x of q.stages||[]){
+  if(x.kind!=='answer'||x.completedAt!==null||!x.text?.startsWith('Dans cette séquence, comptez les couples où le numéro de gauche dépasse celui de droite : '))continue;
+  const fresh=ascensionModels.find(m=>m.id===q.model)?.build(ascensionSnapshot(),Date.now(),Math.random)?.stages?.[0];
+  if(!fresh)continue;
+  x.text=fresh.text;x.options=fresh.options;x.answer=fresh.answer;changed=true;
+ }
+ return changed;
+}
 function ascensionHydrate(q,now=Date.now()){
- if(!q||q.done)return false;let changed=ascensionRepairComparison(q);
+ if(!q||q.done)return false;let changed=ascensionRepairComparison(q);changed=ascensionRepairNumberComparison(q)||changed;
  for(const stage of q.stages||[]){
   if(stage.openedAt===null||stage.completedAt!==null||(!stage.dynamicCandidates?.length&&!stage.dossierSpec)||stage.hydratedAt||stage.hydrateRetry>now)continue;
   const snapshot=ascensionSnapshot();let fresh=null;

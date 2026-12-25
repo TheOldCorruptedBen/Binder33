@@ -1,6 +1,6 @@
 'use strict';
 // RELEASE START
-const RELEASE = 'c1066243ddc1c84512df';
+const RELEASE = '358aeba9e503f3714d3d';
 const REQUIRED = {
  "achievement-art.js": "sha256-MYRQra9hsIymLjMka3k/1QczqQcMc/tVWr951YyM3O0=",
  "achievements-notice.js": "sha256-lT0mt97HvPalUdIzEuRlaCzDt+x0PgH71kXQBp/DvBQ=",
@@ -11,11 +11,11 @@ const REQUIRED = {
  "artifacts.js": "sha256-oVsTuz1lN2LAG/X7OgXvnoRfMza+E4ekshFpE8fga3Y=",
  "artisans-period.js": "sha256-XGbbkDOlwCKoLYPa0wlw4WfEiJzOb1BeavwIY1XSbEg=",
  "artisans-worlds.js": "sha256-/kOwI4wixRcBEu94XbLerIuu+SgRd1vDiTv9Tm3dkO0=",
- "ascension-adapter.js": "sha256-4CM4fckqUw+DxuQXi2XLYiOSoh+sHzFq0aPvIzi1wBo=",
+ "ascension-adapter.js": "sha256-aSOQ+LxitZUUypnOVURO3Qjiwc/LBplceKKC6bdWEeo=",
  "ascension-engine.js": "sha256-Awvb3MlWu9knrUCziQmke4HyRiH7wJ+2rC8ZnrsraY8=",
- "ascension-models.js": "sha256-ECHmCQbYvZz7LsrhWRpNI/qEg0FDTMpSpbr+7/WieBk=",
+ "ascension-models.js": "sha256-fRGB0o8p+joclRbvgguletyc0g6kFU4d4HHNSBFbHGw=",
  "ascension-v3.12.0-release.json": "sha256-J7nGT/FQBBPT5jQ3bCqfA1XUgDaOMVqQWx6bNlWfMHs=",
- "binder-app.js": "sha256-TQoUSOJV8wKLtx+4AReGbtxH2Rl1bWICCHRslB6kgrQ=",
+ "binder-app.js": "sha256-+W494nfmPXmKKAiNUla7fFuB1u8HL62/KmojyIFwTsQ=",
  "binder-folds.js": "sha256-daWH0IARdaQBnX//CNWi9VcwvdYGy5wI4aGKTLqW4z8=",
  "binder-integrity.js": "sha256-+cS8Y0aYMvhncwS/CmGOCZeym1kPvTq+IT4mkbr4i9M=",
  "binder-navigation.js": "sha256-8qSaY6TOV0h9pc6m1CynZtWIFnmFDXhqKrDQyjZ9+Y4=",
@@ -33,7 +33,7 @@ const REQUIRED = {
  "constellations.js": "sha256-Oy/Ipub0jogVxurGiMFcat4hhs/IUS4KaQ8yfwQvXx8=",
  "exploration-mission.js": "sha256-5jF03mEh0LkZze07biYApYQkMw1cLiNJnVvByUKGXTw=",
  "icon.png": "sha256-jN8mEjlVTNJTsdZ+46CqFL+381yp8oGy3AVFY6XLgqE=",
- "index.html": "sha256-aGMaBC1swucvt5MijcfJT4dmxsVipGuMrMEkjsRTNfU=",
+ "index.html": "sha256-HfbOpVM43p4AmLWRFOAJHyrVdcgz1Rc34dDMsBYf6nc=",
  "journal-capsules.js": "sha256-OnP1Puqnce4RP4YTfrzPdtzxBF07uLE7egBdWwJFxZs=",
  "journal-chronicles.js": "sha256-9X7jKH7dz4q4GJobPOTnOe42vhWAhJ3M9c1zekg8AGQ=",
  "journal-discoveries.js": "sha256-Ox43X/Wc9yg1js3fX1x5UJXGYfCxjkOn1FtWtVaM1Mw=",
