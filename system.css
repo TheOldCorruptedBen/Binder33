@@ -1091,3 +1091,16 @@
 }
 
 .rpg-quest-objective[data-objective-state="failed"] .rpg-check { color: #ff8c9c; }
+
+/* Class judgment: one card silhouette per required acquisition. */
+.class-card-progress{display:flex;flex-wrap:wrap;gap:14px;margin:20px 0 24px;align-items:center}
+.class-card-slot{display:block;width:52px;height:72px;color:#527078;background:#07191e80;border-radius:6px;position:relative}
+.class-card-slot svg{display:block;width:100%;height:100%;stroke:currentColor;stroke-width:1;stroke-linecap:round;stroke-linejoin:round}
+.class-card-slot svg path{opacity:.3}
+.class-card-slot.is-filled{color:#5ce9d5;background:linear-gradient(145deg,#256d6a80,#11373f);box-shadow:0 0 14px #5ce9d52b,inset 0 0 12px #5ce9d51a}
+.class-card-slot.is-filled svg path{opacity:1}
+.class-card-slot.is-new{animation:class-card-arrival .65s ease-out}
+.class-card-progress.is-complete .class-card-slot{animation:class-card-revelation .9s ease-out}
+@keyframes class-card-arrival{from{opacity:.25;transform:translateY(7px) scale(.93)}to{opacity:1;transform:none}}
+@keyframes class-card-revelation{50%{box-shadow:0 0 22px #5ce9d580,inset 0 0 16px #5ce9d540}}
+@media(prefers-reduced-motion:reduce){.class-card-slot.is-new,.class-card-progress.is-complete .class-card-slot{animation:none}}

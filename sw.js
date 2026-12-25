@@ -1,6 +1,6 @@
 'use strict';
 // RELEASE START
-const RELEASE = 'f485b38d77f6e3caed9b';
+const RELEASE = 'c1066243ddc1c84512df';
 const REQUIRED = {
  "achievement-art.js": "sha256-MYRQra9hsIymLjMka3k/1QczqQcMc/tVWr951YyM3O0=",
  "achievements-notice.js": "sha256-lT0mt97HvPalUdIzEuRlaCzDt+x0PgH71kXQBp/DvBQ=",
@@ -15,12 +15,12 @@ const REQUIRED = {
  "ascension-engine.js": "sha256-Awvb3MlWu9knrUCziQmke4HyRiH7wJ+2rC8ZnrsraY8=",
  "ascension-models.js": "sha256-ECHmCQbYvZz7LsrhWRpNI/qEg0FDTMpSpbr+7/WieBk=",
  "ascension-v3.12.0-release.json": "sha256-J7nGT/FQBBPT5jQ3bCqfA1XUgDaOMVqQWx6bNlWfMHs=",
- "binder-app.js": "sha256-bxUDVkft2G4cjuv3IMCFoyHR5cUmSzHHiUugig3pXrQ=",
+ "binder-app.js": "sha256-TQoUSOJV8wKLtx+4AReGbtxH2Rl1bWICCHRslB6kgrQ=",
  "binder-folds.js": "sha256-daWH0IARdaQBnX//CNWi9VcwvdYGy5wI4aGKTLqW4z8=",
  "binder-integrity.js": "sha256-+cS8Y0aYMvhncwS/CmGOCZeym1kPvTq+IT4mkbr4i9M=",
  "binder-navigation.js": "sha256-8qSaY6TOV0h9pc6m1CynZtWIFnmFDXhqKrDQyjZ9+Y4=",
  "binder-storage.js": "sha256-mORSvif62WgrBf5UoNsnMBi2mmWsw/D2SZjBtWQZ1Uo=",
- "binder-styles.css": "sha256-5CT5vE8DzfNuALnFQNSb4zkBbWkWc4If8BfUHygVdYo=",
+ "binder-styles.css": "sha256-IU1a2p5nAtim3dA2gQww41yHchWM+qszRQUG7m9Rseg=",
  "binder-viewport.js": "sha256-0qThfIG2kxOH8se57ngyWXCV3LVtO9ZOPIjs6/1XC48=",
  "card-list.js": "sha256-HZaa+4OoxU+tgQCQvIa5iIoLAX2k0iVSEAMrlNkeUvE=",
  "cards.json": "sha256-T1PNoYwrqgwDVLtfmj7L5e0Sq02OEbqHPC8RFhICuUU=",
@@ -33,7 +33,7 @@ const REQUIRED = {
  "constellations.js": "sha256-Oy/Ipub0jogVxurGiMFcat4hhs/IUS4KaQ8yfwQvXx8=",
  "exploration-mission.js": "sha256-5jF03mEh0LkZze07biYApYQkMw1cLiNJnVvByUKGXTw=",
  "icon.png": "sha256-jN8mEjlVTNJTsdZ+46CqFL+381yp8oGy3AVFY6XLgqE=",
- "index.html": "sha256-EtVJXdCinnycZwZ8XR8WvSzGeuOy2kp6XOP9x3o9Ydk=",
+ "index.html": "sha256-aGMaBC1swucvt5MijcfJT4dmxsVipGuMrMEkjsRTNfU=",
  "journal-capsules.js": "sha256-OnP1Puqnce4RP4YTfrzPdtzxBF07uLE7egBdWwJFxZs=",
  "journal-chronicles.js": "sha256-9X7jKH7dz4q4GJobPOTnOe42vhWAhJ3M9c1zekg8AGQ=",
  "journal-discoveries.js": "sha256-Ox43X/Wc9yg1js3fX1x5UJXGYfCxjkOn1FtWtVaM1Mw=",
