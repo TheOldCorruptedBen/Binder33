@@ -18,7 +18,7 @@ function companionDate(value){
 }
 function companionRoleCounts(person){
  const cards='<rect x="7" y="6" width="12" height="15" rx="1.5"/><path d="M4 17V4a1 1 0 0 1 1-1h10m-5 8h6m-6 4h4"/>';
- const counts=[[cards,person.gifts.length,'Cartes offertes'],[collectionOriginIcons.get('booster'),person.guides.length,'Découvertes guidées']].filter(([,n])=>n>0);
+ const counts=[[cards,person.gifts.length,'Cartes offertes'],[collectionOriginIcons.get('booster'),person.guides.length,'Découvertes guidées'],[collectionOriginIcons.get('trade_nomad'),person.trades?.length||0,'Cartes échangées']].filter(([,n])=>n>0);
  if(!counts.length)return '';
  return `<small class="route-role-counts">${counts.map(([icon,n,label])=>`<span role="img" aria-label="${label} : ${companionFigure(n)}"><svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg>${companionFigure(n)}</span>`).join('')}</small>`;
 }
@@ -93,6 +93,7 @@ function companionRouteList(model){
  const cohortLabel=person=>person.cohort==='first-discovery'?'Première contribution connue':person.cohort==='known'?'De retour':'Historique indéterminé';
  const partialScores=monthly&&people.some(person=>person.scorePartial);
  return `${summary}
+ ${people.some(p=>p.trades?.length)?`<p class="route-muted">${atlasPlural(people.reduce((n,p)=>n+(p.trades?.length||0),0),'carte échangée')} · contribution à ${monthly?'leur Rayonnement':'leur Influence'} pondérée à 50 % d’un don.</p>`:''}
  ${monthly?`<p class="route-muted route-period-note">${cohorts[0]} nouveaux · ${cohorts[1]} de retour${cohorts[2]?` · ${cohorts[2]} indéterminés`:''}${partial?' · Attributions partielles':''}</p>`:
   thronePanel({...x,reigns},contributorCounts(),global.find(p=>p.key===norm(x.leader)))}
  ${monthly?companionMonthlyThrone(model,reigns):''}
@@ -140,15 +141,15 @@ function companionFormula(person,monthly=false){
  const guided=companionInfluenceWeights.guide;
  return `<details data-stat-fold="companion-formula-${esc(person.key)}" ${openStatSections.has('companion-formula-'+person.key)?'open':''}>
  <summary>Comprendre le calcul ${monthly?'du Rayonnement':'de l’Influence'}</summary>
- <p>Pour chaque pilier, le barème est d’abord appliqué aux cartes offertes. Les découvertes guidées ajoutent ${companionFigure(guided*100)} % des points qu’elles apporteraient si elles étaient aussi des cartes offertes. Le calcul est F(A) + ${companionFigure(guided)} × [F(A + G) − F(A)], où F est le barème, A les apports directs et G les apports guidés.</p>
+ <p>Pour chaque pilier, les dons comptent à 100 %, les Trades nomades associés à ce compagnon à 50 % et les découvertes guidées à ${companionFigure(guided*100)} %. Le barème F s’applique dans cet ordre : F(A) + 0,5 × [F(A + T) − F(A)] + ${String(guided).replace('.',',')} × [F(A + T + G) − F(A + T)], où A représente les dons, T les échanges et G les guidages.</p>
  <p>Chaque pilier est arrondi au dixième avant addition. <code>ln</code> désigne le logarithme naturel, qui réduit progressivement le gain de chaque apport supplémentaire.</p>
  <dl class="route-facts">
  <div><dt>Contribution</dt><dd>8 × ln(1 + N), où N est le nombre de participations</dd></div>
  <div><dt>Prestige</dt><dd>18 × P ÷ (P + 30), où P est le Prestige cumulé des cartes prises en compte</dd></div>
  <div><dt>Découverte</dt><dd>6 × ln(1 + D). Une première découverte prouvée vaut 2 pour un TCG, 1,3 pour un set, 1 pour une langue, une rareté, un type ou une couleur.</dd></div>
- <div><dt>Diversité</dt><dd>6 × ln(1 + V ÷ 3), où V additionne les TCG, sets, langues, raretés, types et couleurs distincts. Une caractéristique commune compte une seule fois du côté des cartes offertes.</dd></div>
- ${monthly?'<div><dt>Présence</dt><dd>3 × ln(1 + J), avec le même quart du gain marginal pour les jours exclusivement guidés. Une journée mixte compte une seule fois, comme journée avec offrande.</dd></div>':
- '<div><dt>Fidélité</dt><dd>6 × ln(1 + max(0, M − 1)), où M est le nombre de mois civils distincts avec une participation datée. Un mois mixte compte du côté des cartes offertes.</dd></div>'}</dl>
+ <div><dt>Diversité</dt><dd>6 × ln(1 + V ÷ 3), où V additionne les TCG, sets, langues, raretés, types et couleurs distincts. Une caractéristique commune compte une seule fois, en priorité comme don, puis échange, puis guidage.</dd></div>
+ ${monthly?'<div><dt>Présence</dt><dd>3 × ln(1 + J), avec la même pondération pour les jours avec échange (50 %) ou guidage (25 %). Une journée mixte compte une seule fois selon le rôle le plus fort.</dd></div>':
+ '<div><dt>Fidélité</dt><dd>6 × ln(1 + max(0, M − 1)), où M est le nombre de mois civils distincts avec une participation datée. Un mois mixte compte une seule fois : don en priorité, puis échange (50 %), puis guidage (25 %).</dd></div>'}</dl>
  <p>Chaque axe du radar utilise la même échelle, points ÷ (points + 15). Quinze points atteignent la moitié de l’axe. Les dates ou premières découvertes incertaines restent sans attribution.</p>
  </details>`;
 }
@@ -161,7 +162,7 @@ function companionJewel(card,title='Le Joyau du Compagnon',cardAttribute='data-r
  <span class="route-jewel-score">${prestigeMark(value)}</span>${companionArrow}</button></section>`;
 }
 function companionProfile(person,model){
- const {name,key,gifts,guides,dimensions,score}=person,{monthly}=model;
+ const {name,key,gifts,guides,trades=[],dimensions,score}=person,{monthly}=model;
  const fixed=model.permanent.get(key)||{name,key,profiles:[],dates:[],gifts:[]};
  const {arrival,first,last,firstGuide}=fixed;
  const x=state.companions,reigns=x.reigns.filter(r=>norm(r.name)===key);
@@ -169,12 +170,13 @@ function companionProfile(person,model){
  const feats=[...new Map(fixed.profiles.flatMap(p=>companionFeats(p.name,fixed.gifts.length,x)).filter(f=>earned.has(f.id)).map(f=>[f.id,f])).values()];
  const history=companionTitleHistory(fixed.profile);
  const facts=[['Arrivée dans l’Expédition',companionDate(arrival?.founder?null:arrival?.day||first)]];
- const uncertain=fixed.dates.length<fixed.gifts.length+(fixed.guides?.length||0);
+ const uncertain=fixed.dates.length<fixed.gifts.length+(fixed.guides?.length||0)+(fixed.trades?.length||0);
  if(first)facts.push([uncertain?'Première contribution datée':'Première contribution',companionDate(first)]);
  if(last)facts.push([uncertain?'Dernière contribution datée':'Dernière contribution',companionDate(last)]);
  if(firstGuide)facts.push(['Première contribution guidée datée',companionDate(firstGuide)]);
  const counts=[gifts.length,dimensions[0].size,dimensions[1].size,guides.length];
  const labels=['Cartes offertes','TCG','Sets','Cartes guidées'];
+ if(trades.length){counts.push(trades.length);labels.push('Cartes échangées');}
  if(monthly){counts.push(person.presence);labels.push('Jours de présence');}
  const prestige=person.giftPrestige||companionGiftPrestige(gifts,model.prestige);
  const share=model.partial?null:statsMeasures.proportion(gifts.length,model.giftTotal);
@@ -189,7 +191,7 @@ function companionProfile(person,model){
  <h2 tabindex="-1">${esc(name)}</h2>${companionTitleMarkup(fixed)}<div class="route-influence-total${monthly?' route-radiance':''}"><strong>${scoreText}</strong><span>${indicator}</span></div></header>`;
  return chapter+`<section class="stat-panel atlas-section"><h3>Bilan individuel</h3>
  <div class="route-profile-kpis stat-kpis">${companionMetrics(counts,labels).join('')}</div>
- ${monthly&&!gifts.length&&!guides.length?`<p class="route-muted">${model.partial?'Aucune contribution attribuable dans les traces disponibles.':'Aucune contribution durant ce mois.'}</p>`:''}
+ ${monthly&&!gifts.length&&!guides.length&&!trades.length?`<p class="route-muted">${model.partial?'Aucune contribution attribuable dans les traces disponibles.':'Aucune contribution durant ce mois.'}</p>`:''}
  ${statMetricTiles([
   {label:'Part des offrandes',value:share===null?'Indisponible':statPercent(share),icon:'cards',share},
   {label:'Prestige des offrandes',value:prestige.total===null?'Indisponible':(prestige.complete?'':'≥ ')+prestigeMark(prestige.total),icon:'prestige'},
@@ -199,7 +201,7 @@ function companionProfile(person,model){
    value:discovery===null?'Indéterminé':(monthly&&model.discovery.indeterminate?'≥ ':'')+companionFigure(discovery),icon:'discovery'}
  ])}
  ${monthly&&model.prestige.basis==='live'&&gifts.length?'<p class="route-muted">Prestige évalué avec le barème actuel.</p>':''}
- <div class="route-actions">${companionScopeLink(gifts,'Voir les cartes offertes',scope)}${companionScopeLink(guides,'Voir les cartes guidées',scope)}</div>
+ <div class="route-actions">${companionScopeLink(gifts,'Voir les cartes offertes',scope)}${companionScopeLink(guides,'Voir les cartes guidées',scope)}${companionScopeLink(trades,'Voir les cartes échangées',scope)}</div>
  ${companionExplorations(person,model)}</section>
  <section class="stat-panel atlas-section${monthly?' route-radiance':''}" data-atlas-animate="radar"><h3>Profil ${monthly?'de Rayonnement':'d’Influence'}</h3>
  ${companionRadar(person,axis)}
@@ -222,11 +224,11 @@ function companionRouteMarkup(context=statsTemporalContext()){
  const selected=companionSelected&&model.people.find(p=>p.key===companionSelected);
  const fixed=companionSelected&&(model.permanent.get(companionSelected)||
   (companionFocusedName&&norm(companionFocusedName)===companionSelected?{
-   key:companionSelected,name:companionFocusedName,profiles:[],dates:[],gifts:[],guides:[],
+   key:companionSelected,name:companionFocusedName,profiles:[],dates:[],gifts:[],guides:[],trades:[],
    dimensions:companionFeatures.map(()=>new Set()),pillars:Array(5).fill(null),score:null,discovery:null
   }:null));
  const inactive=model.monthly&&fixed?{
-  ...fixed,gifts:[],guides:[],dimensions:companionFeatures.map(()=>new Set()),
+  ...fixed,gifts:[],guides:[],trades:[],dimensions:companionFeatures.map(()=>new Set()),
   presence:0,discovery:model.partial?null:0,score:model.partial?null:0,
   pillars:Array(5).fill(model.partial?null:0),scorePartial:model.partial
  }:null;

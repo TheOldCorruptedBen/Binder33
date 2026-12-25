@@ -70,7 +70,7 @@ function chronicleCapsule(){
  return {version:renownVersion,summary,exploration,longestMinutes,renown:Object.fromEntries(shops.map(row=>['shop:'+row.key,row.score]))};
 }
 
-const chronicleOriginColors={personal:'#83baff',gift:'#b493f0',anonymous:'#806ca7',unknown:'#827985',
+const chronicleOriginColors={trade:'#b58ae8',personal:'#83baff',gift:'#b493f0',anonymous:'#806ca7',unknown:'#827985',
  purchase:'#87b8ef',bulk:'#648fcb',booster:'#7ac3b2'};
 
 function chronicleOriginScope(cards,label,source){

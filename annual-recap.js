@@ -36,7 +36,7 @@ function annualFields() {
     colors:cardColors,
     years:c=>Number(c.year)>0?[String(c.year)]:[],
     decades:c=>Number(c.year)>0?[Math.floor(Number(c.year)/10)*10+'–'+(Math.floor(Number(c.year)/10)*10+9)]:[],
-    origins:c=>anonymousGift(c)?[]:[originStatDefs.find(([key])=>key===(anonymousGift(c)?'anonymous':c.origin))?.[1]],
+    origins:c=>anonymousGift(c)?[]:[originStatDefs.find(([key])=>key===originStatKey(c))?.[1]],
     shops:c=>[c.shop],
     companions:c=>[companionArrivalName(c)]
   };

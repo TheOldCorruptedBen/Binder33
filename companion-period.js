@@ -14,9 +14,9 @@ function companionRecordedRole(card){
  const origin=card.origin||
   (norm(card.donor)&&!norm(card.boosterChooser)?'gift':norm(card.boosterChooser)&&!norm(card.donor)?'booster':null);
  if(!origin)return null;
- const role=origin==='gift'?'gift':origin==='booster'?'guide':'other';
+ const role=origin==='gift'?'gift':origin==='trade_nomad'?'trade':origin==='booster'?'guide':'other';
  if(role==='other')return {role,name:''};
- const field=role==='gift'?'donor':'boosterChooser';
+ const field=role==='gift'||role==='trade'?'donor':'boosterChooser';
  if(card[field]==null)return null;
  return {role,name:String(card[field]).trim()};
 }
@@ -36,10 +36,10 @@ function companionPeriodRoles(rows,permanent){
    continue;
   }
   const key=norm(role.name),fixed=permanent.get(key);
-  if(!people.has(key))people.set(key,{key,name:fixed?.name||role.name,gifts:[],guides:[],giftDays:new Set(),guideDays:new Set(),fixed});
-  const person=people.get(key),gift=role.role==='gift';
-  (gift?person.gifts:person.guides).push(card);
-  if(row.time?.day)(gift?person.giftDays:person.guideDays).add(row.time.day);
+  if(!people.has(key))people.set(key,{key,name:fixed?.name||role.name,gifts:[],guides:[],trades:[],giftDays:new Set(),guideDays:new Set(),tradeDays:new Set(),fixed});
+  const person=people.get(key),kind=role.role==='gift'?'gift':role.role==='trade'?'trade':'guide';
+  person[kind==='gift'?'gifts':kind==='trade'?'trades':'guides'].push(card);
+  if(row.time?.day)person[kind+'Days'].add(row.time.day);
  }
  return {people,anonymous,unknown};
 }
@@ -62,7 +62,7 @@ function companionDiscoveryAttribution(history){
  const categories=dimensions.map((name,index)=>{
   const dimension=atlasPeriodDimensions[name];
   const result=statsClassifyFeatures(history,card=>atlasFeatureKeys(dimension,card));
-  let gifts=0,guides=0,proven=0,indeterminate=!result.complete;
+  let gifts=0,guides=0,trades=0,proven=0,indeterminate=!result.complete;
   for(const group of result.groups){
    if(group.kind==='known')continue;
    if(group.kind==='undetermined'){indeterminate=true;continue}
@@ -74,21 +74,22 @@ function companionDiscoveryAttribution(history){
    const [key]=actors;
    if(!key)continue;
    const gift=roles.some(role=>role.role==='gift');
-   const prior=results.get(key)||{gift:0,guide:0,keys:0};
-   prior[gift?'gift':'guide']+=companionDiscoveryWeights[index];
+   const role=gift?'gift':roles.some(role=>role.role==='trade')?'trade':'guide';
+   const prior=results.get(key)||{gift:0,guide:0,trade:0,keys:0};
+   prior[role]+=companionDiscoveryWeights[index];
    prior.keys++;
    results.set(key,prior);
    if(gift)gifts++;
+   else if(role==='trade')trades++;
    else guides++;
   }
-  return {name,gifts,guides,proven,indeterminate};
+  return {name,gifts,guides,trades,proven,indeterminate};
  });
  return {results,categories,indeterminate:categories.some(row=>row.indeterminate)};
 }
 
-function companionPresence(giftDays,guideDays){
- const guidesOnly=[...guideDays].filter(day=>!giftDays.has(day)).length;
- return companionRolePoints(n=>3*Math.log1p(n),[giftDays.size,guidesOnly]);
+function companionPresence(giftDays,guideDays,tradeDays=new Set()){
+ return companionRolePoints(n=>3*Math.log1p(n),companionRoleCountsFor([giftDays,guideDays,tradeDays]));
 }
 
 function companionGiftPrestige(cards,values){
@@ -110,35 +111,31 @@ function companionPeriodTotals(roles){
 }
 
 function companionMonthPerson(person,prestige,discovery,partialRole,cohort){
- const {gifts,guides,giftDays,guideDays,key}=person;
- const dimensions=companionFeatures.map(()=>new Set()),direct=companionFeatures.map(()=>new Set());
+ const {gifts,guides,trades,giftDays,guideDays,tradeDays,key}=person;
+ const dimensions=companionFeatures.map(()=>new Set());
+ const roles=[gifts,guides,trades],roleDimensions=roles.map(()=>companionFeatures.map(()=>new Set()));
  let missingFeatures=false;
- for(const [cards,gift] of [[gifts,true],[guides,false]])for(const card of cards){
-  for(const [index,name] of companionFeatures.entries()){
-   const definition=atlasPeriodDimensions[name==='colors'?'color':name];
-   const values=atlasFeatureKeys(definition,card);
-   if(values===null){missingFeatures=true;continue}
-   for(const value of values){
-    dimensions[index].add(value);
-    if(gift)direct[index].add(value);
-   }
+ for(const [role,cards] of roles.entries())for(const card of cards){
+  for(const [i,name] of companionFeatures.entries()){
+   const values=atlasFeatureKeys(atlasPeriodDimensions[name==='colors'?'color':name],card);
+   if(values===null){missingFeatures=true;continue;}
+   for(const value of values){dimensions[i].add(value);roleDimensions[role][i].add(value);}
   }
  }
- const count=groups=>statsMeasures.sum(groups.map(group=>group.size));
- const giftPrestige=companionGiftPrestige(gifts,prestige),guidePrestige=companionGiftPrestige(guides,prestige);
- const credit=discovery.results.get(key);
+ const values=roles.map(cards=>companionGiftPrestige(cards,prestige)),giftPrestige=values[0];
+ const credit=discovery.results.get(key),variety=companionRoleVariety(roleDimensions);
  const pillars=companionContributionPillars({
-  contributions:[gifts.length,guides.length],
-  prestige:giftPrestige.complete&&guidePrestige.complete?[giftPrestige.total,guidePrestige.total]:null,
-  discoveries:credit||!discovery.indeterminate?[credit?.gift||0,credit?.guide||0]:null,
-  variety:!missingFeatures||count(dimensions)>0?[count(direct),count(dimensions)-count(direct)]:null
+  contributions:roles.map(cards=>cards.length),
+  prestige:values.every(value=>value.complete)?values.map(value=>value.total):null,
+  discoveries:credit||!discovery.indeterminate?[credit?.gift||0,credit?.guide||0,credit?.trade||0]:null,
+  variety:!missingFeatures||variety.some(Boolean)?variety:null
  });
- pillars.push(companionPresence(giftDays,guideDays));
+ pillars.push(companionPresence(giftDays,guideDays,tradeDays));
  const partial=[partialRole,partialRole,discovery.indeterminate,missingFeatures||partialRole,partialRole];
  const score=statsMeasures.sum(pillars.filter(Number.isFinite));
  return {...person,profile:person.fixed?.profile,dimensions,pillars,partial,score,
   scorePartial:pillars.some(value=>value===null)||partial.some(Boolean),
-  presence:new Set([...giftDays,...guideDays]).size,
+  presence:new Set([...giftDays,...guideDays,...tradeDays]).size,
   discovery:credit?.keys??(discovery.indeterminate?null:0),cohort,giftPrestige};
 }
 
@@ -235,6 +232,8 @@ function companionPreview(context){
  const [active,gifts,,guided]=model.totals;
  const values=[[active,model.monthly?'Compagnon actif':'Compagnon',model.monthly?'Compagnons actifs':'Compagnons'],
   [gifts,'offrande','offrandes'],[guided,'carte guidée','cartes guidées']];
+ const traded=model.people.reduce((sum,p)=>sum+(p.trades?.length||0),0);
+ if(traded)values.push([traded,'carte échangée','cartes échangées']);
  return values.map(([count,one,many])=>model.partial&&!count?'Indisponible':(model.partial?'≥ ':'')+atlasPlural(count,one,many));
 }
 
@@ -253,8 +252,8 @@ function companionArchiveModel(person,model){
 function companionContributionMarkup(person,model){
  const archive=companionArchiveModel(person,model);
  if(!archive)return '';
- const {gifts,guides,total,jewel}=archive,cards=[...gifts,...guides];
- const fields=[['Offrandes',gifts.length],['Cartes guidées',guides.length],
+ const {gifts,guides,trades=[],total,jewel}=archive,cards=[...gifts,...guides,...trades];
+ const fields=[['Offrandes',gifts.length],['Cartes guidées',guides.length],['Cartes échangées',trades.length],
   ['TCG représentés',atlasFeatureGroups(cards,atlasPeriodDimensions.tcg).groups.length],
   ['Éditions représentées',atlasFeatureGroups(cards,atlasPeriodDimensions.set).groups.length]];
  return `<section class="stat-panel atlas-section route-archives"><h3>L’Héritage des Archives perdues</h3>
@@ -262,7 +261,7 @@ function companionContributionMarkup(person,model){
   <p>Prestige conservé des offrandes · ${total===null?'Indisponible':prestigeMark(total)}</p>
   ${jewel?companionJewel(jewel.card,'Joyau des Archives','data-route-jewel',jewel.value):''}
   <div class="route-actions">${companionScopeLink(gifts,'Voir les offrandes des Archives','archives')}
-   ${companionScopeLink(guides,'Voir les cartes guidées des Archives','archives')}</div>
+   ${companionScopeLink(guides,'Voir les cartes guidées des Archives','archives')}${companionScopeLink(trades,'Voir les cartes échangées des Archives','archives')}</div>
  </section>`;
 }
 
@@ -275,13 +274,13 @@ function companionImprint(model){
  const prestigeShare=ratio(total.total,model.prestige.total,model.prestige.complete&&!model.partial&&total.complete);
  const share=(label,value)=>value===null?'':`<div><div class="route-imprint-line"><span>${label}</span>
   <strong>${statPercent(value)}</strong></div>${atlasMeter(value)}</div>`;
- const discoveries=world.filter(row=>row.gifts||row.guides);
+ const discoveries=world.filter(row=>row.gifts||row.guides||row.trades);
  const shares=share('Part des cartes offertes',cardShare)+share('Part du Prestige des offrandes',prestigeShare);
  if(!shares&&!discoveries.length)return '';
  return `<div class="route-imprint">${shares}
   ${discoveries.length?`<details data-stat-fold="companion-firsts"><summary>Premières découvertes attribuées</summary>
    <div class="route-facts">${discoveries.map(row=>`<div><dt>${row.name==='tcg'?'TCG':'Éditions'}</dt>
-    <dd>${row.gifts} par offrande · ${row.guides} avec un guide</dd></div>`).join('')}</div>
+    <dd>${row.gifts} par offrande · ${row.guides} avec un guide${row.trades?' · '+row.trades+' par échange':''}</dd></div>`).join('')}</div>
   </details>`:''}</div>`;
 }
 

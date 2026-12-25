@@ -1,8 +1,8 @@
 const companionPillars=['Contribution','Prestige','Découverte','Diversité','Fidélité'];
 const companionFeatures=['tcg','set','lang','rarity','type','colors'];
 const companionDiscoveryWeights=[2,1.3,1,1,1,1];
-const companionInfluenceVersion=2;
-const companionInfluenceWeights={gift:1,guide:.25};
+const companionInfluenceVersion=3;
+const companionInfluenceWeights={gift:1,trade:.5,guide:.25};
 let companionRouteModel,companionRouteData,companionRouteCardCount=-1,companionRouteJournal;
 let companionSelected='',companionScroll=0,companionReturn=null,companionMode='gifts';
 const companionTitleFlashes=new Set();
@@ -56,7 +56,7 @@ function companionHistory() {
      if(!value||seen[index].has(value))continue;
      const group=novelties[index];
      if(!group.has(value))group.set(value,[]);
-     group.get(value).push({actor,guide:current?.origin==='booster'});
+     group.get(value).push({actor,role:current?.origin==='booster'?'guide':current?.origin==='trade_nomad'?'trade':'gift'});
     }
    });
   }while(i<ordered.length&&sameMoment(first,ordered[i]));
@@ -66,10 +66,11 @@ function companionHistory() {
     const claim=claims[0];
     if(unreliable[index]||!claim.actor||claims.some(other=>other.actor!==claim.actor))continue;
     const weight=companionDiscoveryWeights[index];
-    const totals=discovery.get(claim.actor)||{gift:0,guide:0,legacy:0};
-    totals[claims.some(other=>!other.guide)?'gift':'guide']+=weight;
+    const totals=discovery.get(claim.actor)||{gift:0,guide:0,trade:0,legacy:0};
+    const role=claims.some(other=>other.role==='gift')?'gift':claims.some(other=>other.role==='trade')?'trade':'guide';
+    totals[role]+=weight;
     // Keep the existing discovery input to honorary titles independent of the score.
-    totals.legacy+=weight*(claim.guide ? .75 : 1);
+    totals.legacy+=weight*(claim.role==='guide'?.75:claim.role==='trade'?.5:1);
     discovery.set(claim.actor,totals);
    }
   });
@@ -79,10 +80,11 @@ function companionHistory() {
 
 function companionRolePoints(curve,values){
  if(!values)return null;
- const [gifts,guides]=values;
- const direct=curve(gifts);
- const guided=(curve(gifts+guides)-direct)*companionInfluenceWeights.guide;
- return Math.round((direct*companionInfluenceWeights.gift+guided)*10);
+ const [gifts,guides,trades=0]=values;
+ const direct=curve(gifts),exchanged=curve(gifts+trades);
+ const traded=(exchanged-direct)*companionInfluenceWeights.trade;
+ const guided=(curve(gifts+trades+guides)-exchanged)*companionInfluenceWeights.guide;
+ return Math.round((direct*companionInfluenceWeights.gift+traded+guided)*10);
 }
 
 function companionContributionPillars({contributions,prestige,discoveries,variety}){
@@ -99,54 +101,57 @@ function companionInfluence(inputs){
   companionRolePoints(n=>6*Math.log1p(Math.max(0,n-1)),inputs.months)];
 }
 
+// A shared feature or month belongs to the strongest contributing role.
+function companionRoleCountsFor(groups){
+ const [gifts,guides,trades]=groups;
+ return [gifts.size,[...guides].filter(v=>!gifts.has(v)&&!trades.has(v)).length,
+  [...trades].filter(v=>!gifts.has(v)).length];
+}
+function companionRoleVariety(groups){
+ return companionFeatures.reduce((totals,_,i)=>{
+  const counts=companionRoleCountsFor(groups.map(group=>group[i]));
+  return totals.map((n,j)=>n+counts[j]);
+ },[0,0,0]);
+}
 function companionRouteRows() {
  const x=state.companions,history=companionHistory(),people=new Map(),value=prestigeValuesFor();
  const ensure=name=>{
   const key=norm(name);
   if(!key)return null;
-  if(!people.has(key))people.set(key,{key,name,gifts:[],guides:[],profiles:[],dimensions:companionFeatures.map(()=>new Set()),giftDimensions:companionFeatures.map(()=>new Set()),dates:[],guidedDays:[]});
+  if(!people.has(key))people.set(key,{key,name,gifts:[],guides:[],trades:[],profiles:[],dimensions:companionFeatures.map(()=>new Set()),dates:[],guidedDays:[]});
   return people.get(key);
  };
  for(const profile of x.profiles||[])ensure(profile.name)?.profiles.push(profile);
  for(const card of state.cards){
-  const name=companionArrivalName(card),person=ensure(name);
+  const person=ensure(companionArrivalName(card));
   if(!person)continue;
-  const guide=card.origin==='booster';
-  (guide?person.guides:person.gifts).push(card);
-  companionFeatureValues(card).forEach((values,i)=>{
-   for(const value of values.filter(Boolean)){
-    person.dimensions[i].add(value);
-    if(!guide)person.giftDimensions[i].add(value);
-   }
-  });
+  const role=card.origin==='booster'?'guides':card.origin==='trade_nomad'?'trades':'gifts';
+  person[role].push(card);
+  companionFeatureValues(card).forEach((values,i)=>{for(const v of values.filter(Boolean))person.dimensions[i].add(v)});
   const day=history.dates.get(String(card.id));
-  if(day){
-   person.dates.push(day);
-   if(guide)person.guidedDays.push(day);
-  }
+  if(day){person.dates.push(day);if(role==='guides')person.guidedDays.push(day);}
  }
  for(const person of people.values()){
-  const {key,gifts,guides,dimensions,giftDimensions,dates,guidedDays}=person;
-  const owner=person.profiles.find(p=>p.routeId)||person.profiles[0];
-  person.profile=owner;
+  const {key,gifts,guides,trades,dates,guidedDays}=person;
+  person.profile=person.profiles.find(p=>p.routeId)||person.profiles[0];
   person.arrival=history.arrivals.get(key);
-  person.first=dates.sort()[0];
-  person.last=dates.at(-1);
-  person.firstGuide=guidedDays.sort()[0];
-  const months=new Set(dates.map(day=>day.slice(0,7)));
-  const giftMonths=new Set(gifts.map(card=>history.dates.get(String(card.id))?.slice(0,7)).filter(Boolean));
+  person.first=dates.sort()[0];person.last=dates.at(-1);person.firstGuide=guidedDays.sort()[0];
+  const roles=[gifts,guides,trades];
+  const dimensions=roles.map(cards=>{
+   const groups=companionFeatures.map(()=>new Set());
+   for(const card of cards)companionFeatureValues(card).forEach((values,i)=>{for(const v of values.filter(Boolean))groups[i].add(v)});
+   return groups;
+  });
+  const months=roles.map(cards=>new Set(cards.map(card=>history.dates.get(String(card.id))?.slice(0,7)).filter(Boolean)));
   const discovery=history.discovery.get(key);
-  person.months=months.size;
+  person.months=new Set(dates.map(day=>day.slice(0,7))).size;
   person.discovery=discovery?.legacy||0;
   person.jewel=prestigeRanked(gifts,value)[0]?.card;
-  const count=groups=>groups.reduce((n,values)=>n+values.size,0);
-  const giftVariety=count(giftDimensions);
   person.pillars=companionInfluence({
-   contributions:[gifts.length,guides.length],
-   prestige:[gifts,guides].map(cards=>cards.reduce((sum,card)=>sum+value(card),0)),
-   discoveries:[discovery?.gift||0,discovery?.guide||0],
-   variety:[giftVariety,count(dimensions)-giftVariety],
-   months:[giftMonths.size,months.size-giftMonths.size]
+   contributions:roles.map(cards=>cards.length),
+   prestige:roles.map(cards=>cards.reduce((sum,card)=>sum+value(card),0)),
+   discoveries:[discovery?.gift||0,discovery?.guide||0,discovery?.trade||0],
+   variety:companionRoleVariety(dimensions),months:companionRoleCountsFor(months)
   });
   person.score=person.pillars.reduce((sum,n)=>sum+n,0);
  }
@@ -181,7 +186,7 @@ function getCompanionRoute() {
 }
 
 function companionRouteTotals(people) {
- return [people.filter(p=>p.gifts.length||p.guides.length).length,people.reduce((sum,p)=>sum+p.gifts.length,0),people.filter(p=>p.guides.length).length,
+ return [people.filter(p=>p.gifts.length||p.guides.length||p.trades?.length).length,people.reduce((sum,p)=>sum+p.gifts.length,0),people.filter(p=>p.guides.length).length,
   people.reduce((sum,p)=>sum+p.guides.length,0)];
 }
 
@@ -331,9 +336,9 @@ const companionHonorCatalog={
 };
 
 function companionTitleCandidate(person) {
- const cards=[...person.gifts,...person.guides],counts=tcgCounts(cards).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'fr'));
+ const cards=[...person.gifts,...person.guides,...(person.trades||[])],counts=tcgCounts(cards).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'fr'));
  const world=counts[0]?.[0],share=cards.length?counts[0]?.[1]/cards.length:0;
- if(!person.gifts.length&&person.guides.length)return {kind:'guide'};
+ if(!person.gifts.length&&!person.trades?.length&&person.guides.length)return {kind:'guide'};
  if(person.gifts.length>=2&&person.guides.length>=2)return {kind:'dual'};
  if(world&&cards.length>=3&&share>=.66)return {kind:'games',world};
  if(person.months>=4)return {kind:'loyal'};

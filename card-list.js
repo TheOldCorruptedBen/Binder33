@@ -116,8 +116,8 @@ function binderCardAcquisition(card,evidence,unavailable){
  const origin=unavailable.has('origin')?'Mode d’acquisition indisponible':
   isTournamentBooster(card)?'Booster gagné en tournoi':
   card.origin==='gift'?(unavailable.has('donor')?'Offerte · Compagnon indisponible':anonymousGift(card)?'Don anonyme':`Offerte par ${card.donor}`):
-  originLabels[card.origin];
- const shop=personalOrigins.includes(card.origin)?(unavailable.has('shop')?'Échoppe indisponible':card.shop):'';
+  card.origin==='trade_nomad'&&card.donor?originLabels[card.origin]+' avec '+card.donor:originLabels[card.origin];
+ const shop=shopOrigins.includes(card.origin)?(unavailable.has('shop')?'Échoppe indisponible':card.shop):'';
  const guide=card.origin==='booster'?(unavailable.has('donor')?'Guide indisponible':card.boosterChooser&&'Booster choisi par '+card.boosterChooser):'';
  const archived=!day&&evidence.archives.has(id),supplied=typeof card.acquisitionDate==='string'?card.acquisitionDate:'';
  const partial=!day&&!archived&&validYear(supplied.slice(0,4))&&

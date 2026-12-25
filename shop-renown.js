@@ -14,7 +14,7 @@ const renownFeatures=[
  {label:'Couleur',weight:3},
  {label:'Set',weight:2}
 ];
-const renownEligible=card=>personalOrigins.includes(card.origin)&&!!norm(card.shop);
+const renownEligible=card=>shopOrigins.includes(card.origin)&&!!norm(card.shop);
 const renownRound=value=>Math.round((value+Number.EPSILON)*100)/100;
 const renownFrench=statsDisplayNumber(2);
 
@@ -64,7 +64,7 @@ function renownHistory(){
    historical.set=resolveSetName(historical.tcg,historical.set);
    historical.rarity=resolveReference('rarity',historical.rarity);
    const shop=Object.hasOwn(record,'shop')?(renownEligible(historical)?norm(historical.shop):''):
-    current&&renownEligible(current)&&(!record.origin||personalOrigins.includes(record.origin))?norm(current.shop):'';
+    current&&renownEligible(current)&&(!record.origin||shopOrigins.includes(record.origin))?norm(current.shop):'';
    const entry={id,record,current,shop,date:event.day,time:Date.parse(record.at),available,features:renownCharacteristics(historical)};
    entries.push(entry);
    if(current)dates.set(id,entry);

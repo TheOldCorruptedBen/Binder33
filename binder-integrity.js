@@ -63,8 +63,8 @@ function integrityCardIssues(card,{location,archive,acquisitionDate,today}){
  }
  if(integrityEmpty(card.origin))issue('origin','missing');
  else if(!Object.hasOwn(originLabels,card.origin))issue('origin','invalid');
- if(card.origin==='purchase'||(personalOrigins.includes(card.origin)&&!integrityEmpty(card.shop)))text('shop',card.shop);
- if(card.origin==='gift'&&!anonymousGift(card))text('donor',card.donor);
+ if(['purchase','trade_shop'].includes(card.origin)||(shopOrigins.includes(card.origin)&&!integrityEmpty(card.shop)))text('shop',card.shop);
+ if((card.origin==='gift'&&!anonymousGift(card)||card.origin==='trade_nomad'&&!integrityEmpty(card.donor)))text('donor',card.donor);
  if(card.origin==='booster'&&!integrityEmpty(card.boosterChooser))text('donor',card.boosterChooser);
  if(!location)issue('position','missing');
  return issues;

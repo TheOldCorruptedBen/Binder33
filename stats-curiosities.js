@@ -448,7 +448,7 @@ function murmurIndividual(context,cards,add,prestige=statsPeriodPrestigeModel(co
  }
  const origin=originRows(cards).filter(r=>!['unknown','anonymous'].includes(r.k)&&r.n>0);
  if(origin.length>=3&&origin.every(r=>r.n===origin[0].n))add('history','murmur-origin-balance','Des chemins à parts égales',`${origin.length} modes d’acquisition renseignés ont exactement le même poids en nombre de cartes : ${curiosityCount(origin[0].n,'carte')} chacun.`);
- const shop=shopRows(cards).find(x=>new Set(x.cards.map(c=>c.origin)).size===3);
+ const shop=shopRows(cards).find(x=>['booster','bulk','purchase'].every(origin=>x.cards.some(c=>c.origin===origin)));
  if(shop)add('shops','murmur-shop-three-routes','Les trois voies du comptoir',`Vous avez trouvé chez ${shop.name} des cartes par chacun des trois modes documentés d’acquisition personnelle : achat, fouille et booster.`);
 }
 
