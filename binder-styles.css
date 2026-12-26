@@ -7207,14 +7207,21 @@ ol.ascension-memory-list>li::before { content:'Élément ' counter(memory-step);
 .ascension-register-filters button[aria-pressed="true"] { color:var(--sys-highlight,#91e8ee); border-color:currentColor; background:var(--sys-raised,#112a33); }
 .ascension-register-count { color:var(--sys-muted,#9fbec5); font-size:.8rem; line-height:1.5; margin:16px 0; scroll-margin-top:16px; }
 .ascension-register-list { display:grid; gap:14px; }
-.ascension-register-adventure { padding:16px; border:1px solid var(--sys-line,#35636d); background:var(--sys-paper,#09171e); min-width:0; overflow-wrap:anywhere; }
-.ascension-register-cadence { color:var(--sys-highlight,#91e8ee); font-family:var(--sys-mono,monospace); font-size:.72rem; letter-spacing:.04em; }
-.ascension-register-adventure h3 { margin:9px 0 7px; font-size:1.05rem; line-height:1.4; }
-.ascension-register-period { color:var(--sys-muted,#9fbec5); font-size:.8rem; line-height:1.45; margin:0 0 16px; }
-.ascension-register-result { display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px 14px; line-height:1.4; font-size:.88rem; }
-.ascension-register-result>span { white-space:nowrap; }
-.ascension-register-adventure.is-complete .ascension-register-result { color:#a4e7c2; }
-.ascension-register-adventure.is-failed .ascension-register-result { color:#f0a3ab; }
+.ascension-register-adventure { --adventure-result:var(--sys-highlight,#91e8ee); padding:0; border:1px solid var(--sys-line,#35636d); background:linear-gradient(125deg,#0d242c,#08171d 75%); min-width:0; overflow-wrap:anywhere; }
+.ascension-register-adventure-body { padding:18px; }
+.ascension-register-cadence { display:flex; align-items:center; gap:10px; color:var(--sys-highlight,#91e8ee); font-family:var(--sys-mono,monospace); font-size:.74rem; line-height:1.4; letter-spacing:.035em; }
+.ascension-register-cadence-icon { display:block; width:22px; height:22px; flex:none; }
+.ascension-register-adventure h3 { margin:12px 0 8px; font-size:1.15rem; line-height:1.35; font-weight:750; }
+.ascension-register-period { color:var(--sys-muted,#9fbec5); font-size:.82rem; line-height:1.5; margin:0; }
+.ascension-register-result { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px 16px; padding:14px 18px; border-top:1px solid var(--sys-line,#35636d); background:linear-gradient(90deg,#112c35,#0c2028); color:var(--adventure-result); line-height:1.4; font-size:1rem; }
+.ascension-register-adventure .ascension-register-result>strong { display:inline-flex; align-items:center; gap:8px; min-width:0; max-width:100%; color:var(--adventure-result); }
+.ascension-register-result-icon { display:block; width:19px; height:19px; flex:none; }
+.ascension-register-result .ascension-register-xp { margin-left:auto; white-space:nowrap; font-size:1.05rem; font-weight:700; font-variant-numeric:tabular-nums; }
+.ascension-register-xp small { color:inherit; font-size:.76em; font-weight:600; }
+.ascension-register-adventure.is-complete { --adventure-result:#a4e7c2; }
+.ascension-register-adventure.is-sublimation { --adventure-result:#e7b65a; }
+.ascension-register-adventure.is-partial { --adventure-result:#dfb478; }
+.ascension-register-adventure.is-failed { --adventure-result:#e4a0a9; }
 .ascension-register-discoveries { margin:12px 0 0; color:var(--sys-muted,#9fbec5); font-size:.8rem; line-height:1.5; }
 .ascension-register-pagination { position:static; display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); align-items:center; gap:8px; padding:0; margin:16px 0; border:0; background:none; }
 .ascension-register-pagination button { min-width:0; min-height:44px; padding:8px 4px; font-size:.78rem; }
