@@ -443,6 +443,21 @@ function ascensionLinkView(x,button){
   return {prompt:'<p class="ascension-consigne">Retrouvez le TCG et la langue de cette carte.</p>'+html,controls:buttons,sequential:true,custom:true};
  }
  if(x.kind!=='answer')return null;
+ if(text==='Entre quelles balises l’écart d’archive est-il le plus grand ?'){
+  const pairs=options.map(raw=>raw.split(' → '));
+  if(pairs.length!==3||pairs.some(p=>p.length!==2||p.some(v=>!ascensionLinkCard(v))))return null;
+  const labels=[...new Set(pairs.flat())],cards=labels.map(raw=>({...ascensionLinkCard(raw),label:raw}));
+  if(cards.length!==4)return null;
+  // Alphabetical presentation conveys no Binder position or distance. Use only
+  // the identities already supplied by the stored choices, never the collection.
+  cards.sort((a,b)=>a.label.localeCompare(b.label,'fr'));
+  const short=raw=>{
+   const c=cards.find(c=>c.label===raw),sameName=cards.filter(v=>v.name===c.name);
+   let name=c.name;if(sameName.length>1){name+=' · '+c.ref;if(sameName.some(v=>v!==c&&v.ref===c.ref))name+=' · '+c.tcg+(c.set?' · '+c.set:'');}
+   return name;
+  };
+  return {prompt:'<p class="ascension-consigne">Entre quelles cartes l’écart dans l’ordre d’ajout au Binder est-il le plus grand ?</p>'+ascensionEvidenceGallery(cards,['tcg','set']),controls:'<div class="ascension-link-single">'+options.map((raw,i)=>button(raw,esc(pairs[i].map(short).join(' → ')),x.kind,true)).join('')+'</div>',custom:true};
+ }
  if(text==='Un seul de ces couples univers / extension figure dans votre collection. Retrouvez le lien attesté.'||text==='Une seule combinaison de cette matrice univers/langue est absente de votre collection. Identifiez-la.'){
   const matrix=text.includes('matrice'),sep=matrix?' · ':' / ',pairs=options.map(v=>v.split(sep));
   if(pairs.some(p=>p.length!==2||p.some(v=>!v)))return null;
