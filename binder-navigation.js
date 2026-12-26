@@ -19,6 +19,7 @@ const binderRoutes = new Map([
  ['#/journal/heritage',{page:'journal',journal:'heritage'}],
  ['#/exploits',{page:'achievements'}],
  ['#/joueur',{page:'player'}],
+ ['#/joueur/aventures',{page:'ascension-register'}],
  ['#/parametres',{page:'settings'}]
 ]);
 const binderRouteAlias = new Map([['#/statistiques/savoir','#/salle33']]);
@@ -44,7 +45,7 @@ function binderCurrentPath(){
 
 function binderRequestedPath(){
  const path=binderRouteAlias.get(location.hash)||location.hash;
- if(path==='#/joueur'&&!state.rpg?.awake)return '#/collection';
+ if((path==='#/joueur'||path==='#/joueur/aventures')&&!state.rpg?.awake)return '#/collection';
  return binderRoutes.has(path)?path:'#/collection';
 }
 
