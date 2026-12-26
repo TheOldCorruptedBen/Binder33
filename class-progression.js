@@ -1,7 +1,7 @@
 'use strict';
 
 // Class reviews follow player levels. Mastery follows the active class's stats.
-const classStrataThresholds=[0,5,10,20,35,50];
+const classStrataThresholds=[0,5,10,15,20,25];
 const classMasteryGoals=[[0,0],[2,5],[3,8],[4,11],[5,14],[6,17]];
 const classStratumLabel=rank=>['','I','II','III','IV','V'][rank]||'';
 function classCharacteristics(target){
@@ -21,8 +21,25 @@ function classProgressionSync(metrics=rpgMetrics()){
  let changed=false;
  if(!r.classJudgments){r.classJudgments={lastLevel:metrics.level>=5?Math.floor((metrics.level-1)/5)*5:0,pending:[]};changed=true;}
  if(!r.classRanks){r.classRanks={};changed=true;}
- // Preserve an existing quest verbatim, including its baseline and objective.
- // In particular, never turn a partially completed legacy judgment into a new one.
+ // Keep every acquired stratum, including classes recorded in older histories.
+ for(const entry of r.history||[]){
+  if(classCharacteristics(entry.name).length&&Number.isInteger(entry.rank)&&entry.rank>=0&&entry.rank<=5&&
+     (!Object.hasOwn(r.classRanks,entry.name)||entry.rank>r.classRanks[entry.name])){
+   r.classRanks[entry.name]=entry.rank;changed=true;
+  }
+ }
+ // The initial way has a base form even below its first stat threshold.
+ if(!classCharacteristics(r.className).length&&!r.classQuest){
+  const max=Math.max(...metrics.stats.slice(1));
+  const leaders=rpgCharacteristics.slice(1).filter((x,i)=>metrics.stats[i+1]===max);
+  const trait=leaders.find(x=>x.className===metrics.className)||leaders[0];
+  if(trait){r.className=trait.className;changed=true;}
+ }
+ if(classCharacteristics(r.className).length&&!Object.hasOwn(r.classRanks,r.className)){
+  r.classRanks[r.className]=0;changed=true;
+ }
+ // Keep the baseline and objective of existing quests. A class change restores
+ // an earned stratum, or the base form; only a mastery can unlock a new stratum.
  if(!r.classProgression){r.classProgression={schema:1,masteries:{}};changed=true;}
  const j=r.classJudgments,boundary=Math.floor(metrics.level/5)*5;
  for(let level=j.lastLevel+5;level<=boundary;level+=5){
@@ -30,7 +47,11 @@ function classProgressionSync(metrics=rpgMetrics()){
   changed=true;
  }
  if(boundary>j.lastLevel){j.lastLevel=boundary;changed=true;}
- if(r.classQuest&&r.classQuest.rank<=0){
+ if(r.classQuest&&r.classQuest.type!=='rank'&&!r.classQuest.baseClass){
+  r.classQuest.rank=r.classRanks[r.classQuest.target]||0;
+  r.classQuest.baseClass=true;changed=true;
+ }
+ if(r.classQuest?.type==='rank'&&r.classQuest.rank<=0){
   const q=r.classQuest,eligible=classEligibleRank(q.target,metrics);
   if(eligible>0){q.rank=Math.min((r.classRanks[q.target]||0)+1,eligible);q.eligibleRank=eligible;changed=true;}
  }
@@ -44,15 +65,14 @@ function classProgressionSync(metrics=rpgMetrics()){
    if(current.some(name=>leaders.some(x=>x.name===name))){
     j.pending.shift();changed=true;continue;
    }
-   if(max<5)break;
    const offset=Math.floor(level/5)%leaders.length;
    const rotated=leaders.slice(offset).concat(leaders.slice(0,offset));
    const dual=rotated.length>=2&&max>=10;
    const target=rotated.slice(0,dual?2:1).map(x=>x.name).join(' + ');
    r.classQuest={target,type:dual?'dual':'class',judgmentLevel:level,
     ids:state.cards.map(c=>String(c.id)),need:dual?5:3,
-    rank:r.classRanks[target]||1,eligibleRank:classEligibleRank(target,metrics),
-    tiedCandidates:leaders.map(x=>x.name),separated:true};
+    rank:r.classRanks[target]||0,eligibleRank:classEligibleRank(target,metrics),
+    tiedCandidates:leaders.map(x=>x.name),separated:true,baseClass:true};
    changed=true;break;
   }
  }
@@ -107,7 +127,7 @@ function classProgressCards(fresh,need,small=false){
 function classJudgmentPanel(q){
  if(!q)return '';
  const fresh=classFreshCards(q),legacyMastery=q.type==='rank';
- return `<section class="rpg-panel system-class"><small>${legacyMastery?'ÉPREUVE DE MAÎTRISE':'ÉPREUVE DE CLASSE'}</small><h3>${legacyMastery?'Maîtrise des strates':'Jugement de classe'} · Niveau ${q.judgmentLevel||'?'}</h3><p>Ajoutez ${q.need} nouvelles cartes à votre Expédition, quelle que soit leur origine.</p><small>${esc(q.target)} · Strate ${classStratumLabel(q.rank)}</small>${classProgressCards(fresh,q.need)}<button id="rpg-class" ${fresh<q.need||q.rank<=0?'disabled':''}>Accepter la révélation</button>${systemFooter('MOD_CLASS')}</section>`;
+ return `<section class="rpg-panel system-class"><small>${legacyMastery?'ÉPREUVE DE MAÎTRISE':'ÉPREUVE DE CLASSE'}</small><h3>${legacyMastery?'Maîtrise des strates':'Jugement de classe'} · Niveau ${q.judgmentLevel||'?'}</h3><p>Ajoutez ${q.need} nouvelles cartes à votre Expédition, quelle que soit leur origine.</p><small>${esc(q.target)}${q.rank>0?' · Strate '+classStratumLabel(q.rank):' · Classe de base'}</small>${classProgressCards(fresh,q.need)}<button id="rpg-class" ${fresh<q.need||legacyMastery&&q.rank<=0?'disabled':''}>Accepter la révélation</button>${systemFooter('MOD_CLASS')}</section>`;
 }
 function classMasteryPanel(){
  const q=classActiveMastery();if(!q)return '';
@@ -117,16 +137,15 @@ function classMasteryPanel(){
 }
 function classJudgmentComplete(q){
  const r=state.rpg;
- if(checkBinderStorage()||r?.classQuest!==q||classFreshCards(q)<q.need||q.rank<=0)return;
+ if(checkBinderStorage()||r?.classQuest!==q||classFreshCards(q)<q.need||q.type==='rank'&&q.rank<=0)return;
  r.className=q.target;
- // A legacy judgment finishes under its existing terms. New class reviews
- // restore acquired mastery and cannot grant an additional stratum.
+ // Retain already acquired mastery; a base-class judgment never grants I.
  r.classRanks[q.target]=Math.max(r.classRanks[q.target]||0,q.rank);
  r.history??=[];r.history.push({name:q.target,type:q.type||'class',rank:r.classRanks[q.target],at:new Date().toISOString(),level:q.judgmentLevel});
  if(r.classJudgments.pending[0]===q.judgmentLevel)r.classJudgments.pending.shift();
  delete r.classQuest;
  savePlayerBookkeeping();render();
- rpgNotice('Jugement accompli',q.target+' · Strate '+classStratumLabel(r.classRanks[q.target]));
+ rpgNotice('Jugement accompli',q.target+(r.classRanks[q.target]>0?' · Strate '+classStratumLabel(r.classRanks[q.target]):' · Classe de base'));
 }
 function classMasteryComplete(q){
  if(checkBinderStorage()||classActiveMastery()!==q)return;
