@@ -1,6 +1,6 @@
 // Single public version after the System awakening.
-const binderRelease = '3.15.1';
-const binderDevelopmentCount = 479;
+const binderRelease = '3.15.2';
+const binderDevelopmentCount = 480;
 const binderEra = 'Les Voies de l’Ascension';
 function binderVersion() { return binderRelease; }
 const fields={ref:'Référence',name:'Nom',rarity:'Rareté',type:'Type',tcg:'TCG',publisher:'Éditeur',illustrator:'Illustrateur',set:'Set',lang:'Langue',notes:'Notes'}, keys=['tcg','set','rarity','type','lang','publisher','illustrator'];const optionalCardLists=new Set(['publisher','illustrator']);let state,page='collection',query='',sort='binder',filters={},currentPage=1,pageSize=33;const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])), norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim(), ordered=a=>[...new Set(a)].sort((a,b)=>a.localeCompare(b,'fr',{numeric:true,sensitivity:'base'}));
@@ -4213,13 +4213,21 @@ function rpgNumberedMultiplier(type){
 }
 function rpgWeight(c){let t=norm(c.type);let b=rarityWeight(c.rarity);let m=t.includes('manga')?10:t.includes('winner')?5:t==='alt'||t.includes('altern')?3:t.includes('reverse')?1.5:t.includes('promo')||t.includes('jolly roger')||t.includes('bgs')?2:1;return b*Math.max(m,rpgNumberedMultiplier(c.type))}
 function rpgLanguageFactors(cards){const groups=new Map(),factors=new Map();for(const c of [...cards].sort((a,b)=>Number(a.id)-Number(b.id))){const lang=norm(c.lang),key=JSON.stringify(['tcg','set','ref','type','rarity'].map(k=>cardFieldKey(c,k)));if(!lang){factors.set(c.id,1);continue}if(!groups.has(key))groups.set(key,new Map());const langs=groups.get(key);if(!langs.has(lang))langs.set(lang,langs.size===0?1:langs.size===1?0.6:0.2);factors.set(c.id,langs.get(lang))}return factors}
+function rpgExplorationPurchase(card,explorationIds){
+ if(card?.origin!=='purchase'||card.explorationId==null)return false;
+ const ids=explorationIds||new Set((state.explorations||[]).filter(e=>e?.id!=null).map(e=>String(e.id)));
+ return ids.has(String(card.explorationId));
+}
 function rpgMetrics(){
   const pointsByOrigin=new Map();
+  const explorationIds=new Set((state.explorations||[]).filter(e=>e?.id!=null).map(e=>String(e.id)));
+  let explorationPurchasePoints=0;
   const references=new Set();
   const factors=rpgLanguageFactors(state.cards);
   let referencedCards=0,xp=0,force=state.cards.length;
   for(const c of state.cards){
     const weight=rpgWeight(c);
+    if(rpgExplorationPurchase(c,explorationIds))explorationPurchasePoints+=weight;
     if(isTournamentBooster(c))force+=0.25;
     pointsByOrigin.set(c.origin,(pointsByOrigin.get(c.origin)||0)+weight);
     if(norm(c.ref)){
@@ -4233,7 +4241,13 @@ function rpgMetrics(){
     if(origin){
      let points=pointsByOrigin.get(origin)||0;
      if(origin==='gift')for(const trade of tradeOrigins)points+=pointsByOrigin.get(trade)||0;
-     if(origin==='purchase')points+=(pointsByOrigin.get('trade_nomad')||0)/10;
+     // Exploration purchases combine paid acquisition and a bulk search.
+     // Scale the totals once, preserving fractional rarity/finish weights.
+     if(origin==='bulk')points=(points*100+explorationPurchasePoints*70)/100;
+     if(origin==='purchase'){
+      points=(points*100-explorationPurchasePoints*20)/100;
+      points+=(pointsByOrigin.get('trade_nomad')||0)/10;
+     }
      return points/step;
     }
     return (name==='Force'?force:intelligence)/step;
