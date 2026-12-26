@@ -881,7 +881,7 @@ function openAdventCalendar() {
       ${record.xp?'<p class="advent-xp">+'+record.xp+' XP</p>':''}
       ${record.message?'<p class="advent-message">'+esc(record.message)+'</p>':''}
       ${door.hint?'<p>'+esc(door.hint)+'</p>':''}
-      ${door.title?'<p>Titre débloqué · '+adventTitle+'</p><button class="artifact-button" type="button" data-advent-title>'+(state.rpg.adventTitleEquipped?'Retirer le titre':'Équiper le titre')+'</button>':''}
+      ${door.title?'<p>Titre débloqué · '+adventTitle+'</p><button class="artifact-button" type="button" data-advent-title>'+(state.collectorTitle===adventCollectorTitleId?'Retirer le titre':'Équiper le titre')+'</button>':''}
       ${riddle?adventRiddleContent(riddle):door.item?'<p>'+esc(artifactEffect(door.item))+'</p>':''}
     </section>`:'';
     const status=renderedDay>=edition.until?'Protocole archivé':renderedDay>=edition.from?'Protocole actif':'Protocole en attente';
@@ -932,8 +932,12 @@ function openAdventCalendar() {
     const title=dialog.querySelector('[data-advent-title]');
     if(title) title.onclick=()=>{
       if(checkBinderStorage()) return;
-      state.rpg.adventTitleEquipped=!state.rpg.adventTitleEquipped;
+      if(!adventCollectorTitleUnlocked())return;
+      state.collectorTitle=state.collectorTitle===adventCollectorTitleId?'':adventCollectorTitleId;
+      delete state.rpg.adventTitleEquipped;
       save();
+      renderCollectorTitle();
+      if(page==='player')renderPlayer();
       draw();
       dialog.querySelector('[data-advent-title]').focus();
     };
