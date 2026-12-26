@@ -59,7 +59,11 @@
  function branchActive(q,stage){if(!stage.branch)return true;const parent=q.stages.find(x=>x.id===String(stage.branch.from));return Boolean(parent&&parent.completedAt!==null&&parent.selected===stage.branch.value);}
  function branchExcluded(q,stage){if(!stage.branch)return false;const parent=q.stages.find(x=>x.id===String(stage.branch.from));return Boolean(parent&&parent.completedAt!==null&&parent.selected!==stage.branch.value);}
  function unlock(q,now){let changed=false;if(q.done||now>=q.end)return changed;for(const stage of q.stages){if(stage.openedAt!==null||now<stage.gate||!branchActive(q,stage))continue;const parents=(stage.after||[]).map(id=>q.stages.find(x=>x.id===String(id)));if(parents.some(p=>!p||p.completedAt===null))continue;stage.openedAt=Math.max(q.createdAt,stage.gate,...parents.map(x=>x.completedAt));changed=true;}return changed;}
- function progress(q){const stages=q.stages.filter(s=>s.required&&!branchExcluded(q,s));const total=stages.reduce((n,s)=>n+s.weight,0);if(!total)return 0;if(stages.every(x=>x.completedAt!==null))return 1;return Math.min(1-Number.EPSILON,stages.reduce((n,s)=>n+s.weight*Math.min(1,s.progress/s.target),0)/total);}
+ // Old hydration deleted the implicit single-answer target. Restore only that
+ // identifiable shape; other malformed progress must never produce a verdict.
+ function repairHydratedTargets(q){let changed=false;for(const x of q.stages||[])if(x.kind==='answer'&&Number.isFinite(x.hydratedAt)&&!Object.hasOwn(x,'target')){x.target=1;changed=true;}return changed;}
+ function validProgress(q){return Array.isArray(q.stages)&&q.stages.length>0&&q.stages.filter(s=>s.required&&!branchExcluded(q,s)).every(s=>Number.isFinite(s.weight)&&s.weight>0&&Number.isFinite(s.target)&&s.target>0&&Number.isFinite(s.progress)&&s.progress>=0);}
+ function progress(q){if(!validProgress(q))return 0;const stages=q.stages.filter(s=>s.required&&!branchExcluded(q,s));const total=stages.reduce((n,s)=>n+s.weight,0);if(!total)return 0;if(stages.every(x=>x.completedAt!==null))return 1;return Math.min(1-Number.EPSILON,stages.reduce((n,s)=>n+s.weight*Math.min(1,s.progress/s.target),0)/total);}
  function optionalXp(q){return q.stages.filter(x=>!x.required&&x.completedAt!==null).reduce((n,x)=>n+(x.bonusXp||0),0);}
  // Only explicit, valid submissions to verifiable daily questions consume attempts.
  const dailyAnswerKinds=new Set(['answer','multi','sequence','memory','memorySequence','dossier']);
@@ -145,7 +149,7 @@
   return record;
  }
  function settle(s,q,now,rewardFor=()=>null){
-  if(!q||q.done)return null;const ratio=progress(q),natural=now>=q.end;let xp=0,verdict=0;
+  if(!q||q.done||!validProgress(q))return null;const ratio=progress(q),natural=now>=q.end;let xp=0,verdict=0;
   if(q.cadence==='daily'){if(ratio<1&&!natural&&!q.answerFailed)return null;verdict=ratio===1&&!q.answerFailed?4:0;xp=verdict===4?(dailyRewards[q.difficulty]+optionalXp(q))*(q.answerMistakes?0.5:1):0;}
   else{if(!natural&&(ratio<1||now<q.firstSublimation))return null;verdict=grade(ratio);xp=rewards[q.cadence][verdict]+optionalXp(q);}
   const at=natural?q.end:now;return receipt(s,q,{at,natural,xp:xp*xpFactor(at),reward:q.cadence==='monthly'&&verdict>=3?rewardFor(q,verdict):null,verdict:grades[verdict],ratio});
@@ -158,7 +162,7 @@
 
  function tick(s,models,now,snapshot,rnd=Math.random,rewardFor=()=>null,allowed=()=>true){const issued=[],earned=[];let changed=false;for(const c of ['daily','weekly','monthly']){
   if(now<activation(c,s.releaseAt)||!allowed(c))continue;
-  let q=s.quests[c];if(q){changed=unlock(q,now)||changed;const r=settle(s,q,now,rewardFor);if(r){earned.push(r);changed=true;}}
+   let q=s.quests[c];if(q){changed=repairHydratedTargets(q)||changed;changed=unlock(q,now)||changed;const r=settle(s,q,now,rewardFor);if(r){earned.push(r);changed=true;}}
   const rollover=q&&q.period!==period(c,now),dailyNext=q&&c==='daily'&&q.done&&Number.isFinite(Date.parse(q.completedAt))&&now>=Date.parse(q.completedAt)+3*HOUR&&now<q.end;
   if(rollover||dailyNext||!q){s.retry??={};const key=period(c,now),retry=s.retry[c];if(retry?.period===key&&retry.at>now)continue;if(q)archive(s,q);const next=open(s,c,models,now,typeof snapshot==='function'?snapshot():snapshot,rnd);if(next){delete s.retry[c];issued.push(next);changed=true;}else{if(rollover)delete s.quests[c];s.retry[c]={period:key,at:now+15*MIN};changed=true;}}
  }return {changed,issued,earned};}
@@ -207,5 +211,5 @@
   const replacement=openUrgent(s,models,now,snapshot,rnd,{substitute:true,excluded:u.mechanic||u.model});if(!replacement)return null;
   resolveUrgent(s,u,'derogation',now,targets,rnd,rewardFor);return replacement;
  }
- return Object.freeze({HOUR,DAY,MIN,calendar,day,shift,at9,period,range,activation,grade,grades,rewards,dailyRewards,dailyWeights,urgentRewards,urgentWeights,makeState,eligibleModel,select,open,unlock,branchActive,branchExcluded,progress,dailyAnswerLimited,binaryAnswer,apply,settle,tick,dispatch,xpFactor,drawUrgent,urgentWindow,openUrgent,consult,accept,resolveUrgent,expireUrgent,substitute,sanctions,sanction});
+ return Object.freeze({HOUR,DAY,MIN,calendar,day,shift,at9,period,range,activation,grade,grades,rewards,dailyRewards,dailyWeights,urgentRewards,urgentWeights,makeState,eligibleModel,select,open,unlock,branchActive,branchExcluded,repairHydratedTargets,validProgress,progress,dailyAnswerLimited,binaryAnswer,apply,settle,tick,dispatch,xpFactor,drawUrgent,urgentWindow,openUrgent,consult,accept,resolveUrgent,expireUrgent,substitute,sanctions,sanction});
 });

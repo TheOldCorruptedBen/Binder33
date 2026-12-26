@@ -58,6 +58,22 @@ function ascensionRepairNumberComparison(q){
  }
  return changed;
 }
+// Reopen only an identifiable zero-XP, invalid premature verdict in the current
+// adventure. Keep every stage, date, answer, note and the existing XP balance.
+function ascensionRepairProgress(a,now=Date.now()){
+ let changed=false;
+ for(const q of Object.values(a.quests)){
+  const restored=ascensionCore.repairHydratedTargets(q);changed=restored||changed;
+  if(!restored||!['weekly','monthly'].includes(q.cadence)||q.kind!=='ascension'||!q.done||!q.failed||q.rewarded||q.xpEarned!==0||q.verdict!=='Échec'||q.period!==ascensionCore.period(q.cadence,now)||now>=q.end||!ascensionCore.validProgress(q))continue;
+  const rec=a.receipts[q.id],invalid=v=>v===null||typeof v==='number'&&!Number.isFinite(v);
+  if(!rec||rec.id!==q.id||rec.cadence!==q.cadence||rec.period!==q.period||rec.natural!==false||rec.xp!==0||rec.reward||rec.verdict!=='Échec'||!invalid(rec.ratio)||!invalid(q.ratio)||!Number.isFinite(rec.at)||rec.at<q.firstSublimation||rec.at>=q.end)continue;
+  delete a.receipts[q.id];if(a.applied)delete a.applied[q.id];
+  q.done=false;q.failed=false;q.rewarded=false;
+  for(const key of ['completedAt','verdict','ratio'])delete q[key];
+  for(const e of state.journal?.entries||[])if(e.kind==='ascension-adventure'&&e.questId===q.id&&e.verdict==='Échec'&&e.xp===0)e.verdict='Incident technique corrigé · aventure reprise';
+ }
+ return changed;
+}
 function ascensionHydrate(q,now=Date.now()){
  if(!q||q.done)return false;let changed=ascensionRepairComparison(q);changed=ascensionRepairNumberComparison(q)||changed;
  for(const stage of q.stages||[]){
@@ -66,7 +82,7 @@ function ascensionHydrate(q,now=Date.now()){
   if(stage.dossierSpec){fresh=B33AscensionModels.buildDossier(stage.dossierSpec,snapshot,now,Math.random);if(!fresh&&stage.cases?.length){stage.hydratedAt=now;stage.openedAt=Math.max(stage.openedAt,now);changed=true;continue;}}
   else {const candidates=ascensionModels.filter(m=>stage.dynamicCandidates.includes(m.id));for(const m of candidates){const b=m.build(snapshot,now,Math.random);if(b?.stages?.[0]&&['answer','sequence'].includes(b.stages[0].kind)){fresh=b.stages[0];break;}}}
   if(!fresh&&q.kind!=='ascensionUrgent')fresh={kind:'visit',match:'journal',text:'La transmission prévue est devenue indisponible. Le Système vous invite à consulter le Journal pour poursuivre cette étape.',target:1};
-  if(fresh){for(const k of ['answer','options','sequence','target','kind','text','context','cases','match']){if(fresh[k]===undefined)delete stage[k];else stage[k]=fresh[k];}stage.hydratedAt=now;stage.openedAt=Math.max(stage.openedAt,now);delete stage.techUnavailable;delete stage.hydrateRetry;changed=true;}
+  if(fresh){for(const k of ['answer','options','sequence','target','kind','text','context','cases','match']){const value=k==='target'?(fresh[k]??1):fresh[k];if(value===undefined)delete stage[k];else stage[k]=value;}stage.hydratedAt=now;stage.openedAt=Math.max(stage.openedAt,now);delete stage.techUnavailable;delete stage.hydrateRetry;changed=true;}
   else{stage.hydrateRetry=now+15*ascensionCore.MIN;stage.techUnavailable=true;changed=true;}
  }
  return changed;
@@ -103,8 +119,9 @@ function ascensionMirror(a){const r=state.rpg;let changed=false;r.questArchive??
  return changed;
 }
 function ascensionSync(now=Date.now(),saveChanges=true){if(!state?.rpg?.awake||checkBinderStorage())return false;const before=!!state.rpg.ascension,a=ascensionStore();if(!a)return false;
+ const repaired=ascensionRepairProgress(a,now);
  const result=ascensionCore.tick(a,ascensionModels,now,()=>ascensionSnapshot(),Math.random,ascensionReward,c=>ascensionEnabled(c,now));
- let changed=result.changed||!before;if(Object.hasOwn(a,'availability')){delete a.availability;changed=true;}for(const q of Object.values(a.quests))changed=ascensionHydrate(q,now)||changed;changed=ascensionCredit(a,result.earned,true)||changed;changed=ascensionMirror(a)||changed;
+ let changed=repaired||result.changed||!before;if(Object.hasOwn(a,'availability')){delete a.availability;changed=true;}for(const q of Object.values(a.quests))changed=ascensionHydrate(q,now)||changed;changed=ascensionCredit(a,result.earned,true)||changed;changed=ascensionMirror(a)||changed;
  for(const q of result.issued.filter(q=>q.cadence==='daily'&&q.stages.some(x=>x.kind==='connect'&&x.openedAt!==null))){if(!document.hidden){const r=ascensionCore.dispatch(a,{kind:'connect',id:'connection:'+ascensionCore.day(now),quest:q.id,at:now},ascensionReward);changed=ascensionCredit(a,r.earned,true)||r.changed||changed;}}
  if(changed&&saveChanges)savePlayerBookkeeping();return changed;
 }
@@ -334,6 +351,21 @@ function ascensionEvidenceGallery(rows,fields){
 }
 function ascensionQuestionMarkup(text,{dossier=false,memory=false}={}){
  let raw=String(text??''),lines=raw.split('\n'),rows=[],prompt=lines.shift()||'';
+ const discriminant=prompt.match(/^Un seul de ces trois critères isole (.+) parmi les inscriptions suivantes\. Lequel \?$/);
+ if(!dossier&&!memory&&discriminant&&lines.length===3){
+  const parsed=lines.map(line=>{
+   const p=line.split(' · '),n=p.length,k=n-3;
+   if(![6,7].includes(n)||p.some(v=>!v)||p[2]!==p[n-1])return null;
+   return {name:p[0],ref:p[1],tcg:p[2],set:n===7?p[3]:'',illustrator:p[k],publisher:p[k+1],label:p.slice(0,k).join(' · ')};
+  });
+  const targets=parsed.filter(c=>c?.label===discriminant[1]);
+  if(parsed.every(Boolean)&&targets.length===1){
+   const target=targets[0],fields=['illustrator','publisher','tcg'],ambiguous=parsed.some(c=>c!==target&&c.name===target.name&&c.ref===target.ref);
+   const identity=target.name+' · '+target.ref+(ambiguous?' · '+target.tcg+(target.set?' · '+target.set:''):'');
+   const promptHtml='<p class="ascension-consigne">'+esc('Quel critère distingue '+identity+' des deux autres cartes ?')+'</p>';
+   return {rows:parsed,fields,promptHtml,html:promptHtml+ascensionEvidenceGallery(parsed,fields)};
+  }
+ }
  // The comparison template historically joins its question and first row on the same line.
  const comparison=prompt.match(/^(Sur ces cinq champs \(univers, extension, langue, finition, rareté\), combien diffèrent \?) (.+)$/);
  if(comparison){prompt=comparison[1];lines.unshift(comparison[2]);}

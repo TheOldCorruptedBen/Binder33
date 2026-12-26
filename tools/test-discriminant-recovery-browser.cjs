@@ -1,0 +1,48 @@
+'use strict';
+// Reproduce hydration on the deployed baseline, then migrate the persisted save.
+// All collection, progression and receipt data below are synthetic.
+const assert=require('node:assert/strict'),{chromium}=require('playwright'),fs=require('node:fs');
+const friday='2026-12-25T20:00:00+01:00',saturday='2026-12-26T09:02:00+01:00';
+const screens=process.env.B33_SCREEN_DIR||'/tmp/b33-progress-repair';fs.mkdirSync(screens,{recursive:true});
+async function settle(p){for(let i=0;i<8;i++){await p.evaluate(()=>{document.querySelector('.daily-echo button')?.click();document.querySelector('.achievement-toast button')?.click();for(const d of document.querySelectorAll('dialog[open]')){if(d.classList.contains('rpg-intro'))d.querySelector('button')?.click();if(d.open)d.close();}});await p.waitForTimeout(70);}}
+async function boot(b,url,at,width=393,raw){const ctx=await b.newContext({viewport:{width,height:932},isMobile:true,hasTouch:true,timezoneId:'Europe/Paris',reducedMotion:'reduce'});if(raw)await ctx.addInitScript(raw=>{if(!localStorage.getItem('binder33-v2'))localStorage.setItem('binder33-v2',raw)},raw);const p=await ctx.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));p.on('dialog',d=>d.accept());await p.clock.setFixedTime(new Date(at));await p.goto(url);await p.waitForFunction(()=>typeof state!=='undefined'&&state?.rpg?.awake&&!document.querySelector('nav').inert,{},{timeout:20000});await settle(p);return {p,ctx,errors};}
+(async()=>{const browser=await chromium.launch({executablePath:process.env.B33_CHROME_EXECUTABLE,headless:true,args:['--no-sandbox']});try{
+ const old=await boot(browser,'http://127.0.0.1:8766/',friday);
+ await old.p.evaluate(()=>{
+  state.cards=Array.from({length:3},(_,i)=>({id:i+1,name:'Carte fictive '+i,ref:'F-033-'+i,tcg:'TCG fictif '+i,set:'Set fictif '+i,lang:'FR',type:'Standard',rarity:'C',illustrator:'Artiste '+i,publisher:'Éditeur fictif',year:2020,month:1,colors:['Bleu'],notes:''}));state.nextId=4;state.binderOrderVersion=1;state.rpg.baseline=[1,2,3];state.rpg.bonus=321;
+  const a=ascensionStore(),now=Date.now();a.history.weekly=[];delete a.quests.weekly;
+  const model={id:'synthetic-progress-recovery',cadence:'weekly',family:'synthetic',difficulty:0,build:()=>({title:'Le premier degré',stages:[...Array.from({length:3},(_,i)=>({id:String(i),kind:'visit',match:'collection',text:'Étape fictive '+i,target:1})),{id:'3',kind:'visit',match:'journal',text:'Ouvrez le Journal.',gate:ascensionCore.at9('2026-12-27'),target:1},{id:'4',kind:'answer',text:'Question fictive ?',dynamicCandidates:['d-archive-address'],options:['1','2','3'],answer:'1',gate:ascensionCore.at9('2026-12-26'),target:1}]})};
+  const q=ascensionCore.open(a,'weekly',[model],now,ascensionSnapshot(),()=>.4);ascensionCore.apply(q,{kind:'visit',value:'collection',id:'completed-evidence',at:now});ascensionMirror(a);savePlayerBookkeeping();page='player';render();
+ });
+ assert.equal(await old.p.evaluate(()=>ascensionCore.progress(ascensionStore().quests.weekly)),.6);
+ await old.p.clock.setFixedTime(new Date(saturday));await old.p.evaluate(()=>{ascensionSync();ascensionSync();});
+ assert(await old.p.evaluate(()=>ascensionStore().quests.weekly.failed));assert.equal(await old.p.evaluate(()=>String(ascensionCore.progress(ascensionStore().quests.weekly))),'NaN');
+ await old.p.evaluate(()=>{
+  const a=ascensionStore(),now=Date.now();a.history.daily=[];delete a.quests.daily;
+  const cards=[{name:'Ritter',ref:'23-033C',tcg:'Final Fantasy Trading Card Game',set:'Hidden Trials',illustrator:'Square Enix',publisher:'Square Enix'},{name:'Squall',ref:'6-033H',tcg:'Final Fantasy Trading Card Game',set:'Opus VI',illustrator:'Yoshitaka Amano',publisher:'Square Enix'},{name:'Bouclier de lumière de Teyo',ref:'033/264 WAR',tcg:'Magic: The Gathering',set:'La Guerre des Planeswalkers',illustrator:'Igor Kieryluk',publisher:'Wizards of the Coast'}];
+  const label=c=>[c.name,c.ref,c.tcg,c.set].join(' · '),text='Un seul de ces trois critères isole '+label(cards[1])+' parmi les inscriptions suivantes. Lequel ?\n'+cards.map(c=>label(c)+' · '+c.illustrator+' · '+c.publisher+' · '+c.tcg).join('\n');
+  const model={id:'d-quick-discriminant',cadence:'daily',family:'synthetic',difficulty:1,build:()=>({title:'Le Panthéon',stages:[{kind:'answer',text,options:['illustrateur','éditeur','univers'],answer:'illustrateur'}]})};
+  ascensionCore.open(a,'daily',[model],now,ascensionSnapshot(),()=>.4);ascensionMirror(a);state.journal.entries.find(e=>e.questId===a.quests.weekly.id).note='Note conservée';savePlayerBookkeeping();page='player';render();
+ });
+ const raw=await old.p.evaluate(()=>JSON.stringify(state)),before=JSON.parse(raw);assert.equal(before.rpg.ascension.receipts[before.rpg.ascension.quests.weekly.id].ratio,null);assert.deepEqual(old.errors,[]);await old.ctx.close();
+ console.log('PASS baseline reproduces 60% Friday, NaN and premature zero-XP failure Saturday');
+ for(const width of [320,393,430,800]){
+  const {p,ctx,errors}=await boot(browser,'http://127.0.0.1:8765/',saturday,width,raw);await p.evaluate(()=>{page='player';render()});await settle(p);
+  const initial=await p.evaluate(()=>({version:binderRelease,count:binderDevelopmentCount,cards:state.cards,bonus:state.rpg.bonus,q:ascensionStore().quests.weekly,daily:ascensionStore().quests.daily,artifacts:state.rpg.artifacts,sanctions:ascensionStore().sanctions,archive:ascensionStore().archive}));
+  assert.equal(initial.version,'3.14.20');assert.equal(initial.count,471);assert.deepEqual(initial.cards,before.cards);assert.equal(initial.bonus,before.rpg.bonus);assert.equal(initial.q.done,false);assert.equal(initial.q.stages[4].target,1);assert.deepEqual(initial.q.stages.slice(0,4),before.rpg.ascension.quests.weekly.stages.slice(0,4));assert.deepEqual(initial.daily,before.rpg.ascension.quests.daily);assert.deepEqual(initial.artifacts,before.rpg.artifacts);assert.deepEqual(initial.sanctions,before.rpg.ascension.sanctions);assert.deepEqual(initial.archive,before.rpg.ascension.archive);
+  const weekly=p.locator('.ascension-panel').filter({hasText:'Le premier degré'}),daily=p.locator('.ascension-panel').filter({hasText:'Le Panthéon'});
+  assert.equal(await weekly.locator('.ascension-quest-progress small').innerText(),'60 %');assert.equal(await daily.locator('.ascension-dossier-sheet').count(),3);assert.equal(await daily.locator('dt').count(),9);assert.equal(await daily.locator('.ascension-text-evidence').count(),0);assert.equal(await daily.locator('[data-a-action=answer]').count(),3);assert.equal(await daily.locator('[data-a-action=answer]').evaluateAll(es=>es.map(e=>e.dataset.aValue).join('|')),'illustrateur|éditeur|univers');
+  const frozen=await p.evaluate(()=>JSON.stringify(ascensionStore().quests.daily));
+  await daily.locator('[data-a-carousel-move="1"]').click();await p.waitForTimeout(120);assert.match(await daily.locator('[data-a-carousel-count]').innerText(),/2 \/ 3/);
+  await daily.locator('[data-a-carousel-track]').evaluate(e=>e.scrollLeft=e.scrollWidth);await p.waitForTimeout(120);assert.match(await daily.locator('[data-a-carousel-count]').innerText(),/3 \/ 3/);assert(await daily.locator('[data-a-carousel-move="1"]').isDisabled());assert.equal(await p.evaluate(()=>JSON.stringify(ascensionStore().quests.daily)),frozen);
+  assert(await daily.evaluate(e=>e.scrollWidth<=e.clientWidth+1));assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  if(width===393){await daily.locator('[data-a-carousel-move="-1"]').click();await p.waitForTimeout(120);await daily.screenshot({path:screens+'/carousel.png'});await weekly.screenshot({path:screens+'/weekly-recovered.png'});}
+  const answer=await p.evaluate(()=>ascensionStore().quests.weekly.stages[4].answer);await weekly.locator('[data-a-view-stage="4"] [data-a-action=answer]').filter({hasText:answer}).first().click();await p.waitForTimeout(1100);assert.equal(await weekly.locator('.ascension-quest-progress small').innerText(),'80 %');
+  await p.reload();await p.waitForFunction(()=>typeof state!=='undefined'&&state?.rpg?.ascension&&!document.querySelector('nav').inert);await settle(p);await p.evaluate(()=>{page='player';render()});await settle(p);assert.equal(await weekly.locator('.ascension-quest-progress small').innerText(),'80 %');assert.equal(await p.evaluate(()=>state.rpg.bonus),321);assert.equal(await p.evaluate(()=>state.journal.entries.find(e=>e.questId===ascensionStore().quests.weekly.id).note),'Note conservée');
+  if(width===393){
+   await p.clock.setFixedTime(new Date('2026-12-27T09:02:00+01:00'));await p.evaluate(()=>{ascensionSync();ascensionEvent('visit',{value:'journal',id:'sunday-final'});page='player';render();});await settle(p);assert(await p.evaluate(()=>ascensionStore().quests.weekly.done&&!ascensionStore().quests.weekly.failed));assert.equal(await p.evaluate(()=>state.rpg.bonus),471);await p.reload();await p.waitForFunction(()=>typeof state!=='undefined'&&!document.querySelector('nav').inert);await settle(p);assert.equal(await p.evaluate(()=>state.rpg.bonus),471);
+   await p.waitForFunction(()=>navigator.serviceWorker.controller!==null,{},{timeout:30000});await ctx.setOffline(true);await p.reload();await p.waitForFunction(()=>typeof state!=='undefined'&&!document.querySelector('nav').inert);assert.equal(await p.evaluate(()=>binderRelease),'3.14.20');assert.equal(await p.evaluate(()=>state.rpg.bonus),471);
+  }
+  assert.deepEqual(errors,[]);await ctx.close();console.log('PASS '+width+'px: persisted recovery, carousel controls, no overflow, answers and reload'+(width===393?', final reward once and offline reload':''));
+ }
+}finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1;});
