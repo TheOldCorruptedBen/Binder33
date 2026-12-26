@@ -423,6 +423,18 @@ function ascensionNextDaily(q){
  const time=date.toLocaleTimeString('fr-FR',{timeZone:'Europe/Paris',hour:'2-digit',minute:'2-digit'}).replace(':',' h ');
  return '<div class="rpg-quest-next"><div><span class="rpg-quest-next-label">Prochaine quête journalière</span>Disponible '+esc(when)+' à <time datetime="'+date.toISOString()+'">'+esc(time)+'</time></div></div>';
 }
+function ascensionNextAdventure(q,cadence=q?.cadence){
+ if(!q||!(q.done||q.failed)||!['weekly','monthly'].includes(cadence))return '';
+ const monthly=cadence==='monthly',key=String(q.period||''),first=monthly?key+'-01':key;
+ if(!(monthly?/^\d{4}-\d{2}$/:/^\d{4}-\d{2}-\d{2}$/).test(key))return '';
+ const firstAt=Date.parse(first+'T12:00:00Z');if(!Number.isFinite(firstAt)||new Date(firstAt).toISOString().slice(0,10)!==first)return '';
+ let next;try{next=ascensionCore.range(cadence,key).end;}catch(_){return '';}
+ if(!Number.isFinite(next))return '';
+ const date=new Date(next),nextYear=ascensionCore.calendar(next).slice(0,4),thisYear=ascensionCore.calendar(Date.now()).slice(0,4);
+ const when=date.toLocaleDateString('fr-FR',{timeZone:'Europe/Paris',weekday:'long',day:'numeric',month:'long',...(nextYear!==thisYear?{year:'numeric'}:{})}).replace(/\b1 /,'1er ');
+ const time=date.toLocaleTimeString('fr-FR',{timeZone:'Europe/Paris',hour:'2-digit',minute:'2-digit'}).replace(/^0/,'').replace(':',' h ').replace(/ h 00$/,' h');
+ return '<div class="rpg-quest-next"><div><span class="rpg-quest-next-label">Prochaine quête '+(monthly?'mensuelle':'hebdomadaire')+'</span>Disponible '+esc(when)+' à <time datetime="'+date.toISOString()+'">'+esc(time)+'</time></div></div>';
+}
 // Association views are derived only from the already revealed strings and raw choices.
 // Never consult answer/sequence, the live collection, or unrevealed stages to build them.
 function ascensionLinkCard(raw,extra=0){
@@ -576,6 +588,7 @@ function ascensionPanel(q,label){
  let rest=q.done?`<div class="ascension-result"><strong>${esc(q.cadence==='daily'&&success?'Quête accomplie':q.cadence==='daily'&&q.answerFailed?'Quête échouée':q.verdict||'Terminée')}</strong><span>+${Number(q.xpEarned||0).toLocaleString('fr-FR')} XP</span></div>`:ascensionStageMarkup(q)+(locked?'<p><small>La suite de votre chemin demeure scellée.</small></p>':'');
  if(q.cadence==='daily'&&q.answerFailed)rest+='<p class="ascension-feedback">'+(q.answerFailureReason==='binary'?'Une réponse incorrecte à une question Vrai/Faux ou Oui/Non a mis fin à cette quête.':'Deux erreurs ont mis fin à cette quête.')+' Aucun XP attribué.</p>';
  if(q.cadence==='daily'&&q.done)rest+=ascensionNextDaily(q);
+ rest+=ascensionNextAdventure(q);
  return `<section class="rpg-panel rpg-quest-card${classes}">${questCardHeader(q.cadence,label,q.title,success)}${q.cadence!=='daily'?`<div class="ascension-quest-progress"><progress aria-label="Progression de la quête" max="100" value="${Math.floor(ratio*100)}"></progress><small>${Math.floor(ratio*100)} %</small></div>`:''}${ascensionAttemptMarkup(q)}${rest}${systemFooter('MOD_Q_'+q.cadence.toUpperCase())}</section>`;
 }
 function ascensionBind(root,callback=()=>render()){ascensionBindCarousels(root);root.querySelectorAll('[data-a-choice]').forEach(b=>b.onclick=()=>{

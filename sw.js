@@ -1,6 +1,6 @@
 'use strict';
 // RELEASE START
-const RELEASE = '3e11fe364a2765c044eb';
+const RELEASE = '1ffb3cef7cf6b165eee7';
 const REQUIRED = {
  "achievement-art.js": "sha256-MYRQra9hsIymLjMka3k/1QczqQcMc/tVWr951YyM3O0=",
  "achievements-notice.js": "sha256-lT0mt97HvPalUdIzEuRlaCzDt+x0PgH71kXQBp/DvBQ=",
@@ -11,11 +11,11 @@ const REQUIRED = {
  "artifacts.js": "sha256-oVsTuz1lN2LAG/X7OgXvnoRfMza+E4ekshFpE8fga3Y=",
  "artisans-period.js": "sha256-XGbbkDOlwCKoLYPa0wlw4WfEiJzOb1BeavwIY1XSbEg=",
  "artisans-worlds.js": "sha256-/kOwI4wixRcBEu94XbLerIuu+SgRd1vDiTv9Tm3dkO0=",
- "ascension-adapter.js": "sha256-i6NmonXRw3fKQSkcJnXE1rJ4kHHMlmINmg60hfeYqq0=",
+ "ascension-adapter.js": "sha256-lU/XO/gyAw3F2DZ/pXpWs4b1ubxPYnqhfa8bxrkSUnM=",
  "ascension-engine.js": "sha256-TzZVy0LdId2SA1Q8ShniKvWL7dplm1KKii6pUW2ZkcU=",
  "ascension-models.js": "sha256-kAdiugTcb54Vr2ngzOMUOgPHotBVa8ZjVmOeYTfsD00=",
  "ascension-v3.12.0-release.json": "sha256-J7nGT/FQBBPT5jQ3bCqfA1XUgDaOMVqQWx6bNlWfMHs=",
- "binder-app.js": "sha256-UKuF7LnwCGwemskL7+YuyKFiAe9Sp2ARh0KHpeOxwRk=",
+ "binder-app.js": "sha256-RcxN9NHN5c0cSXrilafoLoQ6a405Ydwq/6ZuhQ3QzWs=",
  "binder-folds.js": "sha256-daWH0IARdaQBnX//CNWi9VcwvdYGy5wI4aGKTLqW4z8=",
  "binder-integrity.js": "sha256-OJvx4nh0vJQbI0EkyNSYkLwjhHqgwYhr8/E+cL7txiM=",
  "binder-navigation.js": "sha256-hZWKiIY/8Lx98yvxpDQevteqUiLi1XZSCgVX85uoLrM=",
@@ -33,7 +33,7 @@ const REQUIRED = {
  "constellations.js": "sha256-Oy/Ipub0jogVxurGiMFcat4hhs/IUS4KaQ8yfwQvXx8=",
  "exploration-mission.js": "sha256-5jF03mEh0LkZze07biYApYQkMw1cLiNJnVvByUKGXTw=",
  "icon.png": "sha256-jN8mEjlVTNJTsdZ+46CqFL+381yp8oGy3AVFY6XLgqE=",
- "index.html": "sha256-KXwwQ+0Wfh0YjRAjgTag2dX2JDYdHa2E98nss4GNirM=",
+ "index.html": "sha256-oGhF9aVrTKsH/pJ2SIsr4P9QSd+f4z5ZVv/72lO196Y=",
  "journal-capsules.js": "sha256-OnP1Puqnce4RP4YTfrzPdtzxBF07uLE7egBdWwJFxZs=",
  "journal-chronicles.js": "sha256-9X7jKH7dz4q4GJobPOTnOe42vhWAhJ3M9c1zekg8AGQ=",
  "journal-discoveries.js": "sha256-Ox43X/Wc9yg1js3fX1x5UJXGYfCxjkOn1FtWtVaM1Mw=",
