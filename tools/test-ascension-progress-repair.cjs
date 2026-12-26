@@ -36,7 +36,7 @@ test('a persisted Saturday failure reopens at 60%, preserves notes and never add
  const once=JSON.stringify(ctx.state);assert(!run('ascensionRepairProgress(state.rpg.ascension)'));assert.equal(JSON.stringify(ctx.state),once);
 });
 test('normal sync persists recovery, mirrors it and credits final completion once',()=>{
- failed(fixture());run("ascensionReleaseEpoch=Date.parse('2026-12-17T15:12:16Z')");const before=saves;run('ascensionSync()');const q=ctx.state.rpg.ascension.quests.weekly;assert(saves>before);assert.equal(q.done,false);assert.equal(ctx.state.rpg.quests.weekly,q);assert.equal(E.progress(q),.6);
+ failed(fixture());ctx.state.rpg.ascension.quests.daily={id:'daily:fixture',kind:'ascension',cadence:'daily',period:E.period('daily',now),done:true,rewarded:true,completedAt:new Date(now).toISOString(),end:E.range('daily',E.period('daily',now)).end,stages:[],xpEarned:0};run("ascensionReleaseEpoch=Date.parse('2026-12-17T15:12:16Z')");const before=saves;run('ascensionSync()');const q=ctx.state.rpg.ascension.quests.weekly;assert(saves>before);assert.equal(q.done,false);assert.equal(ctx.state.rpg.quests.weekly,q);assert.equal(E.progress(q),.6);
  for(const x of q.stages.filter(x=>x.completedAt===null))run("ascensionEvent('answer',"+JSON.stringify({quest:q.id,stage:x.id,value:'A',id:'finish:'+x.id})+")");
  assert.equal(q.done,true);assert.equal(q.failed,false);assert.equal(q.xpEarned,150);assert.equal(ctx.state.rpg.bonus,471);ctx.state=clone(ctx.state);run('ascensionSync()');assert.equal(ctx.state.rpg.bonus,471);assert.equal(ctx.state.journal.entries.filter(e=>e.questId===q.id&&e.verdict==='Sublimation').length,1);
 });

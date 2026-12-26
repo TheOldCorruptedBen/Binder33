@@ -74,8 +74,29 @@ function ascensionRepairProgress(a,now=Date.now()){
  }
  return changed;
 }
+// Old choices omitted the variant. Enrich only unique matches; when the original
+// exemplar is irrecoverable, renew this unanswered question rather than guess.
+function ascensionRepairArchiveGap(q,now=Date.now()){
+ if(!q||q.done)return false;let changed=false;
+ for(const x of q.stages||[]){
+  if(x.kind!=='answer'||x.text!=='Entre quelles balises l’écart d’archive est-il le plus grand ?'||x.openedAt===null||x.completedAt!==null||x.progress!==0||x.seen?.length||!Array.isArray(x.options)||!x.options.includes(x.answer))continue;
+  const pairs=x.options.map(v=>v.split(' → ')),labels=[...new Set(pairs.flat())];
+  if(pairs.length<2||pairs.length>3||pairs.some(p=>p.length!==2)||labels.length<2||labels.length>4||labels.some(v=>!ascensionLinkCard(v)))continue;
+  const resolved=labels.map(label=>{const c=ascensionLinkCard(label),matches=state.cards.filter(v=>v.name===c.name&&v.ref===c.ref&&v.tcg===c.tcg&&(v.set||'')===c.set);return matches.length===1?{label,card:matches[0]}:null;});
+  if(labels.length===4&&resolved.every(Boolean)){
+   const identity=label=>{const c=resolved.find(v=>v.label===label).card;return label+' · '+(c.lang||'Non renseignée')+' · '+(c.type||'Non renseignée');};
+   x.options=x.options.map(v=>v.split(' → ').map(identity).join(' → '));x.answer=x.answer.split(' → ').map(identity).join(' → ');delete x.techUnavailable;changed=true;
+  }else{
+   const model=ascensionModels.find(m=>m.id==='d-archive-gap');let fresh=null;
+   for(let i=0;i<30&&!fresh;i++)fresh=model?.build(ascensionSnapshot(),now,Math.random)?.stages?.[0];
+   if(fresh){x.text=fresh.text;x.options=fresh.options;x.answer=fresh.answer;delete x.techUnavailable;changed=true;}
+   else if(!x.techUnavailable){x.techUnavailable=true;changed=true;}
+  }
+ }
+ return changed;
+}
 function ascensionHydrate(q,now=Date.now()){
- if(!q||q.done)return false;let changed=ascensionRepairComparison(q);changed=ascensionRepairNumberComparison(q)||changed;
+ if(!q||q.done)return false;let changed=ascensionRepairComparison(q);changed=ascensionRepairNumberComparison(q)||changed;changed=ascensionRepairArchiveGap(q,now)||changed;
  for(const stage of q.stages||[]){
   if(stage.openedAt===null||stage.completedAt!==null||(!stage.dynamicCandidates?.length&&!stage.dossierSpec)||stage.hydratedAt||stage.hydrateRetry>now)continue;
   const snapshot=ascensionSnapshot();let fresh=null;
@@ -444,19 +465,20 @@ function ascensionLinkView(x,button){
  }
  if(x.kind!=='answer')return null;
  if(text==='Entre quelles balises l’écart d’archive est-il le plus grand ?'){
+  const parse=raw=>{const old=ascensionLinkCard(raw);if(old)return old;const c=ascensionLinkCard(raw,2);return c?{...c,lang:c.extra[0],type:c.extra[1]}:null;};
   const pairs=options.map(raw=>raw.split(' → '));
-  if(pairs.length!==3||pairs.some(p=>p.length!==2||p.some(v=>!ascensionLinkCard(v))))return null;
-  const labels=[...new Set(pairs.flat())],cards=labels.map(raw=>({...ascensionLinkCard(raw),label:raw}));
+  if(pairs.length!==3||pairs.some(p=>p.length!==2||p.some(v=>!parse(v))))return null;
+  const labels=[...new Set(pairs.flat())],cards=labels.map(raw=>({...parse(raw),label:raw}));
   if(cards.length!==4)return null;
   // Alphabetical presentation conveys no Binder position or distance. Use only
   // the identities already supplied by the stored choices, never the collection.
   cards.sort((a,b)=>a.label.localeCompare(b.label,'fr'));
   const short=raw=>{
    const c=cards.find(c=>c.label===raw),sameName=cards.filter(v=>v.name===c.name);
-   let name=c.name;if(sameName.length>1){name+=' · '+c.ref;if(sameName.some(v=>v!==c&&v.ref===c.ref))name+=' · '+c.tcg+(c.set?' · '+c.set:'');}
+   let name=c.name;if(sameName.length>1){name+=' · '+c.ref;if(sameName.some(v=>v!==c&&v.ref===c.ref)){if(sameName.every(v=>v.tcg===c.tcg&&v.set===c.set)&&c.lang&&c.type)name+=' · '+c.lang+' · '+c.type;else name+=' · '+c.tcg+(c.set?' · '+c.set:'');}}
    return name;
   };
-  return {prompt:'<p class="ascension-consigne">Entre quelles cartes l’écart dans l’ordre d’ajout au Binder est-il le plus grand ?</p>'+ascensionEvidenceGallery(cards,['tcg','set']),controls:'<div class="ascension-link-single">'+options.map((raw,i)=>button(raw,esc(pairs[i].map(short).join(' → ')),x.kind,true)).join('')+'</div>',custom:true};
+  return {prompt:'<p class="ascension-consigne">Entre quelles cartes l’écart dans l’ordre d’ajout au Binder est-il le plus grand ?</p>'+ascensionEvidenceGallery(cards,['tcg','set','lang','type']),controls:'<div class="ascension-link-single">'+options.map((raw,i)=>button(raw,esc(pairs[i].map(short).join(' → ')),x.kind,true)).join('')+'</div>',custom:true};
  }
  if(text==='Un seul de ces couples univers / extension figure dans votre collection. Retrouvez le lien attesté.'||text==='Une seule combinaison de cette matrice univers/langue est absente de votre collection. Identifiez-la.'){
   const matrix=text.includes('matrice'),sep=matrix?' · ':' / ',pairs=options.map(v=>v.split(sep));
