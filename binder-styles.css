@@ -2401,6 +2401,31 @@ html.viz-report-open,html.viz-report-open body,html.viz-report-open main {
 @keyframes class-card-revelation{50%{box-shadow:0 0 22px #5ce9d580,inset 0 0 16px #5ce9d540}}
 @media(prefers-reduced-motion:reduce){.class-card-slot.is-new,.class-card-progress.is-complete .class-card-slot{animation:none}}
 
+/* Mastery shares the existing cards; only the secondary path is smaller. */
+.class-mastery h3{margin-bottom:10px}
+.class-mastery-target{color:#c3dce0;overflow-wrap:anywhere}
+.class-mastery-stat{display:inline-block;border:1px solid #47777c;padding:9px 12px;color:#75dfd9;font-size:14px}
+.class-mastery h4{text-transform:uppercase;letter-spacing:.1em;font-size:13px;margin:22px 0 8px}
+.class-mastery-special p,.class-mastery-free p{font-size:15px;line-height:1.55}
+.class-mastery .class-card-progress{margin:15px 0 8px;gap:12px}
+.class-mastery-free h4{color:#80a8af}
+.class-mastery-or{display:flex;align-items:center;gap:16px;margin:22px 0;color:#a6c4ca;font:13px ui-monospace,monospace;letter-spacing:.15em}
+.class-mastery-or:before,.class-mastery-or:after{content:'';height:1px;flex:1;background:#47777c}
+.class-mastery .class-card-progress-small{display:grid;grid-template-columns:repeat(9,24px);gap:8px;justify-content:start}
+.class-card-progress-small .class-card-slot{width:24px;height:33px;border-radius:3px;box-shadow:none;background:#07191e80}
+.class-card-progress-small .class-card-slot.is-filled{background:linear-gradient(145deg,#256d6a80,#11373f)}
+.class-card-progress-small .class-card-slot svg{stroke-width:1.2}
+.class-mastery-hint{color:#a7c3c9;font-size:13px;line-height:1.6;margin:22px 0}
+.class-mastery button{width:100%;min-height:44px}
+.class-card-slot svg .class-card-spark{stroke:#d9fffa;stroke-width:1.5;stroke-dasharray:13 87;animation:class-card-circuit 4s linear infinite;filter:drop-shadow(0 0 1px #5ce9d5)}
+.class-card-progress-small .class-card-slot svg .class-card-spark{stroke:#9ae5df;stroke-width:1.3;animation-duration:5.5s;filter:none}
+@keyframes class-card-circuit{to{stroke-dashoffset:-100}}
+.archive-system .archive-card{color:#5ce9d5;border-color:#5ce9d5;background:linear-gradient(145deg,#10363e,#07171d);box-shadow:0 0 22px #5ce9d555,inset 0 0 14px #5ce9d51a}
+.archive-system .archive-card:after{background:linear-gradient(110deg,transparent 35%,#5ce9d5aa 48%,transparent 60%)}
+.archive-system .archive-plus{color:#5ce9d5}
+@media(max-width:360px){.class-mastery .class-card-progress-small{grid-template-columns:repeat(8,24px);gap:7px}.class-mastery .class-card-progress{gap:9px}}
+@media(prefers-reduced-motion:reduce){.class-card-slot svg .class-card-spark{animation:none;stroke-dasharray:none;opacity:.5}}
+
 /* annual.css */
 .annual.annual-v1 {
   --annual-ink:#101126;
