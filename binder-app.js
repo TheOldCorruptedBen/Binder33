@@ -1,6 +1,6 @@
 // Single public version after the System awakening.
-const binderRelease = '3.16.4';
-const binderDevelopmentCount = 485;
+const binderRelease = '3.16.5';
+const binderDevelopmentCount = 486;
 const binderEra = 'Les Voies de l’Ascension';
 function binderVersion() { return binderRelease; }
 const fields={ref:'Référence',name:'Nom',rarity:'Rareté',type:'Type',tcg:'TCG',publisher:'Éditeur',illustrator:'Illustrateur',set:'Set',lang:'Langue',notes:'Notes'}, keys=['tcg','set','rarity','type','lang','publisher','illustrator'];const optionalCardLists=new Set(['publisher','illustrator']);let state,page='collection',query='',sort='binder',filters={},currentPage=1,pageSize=33;const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])), norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim(), ordered=a=>[...new Set(a)].sort((a,b)=>a.localeCompare(b,'fr',{numeric:true,sensitivity:'base'}));
@@ -5072,6 +5072,7 @@ function openBinderQuiz(companion) {
   const previousRecord=()=>arcade?Number(arcadeRecord()?.score)||0:Math.max(0,Number(state.binderQuizRecord)||0);
   let score, questions, record, attempted, feedbackTimer, previousCategory;
   let knowledgeSession,knowledgeIndex=0;
+  let masteryQuizSession=null,masteryQuizIndex=0,masteryQuizEarned=0;
   let starting=false, answersReadyAt=Infinity, answerPress=null;
   const answerSelector='[data-quiz-option],[data-quiz-order-item],[data-quiz-validate],[data-quiz-pass]';
   dialog.addEventListener('pointerdown',event=>{
@@ -5106,6 +5107,7 @@ function openBinderQuiz(companion) {
       ${systemTransmissionLabel('Résultat du quiz')}<h3>${arcade?'GAME OVER':question?'Partie terminée':'Sans-faute !'}</h3>
       <p class="binder-quiz-final-score"><strong>${score}</strong><span>Score final</span></p>
       ${score>record?'<p class="binder-quiz-new-record">Nouveau record !</p>':''}
+      ${masteryQuizEarned?`<p class="binder-quiz-mastery">Maîtrise · +${masteryAmount(masteryQuizEarned)} jeton${masteryQuizEarned>10?'s':''}</p>`:''}
       <p class="binder-quiz-result-record"><span>Record personnel</span><strong>${previousRecord()}</strong></p>
       ${correction?'<div class="binder-quiz-correction"><span>Bonne réponse</span>'+correction+'</div>':''}
       ${systemFooter(arcade?'MOD_TEST':'MOD_QUIZ')}
@@ -5141,8 +5143,9 @@ function openBinderQuiz(companion) {
     answersReadyAt=performance.now();
     let answered=false;
     const respond=(correct,button,assisted=false)=>{
-      if(answered) return;
+      if(answered||!dialog.open||checkBinderStorage()) return;
       answered=true;
+      if(!arcade)masteryQuizEarned+=masteryQuizAnswer(masteryQuizSession,masteryQuizIndex++,correct,assisted);
       if(knowledgeSession){
         const at=new Date().toISOString();
         knowledgeRecord(knowledgeSession,knowledgeIndex++,question,assisted?'assisted':correct?'correct':'wrong',at);
@@ -5224,6 +5227,7 @@ function openBinderQuiz(companion) {
         if(!catalog) throw new Error('La collection a changé pendant la préparation.');
         questions=questShuffle(catalog);
         score=0;
+        masteryQuizSession=arcade?null:masteryQuizBegin();masteryQuizIndex=0;masteryQuizEarned=0;
         record=previousRecord();
         attempted=new Set();
         previousCategory=undefined;

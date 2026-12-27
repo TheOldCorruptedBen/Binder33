@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict'),E=require('../mastery-adventure-engine');
 function grant(e){return E.credit(e,'fixture',e.capUnits)||e;}
 function action(e,a){const next=E.act(e,a);assert(next,'Rejected action '+e.kind+' '+JSON.stringify(a));return next;}
-function solve(e){const d=E.definition(e.kind,e.rank,e.seed);e=grant(e);
+function solve(e){const d=E.definition(e.kind,e.rank,e.seed,e.rulesVersion??1);e=grant(e);
  if(e.kind==='agility')for(const id of d.solution)e=action(e,{type:'trade',id});
  if(e.kind==='perception'){e=action(e,{type:'drawer',id:String(d.targetDrawer)});for(let i=0;i<d.required;i++)e=action(e,{type:'reveal',id:d.target.id});e=action(e,{type:'select',id:d.target.id});e=action(e,{type:'finish'});}
  if(e.kind==='intelligence'){for(const id of d.required)e=action(e,{type:'document',id});for(const [field,value] of Object.entries({card:d.names[d.targetIndex],stop:d.stops[d.targetIndex],proof:'status'}))e=action(e,{type:'hypothesis',field,value});e=action(e,{type:'finish'});}
@@ -40,3 +40,16 @@ console.log('PASS listening, notes and hypotheses do not spend resources or auto
 for(let r=1;r<=5;r++){const e=E.create('chance',r,'frontier'),d=E.definition('chance',r,e.seed);assert.equal(E.act(grant(e),{type:'explore',id:8}),null);assert.equal(E.act(grant(e),{type:'move',id:8}),null);assert(d.needed.length+d.inspect.length<d.cap/10);assert(d.needed.length+d.inspect.length+1<9+d.inspect.length);}
 console.log('PASS chance paths are connected and solvable with capped resources, no teleporting, fixed discoveries across resets');
 module.exports={solve};
+
+for(let rank=1;rank<=5;rank++){
+ let old=E.create('agility',rank,'legacy-rules-'+rank);delete old.rulesVersion;
+ const oldDefinition=E.definition(old.kind,old.rank,old.seed,1),before=JSON.stringify(old);
+ let result=grant(old);for(const id of oldDefinition.solution)result=action(result,{type:'trade',id});assert(result.solved);
+ assert.equal(JSON.stringify(old),before);assert.equal(E.reset(result).rulesVersion,undefined);
+ const modern=E.create('agility',rank,'legacy-rules-'+rank),def=E.definition('agility',rank,modern.seed,modern.rulesVersion);
+ assert.equal(modern.capUnits,old.capUnits);assert.equal(modern.rulesVersion,2);
+ const usesCharm=def.offers.some(o=>o.give.charm);
+ assert.equal(usesCharm,[2,4,5].includes(rank));assert(solve(modern).solved);
+ if(rank===4)assert(def.offers.find(o=>o.id==='bound').give.charm);
+}
+console.log('PASS all five legacy episode rules survive reset; new stratum-specific charm uses are solvable without increasing costs or caps');

@@ -3,7 +3,7 @@ const masteryTraitKinds={'Agilité':'agility','Perception':'perception','Intelli
 const masteryHosts={agility:['Les Trois Comptoirs','Trois comptoirs. Une seule pièce recherchée.','orin'],perception:['Silas · L’Archiviste','Un détail suffit. À toi de l’éclairer.','silas'],intelligence:['Véra · L’Enquêtrice','Trois récits. Une seule histoire.','vera'],charisma:['Alma · L’Aubergiste','Écoute-les. Le chemin commence ici.','alma'],chance:['Noro · L’Éclaireur égaré','C’est tout droit. Enfin… par là.','noro']};
 function masteryKinds(q){return classCharacteristics(q.target).map(x=>masteryTraitKinds[x.name]).filter(Boolean);}
 function masteryRate(kind,card,q,previous){
- if(kind==='agility')return card.origin==='purchase'?10:5;
+ if(kind==='agility')return card.origin==='purchase'?20:10;
  if(kind==='perception')return card.origin==='bulk'?10:rpgExplorationPurchase(card)?7:5;
  if(kind==='intelligence'){const key=trioKey(card);return String(card.ref||'').trim()&&!(q.references||[]).includes(key)&&!previous.some(c=>c.reference===key)?10:5;}
  if(kind==='charisma')return card.origin==='gift'||isTrade(card)?10:5;
@@ -24,7 +24,7 @@ function masteryEnsure(q){
  const cards=new Map(state.cards.map(c=>[String(c.id),c]));
  for(let i=0;i<q.cards.length;i++){
   const record=q.cards[i],card=cards.get(String(record.id));if(!card)continue;
-  if(!record.units){record.units=Object.fromEntries(kinds.map(kind=>[kind,masteryRate(kind,card,q,q.cards.slice(0,i))]));changed=true;}
+  if(!record.units){record.units=Object.fromEntries(kinds.map(kind=>[kind,kind==='agility'?(card.origin==='purchase'?10:5):masteryRate(kind,card,q,q.cards.slice(0,i))]));changed=true;}
   for(const kind of kinds){const ep=q.adventure.episodes[kind];if(!ep)continue;const credited=B33Mastery.credit(ep,record.id,record.units[kind]);if(credited){q.adventure.episodes[kind]=credited;changed=true;}}
  }
  return changed;
@@ -36,6 +36,31 @@ function masteryRecordCard(q,card){
  q.cards.push({id:String(card.id),reference:trioKey(card),units});
  for(const kind of kinds){const next=B33Mastery.credit(q.adventure.episodes[kind],card.id,units[kind]);if(next)q.adventure.episodes[kind]=next;}
 }
+// A personal quiz run is linked to the active agility episode at its start.
+// Closing or replaying starts a new streak; stored credits share the card cap.
+function masteryQuizBegin(){
+ if(checkBinderStorage())return null;
+ const q=classActiveMastery(),e=q?.adventure?.episodes?.agility;
+ if(!e||e.solved)return null;
+ const progression=state.rpg.classProgression;
+ progression.quizSequence=(Number(progression.quizSequence)||0)+1;
+ savePlayerBookkeeping();
+ return {id:progression.quizSequence,quest:masteryId(q),nextIndex:0,streak:0};
+}
+function masteryQuizAnswer(session,index,correct,assisted=false){
+ if(!session||index!==session.nextIndex||checkBinderStorage())return 0;
+ session.nextIndex++;
+ if(!correct||assisted){session.streak=0;return 0;}
+ session.streak++;
+ if(session.streak%10!==0)return 0;
+ const q=classActiveMastery(),e=q?.adventure?.episodes?.agility;
+ if(!e||e.solved||masteryId(q)!==session.quest)return 0;
+ const next=B33Mastery.credit(e,'quiz:'+session.id+':'+index,5);
+ if(!next)return 0;
+ q.adventure.episodes.agility=next;
+ savePlayerBookkeeping();
+ return next.earnedUnits-e.earnedUnits;
+}
 function masteryAllSolved(q){return !!q?.adventure&&masteryKinds(q).every(kind=>q.adventure.episodes[kind]?.solved);}
 function masteryAmount(n){return (n/10).toLocaleString('fr-FR',{maximumFractionDigits:1});}
 function masteryId(q){return [q.target,q.rank,q.openedAt,q.firstId].join('|');}
@@ -44,7 +69,7 @@ function masteryTokens(e){
  const need=e.capUnits,count=Math.ceil(need/10),earned=Math.min(need,e.earnedUnits),icon={agility:'coin',perception:'lamp',intelligence:'seal',charisma:'link',chance:'compass'}[e.kind];
  return `<div class="ma-token-row" role="img" aria-label="${esc(masteryAmount(earned)+' sur '+masteryAmount(need)+' '+B33Mastery.resource[e.kind]+' gagnés')}">${Array.from({length:count},(_,i)=>{const n=Math.max(0,Math.min(10,earned-i*10));return `<span class="ma-token ${n===10?'is-full':n>0?'is-half':'is-empty'}" aria-hidden="true">${masteryIcon(icon)}<span class="ma-token-fill">${masteryIcon(icon)}</span></span>`;}).join('')}</div>`;
 }
-const masteryResourceRules={agility:'1 carte achetée = 1 jeton · Autre carte = ½ jeton',perception:'Bulk = 1 charge · Achat en exploration = 0,7 charge · Autre carte = ½ charge',intelligence:'Référence inédite = 1 sceau · Autre carte = ½ sceau',charisma:'Don ou trade = 1 marque · Autre carte = ½ marque',chance:'Carte de booster = 1 éclat · Autre carte = ½ éclat'};
+const masteryResourceRules={agility:'1 carte achetée = 2 jetons · Autre carte = 1 jeton · Quiz : 10 bonnes réponses consécutives sans Passe-droit = ½ jeton',perception:'Bulk = 1 charge · Achat en exploration = 0,7 charge · Autre carte = ½ charge',intelligence:'Référence inédite = 1 sceau · Autre carte = ½ sceau',charisma:'Don ou trade = 1 marque · Autre carte = ½ marque',chance:'Carte de booster = 1 éclat · Autre carte = ½ éclat'};
 function masterySummary(q){
  const kinds=masteryKinds(q),done=kinds.filter(k=>q.adventure?.episodes[k]?.solved).length;
  return `<section class="rpg-panel system-class class-mastery"><small>ÉPREUVE DE MAÎTRISE</small><h3>${esc(q.target)} · Strate ${classStratumLabel(q.rank)}</h3>${kinds.map(kind=>{const e=q.adventure?.episodes[kind];return `<div class="mastery-chapter"><h4>${esc(B33Mastery.titles[kind])}</h4>${e?masteryTokens(e):'<p>Préparation de l’épreuve</p>'}<p class="ma-acquisition-rule">${esc(masteryResourceRules[kind])}</p>${e?.solved?'<p class="ma-done">✓ Épreuve accomplie</p>':''}<button type="button" data-mastery-enter="${kind}">${e?.solved?'Revoir l’épreuve':e?.revision?'Reprendre l’épreuve':'Entrer dans l’épreuve'}</button></div>`;}).join('')}${kinds.length>1?`<p>${done} / ${kinds.length} épreuves accomplies</p>`:''}${masteryAllSolved(q)?'<button id="rpg-mastery">Valider la maîtrise</button>':''}${systemFooter('MOD_MASTERY')}</section>`;
@@ -109,7 +134,7 @@ function renderMasteryAdventure(){
  const q=classActiveMastery();document.body.classList.add('mastery-adventure-page');
  if(!q){document.querySelector('#view').innerHTML='<section class="rpg-panel"><h2>Aucune Maîtrise en cours</h2><p>Les épreuves s’ouvrent lorsque ta classe atteint un nouveau seuil.</p><button id="ma-back">Retour au Joueur</button></section>';document.querySelector('#ma-back').onclick=masteryLeave;return;}
  const kind=q.adventure?.activeKind||masteryKinds(q)[0],e=q.adventure?.episodes[kind];if(!e){document.querySelector('#view').innerHTML='<section class="rpg-panel"><p>Cette épreuve ne peut pas être ouverte.</p><button id="ma-back">Retour au Joueur</button></section>';document.querySelector('#ma-back').onclick=masteryLeave;return;}
- const d=B33Mastery.definition(kind,e.rank,e.seed),[host,line,art]=masteryHosts[kind],expected=masteryId(q);let revision=e.revision;
+ const d=B33Mastery.definition(kind,e.rank,e.seed,e.rulesVersion??1),[host,line,art]=masteryHosts[kind],expected=masteryId(q);let revision=e.revision;
  const icon={agility:'coin',perception:'lamp',intelligence:'seal',charisma:'link',chance:'compass'}[kind],labels={agility:'Agilité',perception:'Perception',intelligence:'Intelligence',charisma:'Charisme',chance:'Chance'};
 
  let body=e.solved?'<section class="ma-box ma-victory"><h2>Épreuve accomplie</h2><p>Tu as fait reconnaître ta maîtrise par le Système.</p></section>':({agility:masteryTradeView,perception:masteryPerceptionView,intelligence:masteryIntelligenceView,charisma:masteryCharismaView,chance:masteryChanceView}[kind])(e,d);

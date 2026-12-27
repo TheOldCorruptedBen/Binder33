@@ -12,7 +12,7 @@
  const places=[['Camp de départ',50,89],['Clairière des racines',41,62],['Vieux relais',72,66],['Cache moussue',21,36],['Ruines du gué',76,34],['Source tranquille',48,24],['Tertre aux fleurs',8,60],['Pont de pierre',93,54],['Tour oubliée',13,12],['Passage oublié',52,5]];
  const edges=[[0,1],[0,2],[1,3],[1,5],[1,6],[2,4],[2,7],[3,8],[5,9],[4,9]];
  function route(to){const q=[[0]],seen=new Set([0]);while(q.length){const p=q.shift(),last=p.at(-1);if(last===to)return p;for(const [a,b] of edges){const n=a===last?b:b===last?a:null;if(n!==null&&n!==9&&!seen.has(n)){seen.add(n);q.push([...p,n]);}}}return [];}
- function definition(kind,rank,seed){
+ function definition(kind,rank,seed,rulesVersion=2){
   if(!kinds.includes(kind)||!Number.isInteger(rank)||rank<1||rank>5)throw Error('Épreuve inconnue.');
   const rng=random(seed),d={kind,rank,title:titles[kind],resource:resource[kind]};
   if(kind==='agility'){
@@ -24,6 +24,20 @@
    if(rank>=4){d.offers.push(offer('ribbon','mira','1 jeton → 1 Ruban',{coin:10},{ribbon:1}),offer('bound','mira','1 Sceau + 1 Ruban → 1 Sceau lié',{seal:1,ribbon:1},{bound:1}));d.solution.push('ribbon','bound');goal={bound:1,key:1,coin:20};}
    if(rank>=5){d.offers.push(offer('ink','orin','2 jetons → 1 Encre',{coin:20},{ink:1}),offer('contract','nox','1 Encre + 1 Sceau lié → 1 Contrat',{ink:1,bound:1},{contract:1}));d.solution.push('ink','contract');goal={contract:1,key:1,coin:20};}
    d.offers.push(offer('goal','nox',rank===1?'1 Sceau + 2 jetons → Carte #33':rank===2?'1 Sceau + 1 Écrin + 1 jeton → Carte #33':rank===3?'1 Sceau + 1 Clé + 2 jetons → Carte #33':rank===4?'1 Sceau lié + 1 Clé + 2 jetons → Carte #33':'1 Contrat + 1 Clé + 2 jetons → Carte #33',goal,{goal:1}));d.solution.push('goal');d.cap=[0,60,70,90,100,120][rank];
+   if(rulesVersion>=2){
+    if(rank===2){
+     d.offers.push(offer('charm-case','mira','1 Breloque + 1 jeton → 1 Écrin',{charm:1,coin:10},{case:1}));
+     d.solution=d.solution.flatMap(id=>id==='case'?['charm','charm-case']:[id]);
+    }
+    if(rank===4){
+     const binding=d.offers.find(o=>o.id==='bound');binding.give={seal:1,charm:1};binding.label='1 Sceau + 1 Breloque → 1 Sceau lié';
+     d.solution=d.solution.map(id=>id==='ribbon'?'charm':id);
+    }
+    if(rank===5){
+     d.offers.push(offer('charm-ink','orin','1 Breloque + 1 jeton → 1 Encre',{charm:1,coin:10},{ink:1}));
+     d.solution=d.solution.flatMap(id=>id==='ink'?['charm','charm-ink']:[id]);
+    }
+   }
    d.initial={inventory:{coin:0},used:[],log:[]};
   }
   if(kind==='perception'){
@@ -59,15 +73,15 @@
   }
   return d;
  }
- function create(kind,rank,seed){const d=definition(kind,rank,seed);return {schema:1,kind,rank,seed:String(seed),capUnits:d.cap,earnedUnits:0,spentUnits:0,credited:[],attempt:0,revision:0,solved:false,state:clone(d.initial)};}
+ function create(kind,rank,seed){const d=definition(kind,rank,seed);return {schema:1,rulesVersion:2,kind,rank,seed:String(seed),capUnits:d.cap,earnedUnits:0,spentUnits:0,credited:[],attempt:0,revision:0,solved:false,state:clone(d.initial)};}
  function balance(e){return e.kind==='agility'?(e.state.inventory.coin||0):e.earnedUnits-e.spentUnits;}
  function credit(episode,id,units){if(!episode||!Number.isInteger(units)||units<=0||episode.credited.some(x=>x.id===String(id)))return null;const e=clone(episode),accepted=Math.min(units,e.capUnits-e.earnedUnits);if(accepted<=0)return null;e.earnedUnits+=accepted;e.credited.push({id:String(id),units:accepted});if(e.kind==='agility')e.state.inventory.coin=(e.state.inventory.coin||0)+accepted;e.revision++;return e;}
- function reset(episode){const e=clone(episode),d=definition(e.kind,e.rank,e.seed);e.state=clone(d.initial);e.spentUnits=0;e.solved=false;e.attempt++;e.revision++;if(e.kind==='agility')e.state.inventory.coin=e.earnedUnits;return e;}
+ function reset(episode){const e=clone(episode),d=definition(e.kind,e.rank,e.seed,e.rulesVersion??1);e.state=clone(d.initial);e.spentUnits=0;e.solved=false;e.attempt++;e.revision++;if(e.kind==='agility')e.state.inventory.coin=e.earnedUnits;return e;}
  function afford(e,offer){return !e.state.used.includes(offer.id)&&Object.entries(offer.give).every(([k,n])=>(e.state.inventory[k]||0)>=n);}
  function frontier(e,d){return d.places.filter(p=>p.id!==9&&!e.state.opened.includes(p.id)&&d.edges.some(([a,b])=>a===p.id&&e.state.opened.includes(b)||b===p.id&&e.state.opened.includes(a)));}
  function act(episode,action){
   if(!episode||episode.solved||!action||typeof action.type!=='string')return null;
-  const e=clone(episode),d=definition(e.kind,e.rank,e.seed),s=e.state;let valid=false;
+  const e=clone(episode),d=definition(e.kind,e.rank,e.seed,e.rulesVersion??1),s=e.state;let valid=false;
   const pay=(n=10)=>{if(balance(e)<n)return false;e.spentUnits+=n;return true;};
   const log=text=>{s.log??=[];s.log.push(text);s.log=s.log.slice(-12);};
   if(s.failed)return null;
