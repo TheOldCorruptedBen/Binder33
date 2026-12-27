@@ -206,3 +206,31 @@ body.mastery-adventure-page #view{padding-top:0}
 .class-mastery .ma-acquisition-rule{font-size:12px;line-height:1.6;color:#a7c7cc;margin:0 0 16px}
 
 .binder-quiz-mastery{color:#70e1cb;font-size:14px;text-align:center}
+
+/* The stall reveals only the goods; a native modal contains the actual terms. */
+.ma-stall{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.ma-page .ma-stock-item{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:76px;padding:12px 8px}
+.ma-stock-item .ma-item{font-size:14px;gap:8px;font-weight:500;flex-wrap:wrap;justify-content:center}
+.ma-stock-item .ma-icon{width:32px;height:36px}
+.ma-stock-item small{font-size:10px;color:#8bbdb9}
+.ma-trade-dialog{width:min(calc(100% - 28px),480px);padding:0;border:1px solid #65cfc2;border-radius:0;background:#09232c;color:#d8e9eb;box-shadow:0 12px 60px #0009}
+.ma-trade-dialog::backdrop{background:#031419dc}
+.ma-trade-dialog .ma-dialog-content{padding:18px;background-size:22px 22px;max-width:none;margin:0;font-size:15px}
+.ma-dialog-heading{display:flex;align-items:center;gap:16px;margin-bottom:16px}
+.ma-dialog-heading .ma-portrait{width:100px;height:100px;flex:0 0 100px;object-fit:cover}
+.ma-dialog-heading>div{min-width:0}
+.ma-dialog-heading small{font-size:10px;letter-spacing:.18em;color:#82b5b6}
+.ma-dialog-heading h2{margin:6px 0 0;font-size:14px;letter-spacing:.1em;line-height:1.55}
+.ma-dialog-content .ma-dialog-speech{padding:12px 14px;border-left:2px solid #73dcd0;background:#10353c;margin:0 0 16px;line-height:1.7}
+.ma-dialog-terms{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 14px;padding:12px;border:1px solid #3b6974;background:#0a2730}
+.ma-dialog-terms>small{align-self:center;font-size:11px}
+.ma-dialog-terms>div{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.ma-dialog-terms .ma-item{font-size:14px}
+.ma-dialog-terms .ma-icon{width:26px;height:28px}
+.ma-dialog-content .ma-shortage{margin:12px 0;font-size:12px!important}
+.ma-dialog-actions{display:grid;gap:9px;margin-top:18px}
+.ma-dialog-actions button{width:100%;margin:0!important;min-height:46px}
+.ma-dialog-content #ma-dialog-status{font-size:13px;color:#dac799}
+.ma-page #ma-reset{display:flex;align-items:center;justify-content:center;gap:8px}
+.ma-reset-icon{display:block;width:20px;height:20px;flex:0 0 20px}
+@media(max-width:360px){.ma-trade-dialog .ma-dialog-content{padding:14px}.ma-dialog-heading{gap:12px}.ma-dialog-heading .ma-portrait{width:80px;height:80px;flex-basis:80px}.ma-dialog-heading h2{font-size:12px}.ma-dialog-terms{gap:8px}.ma-dialog-terms .ma-item{font-size:12px}}
