@@ -88,10 +88,13 @@ function classProgressionSync(metrics=rpgMetrics()){
    changed=true;
   }
  }
+ if(r.classQuest?.type==='rank'&&masteryEnsure(r.classQuest))changed=true;
+ for(const q of Object.values(r.classProgression.masteries))if(q.rank>(r.classRanks[q.target]||0)&&masteryEnsure(q))changed=true;
  if(changed)savePlayerBookkeeping();
 }
 function classActiveMastery(){
  const r=state.rpg,q=r?.classProgression?.masteries?.[r.className];
+ if(r?.awake&&r.classQuest?.type==='rank')return r.classQuest;
  return r?.awake&&!r.classQuest&&q&&q.rank>(r.classRanks?.[r.className]||0)?q:null;
 }
 function classMasteryInProgress(){return !!classActiveMastery()||state.rpg?.classQuest?.type==='rank';}
@@ -104,12 +107,7 @@ function classMasterySpecial(q,card){
  return classSpecialOrigins(q.target).includes(card.origin)||traits.some(x=>x.name==='Intelligence')&&
   !!String(card.ref||'').trim()&&!q.references.includes(trioKey(card))&&!q.cards.some(c=>c.reference===trioKey(card));
 }
-function classMasteryAcquired(card){
- const q=classActiveMastery();
- if(!q||!card||q.ids.includes(String(card.id))||Number(card.id)<q.firstId||q.cards.some(c=>c.id===String(card.id)))return;
- // Record provenance at the actual addition; later corrections cannot mint progress.
- q.cards.push({id:String(card.id),special:classMasterySpecial(q,card),reference:trioKey(card)});
-}
+function classMasteryAcquired(card){const q=classActiveMastery();if(q)masteryRecordCard(q,card);}
 function classMasteryProgress(q){
  const present=new Set(state.cards.map(c=>String(c.id))),cards=q.cards.filter(c=>present.has(c.id));
  return {special:Math.min(q.specialNeed,cards.filter(c=>c.special).length),free:Math.min(q.freeNeed,cards.length)};
@@ -125,19 +123,14 @@ function classProgressCards(fresh,need,small=false){
  return `<div class="class-card-progress${small?' class-card-progress-small':''}" role="img" aria-label="${count} cartes ajoutées sur ${need}" data-count="${count}" data-total="${need}">${Array.from({length:need},(_,i)=>`<span aria-hidden="true" class="class-card-slot${i<count?' is-filled':''}"><svg viewBox="0 0 32 44" fill="none"><rect x="1" y="1" width="30" height="42" rx="3"/><path d="m16 13 7 9-7 9-7-9Z"/><path d="M7 6h5M20 38h5"/>${i<count?'<rect class="class-card-spark" x="1" y="1" width="30" height="42" rx="3" pathLength="100"/>':''}</svg></span>`).join('')}</div>`;
 }
 function classJudgmentPanel(q){
- if(!q)return '';
+ if(!q||q.type==='rank')return '';
  const fresh=classFreshCards(q),legacyMastery=q.type==='rank';
  return `<section class="rpg-panel system-class"><small>${legacyMastery?'ÉPREUVE DE MAÎTRISE':'ÉPREUVE DE CLASSE'}</small><h3>${legacyMastery?'Maîtrise des strates':'Jugement de classe'} · Niveau ${q.judgmentLevel||'?'}</h3><p>Ajoutez ${q.need} nouvelles cartes à votre Expédition, quelle que soit leur origine.</p><small>${esc(q.target)}${q.rank>0?' · Strate '+classStratumLabel(q.rank):' · Classe de base'}</small>${classProgressCards(fresh,q.need)}<button id="rpg-class" ${fresh<q.need||legacyMastery&&q.rank<=0?'disabled':''}>Accepter la révélation</button>${systemFooter('MOD_CLASS')}</section>`;
 }
-function classMasteryPanel(){
- const q=classActiveMastery();if(!q)return '';
- const p=classMasteryProgress(q),traits=classCharacteristics(q.target),metrics=rpgMetrics();
- const stat=traits.map(x=>`${x.name} ${metrics.stats[rpgCharacteristics.indexOf(x)]} / ${classStrataThresholds[q.rank]}`).join(' · ');
- return `<section class="rpg-panel system-class class-mastery"><small>ÉPREUVE DE MAÎTRISE</small><h3>Maîtrise des strates</h3><p class="class-mastery-target">${esc(q.target)} · Strate ${classStratumLabel(q.rank)}</p><div class="class-mastery-stat">${esc(stat)}</div><p>Accomplis l’une des deux voies.</p><div class="class-mastery-special"><h4>Voie spécialisée</h4><p>Ajouter ${q.specialNeed} cartes · ${esc(classMasterySpecialText(q))}</p>${classProgressCards(p.special,q.specialNeed)}<small>${p.special} / ${q.specialNeed} cartes</small></div><div class="class-mastery-or" aria-hidden="true">OU</div><div class="class-mastery-free"><h4>Voie libre</h4><p>Ajouter ${q.freeNeed} cartes, toutes provenances</p>${classProgressCards(p.free,q.freeNeed,true)}<small>${p.free} / ${q.freeNeed} cartes</small></div><p class="class-mastery-hint">Une seule voie suffit pour accéder à la strate ${classStratumLabel(q.rank)}.</p><button id="rpg-mastery" ${classEligibleRank(q.target,metrics)<q.rank||p.special<q.specialNeed&&p.free<q.freeNeed?'disabled':''}>Valider la maîtrise</button>${systemFooter('MOD_MASTERY')}</section>`;
-}
+function classMasteryPanel(){const q=classActiveMastery();return q?masterySummary(q):'';}
 function classJudgmentComplete(q){
  const r=state.rpg;
- if(checkBinderStorage()||r?.classQuest!==q||classFreshCards(q)<q.need||q.type==='rank'&&q.rank<=0)return;
+ if(checkBinderStorage()||r?.classQuest!==q||q.type==='rank'||classFreshCards(q)<q.need)return;
  r.className=q.target;
  // Retain already acquired mastery; a base-class judgment never grants I.
  r.classRanks[q.target]=Math.max(r.classRanks[q.target]||0,q.rank);
@@ -148,18 +141,16 @@ function classJudgmentComplete(q){
  rpgNotice('Jugement accompli',q.target+(r.classRanks[q.target]>0?' · Strate '+classStratumLabel(r.classRanks[q.target]):' · Classe de base'));
 }
 function classMasteryComplete(q){
- if(checkBinderStorage()||classActiveMastery()!==q)return;
- const p=classMasteryProgress(q);
- if(p.special<q.specialNeed&&p.free<q.freeNeed)return;
- const r=state.rpg,metrics=rpgMetrics();
- if(classEligibleRank(q.target,metrics)<q.rank)return;
- r.classRanks[q.target]=q.rank;
- q.completedAt=new Date().toISOString();q.path=p.special>=q.specialNeed?'special':'free';
- r.history??=[];r.history.push({name:q.target,type:'mastery',rank:q.rank,path:q.path,at:q.completedAt,level:metrics.level});
- savePlayerBookkeeping();render();
- rpgNotice('Maîtrise accomplie',q.target+' · Strate '+classStratumLabel(q.rank));
+ if(checkBinderStorage()||classActiveMastery()!==q||!masteryAllSolved(q))return;
+ const r=state.rpg,metrics=rpgMetrics();if(classEligibleRank(q.target,metrics)<q.rank){rpgNotice('Seuil de maîtrise', 'La caractéristique associée doit atteindre le seuil de cette strate. Ton épreuve accomplie reste sauvegardée.');return;}
+ r.classRanks[q.target]=q.rank;q.completedAt=new Date().toISOString();q.path='adventure';
+ r.history??=[];r.history.push({name:q.target,type:'mastery',rank:q.rank,path:'adventure',at:q.completedAt,level:metrics.level});
+ r.classProgression.archive??=[];r.classProgression.archive.push({target:q.target,rank:q.rank,at:q.completedAt,episodes:structuredClone(q.adventure.episodes)});
+ if(r.classQuest===q){if(r.classJudgments.pending[0]===q.judgmentLevel)r.classJudgments.pending.shift();delete r.classQuest;}
+ savePlayerBookkeeping();page='player';render();rpgNotice('Maîtrise accomplie',q.target+' · Strate '+classStratumLabel(q.rank));
 }
 function classBindMastery(){
- const button=document.querySelector('#rpg-mastery'),q=classActiveMastery();
- if(button&&q)button.onclick=()=>{if(button.isConnected)classMasteryComplete(q)};
+ const q=classActiveMastery();if(!q)return;
+ document.querySelectorAll('[data-mastery-enter]').forEach(button=>button.onclick=()=>{if(button.isConnected)masteryEnter(button.dataset.masteryEnter)});
+ const button=document.querySelector('#rpg-mastery');if(button)button.onclick=()=>{if(button.isConnected)classMasteryComplete(q)};
 }

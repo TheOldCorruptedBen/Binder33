@@ -14,7 +14,7 @@ STYLES = """
 artifacts prestige statistics stats-home stats-curiosities system annual
 expedition-view worlds-atlas companion-route treasures-gallery artisans-worlds
 time-echoes chronicles achievements journal-view journal-chronicles
-journal-travel journal-time journal-heritage binder-integrity card-list mobile-viewport ascension constellations
+journal-travel journal-time journal-heritage binder-integrity card-list mobile-viewport ascension constellations mastery-adventures
 """.split()
 EXTRA = ('cards.json', 'tcg-list.json', 'shop-map-countries.json', 'shop-map-france.json', 'ascension-v3.12.0-release.json')
 
@@ -71,7 +71,8 @@ def main():
     outputs['index.html'] = html
     resources = Resources()
     resources.feed(html)
-    required = sorted(resources.paths.union(EXTRA, {'index.html'}))
+    required = sorted(resources.paths.union(EXTRA, {'index.html'},
+        (path.relative_to(ROOT).as_posix() for path in (ROOT / 'mastery-art').glob('*.webp'))))
     required_hashes = manifest(required)
     snapshot = hashlib.sha256(json.dumps([required_hashes, optional_hashes]).encode()).hexdigest()[:20]
     worker = (ROOT / 'sw.js').read_text(encoding='utf-8')
