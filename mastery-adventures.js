@@ -122,11 +122,17 @@ function masteryInventory(e,d){
  return `<div class="ma-inventory" role="list" aria-label="Inventaire de la besace">${items.map(k=>{const n=e.state.inventory[k]||0;return `<div class="ma-slot ${n===0?'is-empty':''}" role="listitem" data-ma-item="${k}"><small>${esc(k==='coin'?'Jeton':masteryItemName(k))}</small><div>${masteryIcon(k)}<span class="ma-quantity">×${k==='coin'?masteryAmount(n):n}</span></div></div>`;}).join('')}</div>`;
 }
 const masteryMerchants={orin:{name:'Orin · Le Changeur',line:'Chaque pièce a son prix. Parlons affaires.'},mira:{name:'Mira · La Colporteuse',line:'Ce sceau ouvre bien des portes.'},nox:{name:'Nox · Le Gardien',line:'La trente-troisième attend son échange.'}};
-function masteryTradeWords(items){return Object.entries(items).map(([k,n])=>(k==='coin'?masteryAmount(n):n)+' '+masteryItemName(k)+((k==='coin'?n>10:n>1)&&k!=='goal'?'s':'')).join(' et ');}
+function masteryJoinWords(items){return items.length>1?items.slice(0,-1).join(', ')+' et '+items.at(-1):(items[0]||'');}
+function masteryTradeWords(items){return masteryJoinWords(Object.entries(items).map(([k,n])=>(k==='coin'?masteryAmount(n):n)+' '+masteryItemName(k)+((k==='coin'?n>10:n>1)&&k!=='goal'?'s':'')));}
+function masterySpokenWords(items){
+ const counts=['zéro','un','deux','trois','quatre','cinq','six','sept','huit','neuf','dix','onze','douze','treize','quatorze','quinze','seize'];
+ const nouns={coin:['Jeton','Jetons'],shard:['Éclat','Éclats'],seal:['Sceau','Sceaux'],charm:['Breloque','Breloques'],case:['Écrin','Écrins'],key:['Clé','Clés'],ribbon:['Ruban','Rubans'],bound:['Sceau lié','Sceaux liés'],ink:['dose d’Encre','doses d’Encre'],contract:['Contrat','Contrats'],goal:['Carte #33','Cartes #33']};
+ return masteryJoinWords(Object.entries(items).map(([k,n])=>{const amount=k==='coin'?n/10:n,quantity=amount===1&&['charm','key','ink','goal'].includes(k)?'une':counts[amount]??String(amount).replace('.',',');return quantity+' '+(nouns[k]?.[amount===1?0:1]||masteryItemName(k));}));
+}
 function masteryTradeSpeech(offer,used=false,missing=false){
  if(used)return {orin:'Marché conclu. Cette offre a déjà changé de mains.',mira:'Tu as déjà emporté ceci. J’espère que tu en feras bon usage.',nox:'Cet échange est scellé.'}[offer.person];
- const goods=masteryTradeWords(offer.take),price=masteryTradeWords(offer.give);
- const line={orin:`Pour ${goods}, il me faut ${price}. Un échange net, et chacun repart avec son dû.`,mira:`Tu t’intéresses à ${goods} ? Apporte-moi ${price}, et nous ferons affaire.`,nox:`${price}. Voilà ce que demande le passage. En retour, tu recevras ${goods}.`}[offer.person];
+ const goods=masterySpokenWords(offer.take),price=masterySpokenWords(offer.give);
+ const line={orin:`Pour ${goods}, il me faut ${price}. Un échange net, et chacun repart avec son dû.`,mira:`Tu t’intéresses à ${goods} ? Apporte-moi ${price}, et nous ferons affaire.`,nox:`${price.charAt(0).toUpperCase()+price.slice(1)}. Voilà ce que demande le passage. En retour, tu recevras ${goods}.`}[offer.person];
  return line+(missing?' '+{orin:'Il manque encore quelque chose sur le comptoir.',mira:'Ta besace n’est pas encore prête. Repasse me voir.',nox:'Les conditions ne sont pas réunies.'}[offer.person]:'');
 }
 function masteryEmptyCounter(){return '<img class="ma-empty-counter" src="mastery-art/nox-counter.webp" width="768" height="768" alt="Un comptoir vide, dans la pénombre">';}
@@ -144,10 +150,19 @@ async function masteryGreetingMotion(dialog,opening){
  const motion={cancel:()=>animations.forEach(a=>a.cancel())};dialog._maMotion=motion;
  try{await Promise.all(animations.map(a=>a.finished));}catch{}finally{if(dialog._maMotion===motion)dialog._maMotion=null;}
 }
+function masteryDialogReadStart(dialog){
+ const heading=dialog.querySelector('.ma-dialog-heading h2'),panel=dialog.querySelector('.ma-scene-panel');
+ heading?.focus({preventScroll:true});if(panel)panel.scrollTop=0;dialog.scrollTop=0;
+}
+function masteryShowDialog(dialog){
+ document.body.append(dialog);dialog.showModal();masteryDialogReadStart(dialog);
+ requestAnimationFrame(()=>{if(dialog.open&&dialog.contains(document.activeElement)&&document.activeElement===dialog.querySelector('.ma-dialog-heading h2'))masteryDialogReadStart(dialog);});
+ masteryGreetingMotion(dialog,true);
+}
 function masteryGreetingIntro(e,d,person){
  const names={coin:'des <strong>Jetons</strong>',shard:'des <strong>Éclats</strong>',seal:'des <strong>Sceaux</strong>',charm:'des <strong>Breloques</strong>',case:'des <strong>Écrins</strong>',key:'des <strong>Clés</strong>',ribbon:'des <strong>Rubans</strong>',bound:'des <strong>Sceaux liés</strong>',ink:'de l’<strong>Encre</strong>',contract:'des <strong>Contrats</strong>',goal:'la <strong>Carte #33</strong>'};
  const items=[...new Set(d.offers.filter(o=>o.person===person).flatMap(o=>Object.keys(o.take)))].map(k=>names[k]||esc(masteryItemName(k)));
- const goods=items.length>1?items.slice(0,-1).join(', ')+' et '+items.at(-1):items[0];
+ const goods=masteryJoinWords(items);
  return {orin:`Salut, p’tit gars ! Moi, c’est Orin. Sur mon comptoir, tu trouveras ${goods}. Regarde ce qui t’intéresse, on parlera affaires ensuite.`,mira:`Bienvenue, voyageur. Je suis Mira. Parmi mes trouvailles, je peux te proposer ${goods}. Peut-être y trouveras-tu ton bonheur…`,nox:`Je suis Nox. Je veille sur ${goods}. Prends le temps de choisir ce que tu viens chercher.`}[person];
 }
 function masteryGreetingDialog(person,expected,opener){
@@ -156,7 +171,7 @@ function masteryGreetingDialog(person,expected,opener){
  if(!e||masteryId(q)!==expected||!masteryMerchants[person]||e.solved)return;
  const available=B33Mastery.merchantAvailable(e,person),d=B33Mastery.definition(e.kind,e.rank,e.seed,e.rulesVersion??1),merchant=masteryMerchants[person];
  const dialog=document.createElement('dialog');dialog.className='ma-trade-dialog ma-encounter-dialog ma-scene-dialog';dialog.setAttribute('aria-labelledby','ma-greeting-name');
- dialog.innerHTML=`<div class="ma-scene">${available?masteryDialogueArt(person,merchant.name):`<div class="ma-scene-art">${masteryEmptyCounter()}</div>`}<div class="ma-page ma-dialog-content ma-scene-panel"><div class="ma-dialog-heading"><div><small>${available?'RENCONTRE':'SILENCE DU SYSTÈME'}</small><h2 id="ma-greeting-name">${available?esc(merchant.name):'Comptoir du fond'}</h2></div></div><div class="ma-dialog-speech" id="ma-greeting-speech" aria-live="polite">${available?`« ${masteryGreetingIntro(e,d,person)} »`:'Bah… y’a personne ici ? Le Système a peut-être oublié de réveiller Nox. Reviens un peu plus tard…'}</div><div class="ma-dialog-actions">${available?'<button type="button" id="ma-greeting-ask">Vous avez pas une #33 ?</button>':''}<button type="button" id="ma-greeting-bye" autofocus>${available?'Au revoir':'Revenir plus tard'}</button></div></div></div>`;
+ dialog.innerHTML=`<div class="ma-scene">${available?masteryDialogueArt(person,merchant.name):`<div class="ma-scene-art">${masteryEmptyCounter()}</div>`}<div class="ma-page ma-dialog-content ma-scene-panel"><div class="ma-dialog-heading"><div><small>${available?'RENCONTRE':'SILENCE DU SYSTÈME'}</small><h2 id="ma-greeting-name" tabindex="-1" autofocus>${available?esc(merchant.name):'Comptoir du fond'}</h2></div></div><div class="ma-dialog-speech" id="ma-greeting-speech" aria-live="polite">${available?`« ${masteryGreetingIntro(e,d,person)} »`:'Bah… y’a personne ici ? Le Système a peut-être oublié de réveiller Nox. Reviens un peu plus tard…'}</div><div class="ma-dialog-actions">${available?'<button type="button" id="ma-greeting-ask">Vous avez pas une #33 ?</button>':''}<button type="button" id="ma-greeting-bye">${available?'Au revoir':'Revenir plus tard'}</button></div></div></div>`;
  let closing=false;
  const close=async()=>{
   if(closing)return;closing=true;dialog.querySelectorAll('button').forEach(b=>b.disabled=true);
@@ -168,11 +183,11 @@ function masteryGreetingDialog(person,expected,opener){
  };
  dialog.querySelector('#ma-greeting-bye').onclick=close;
  const ask=dialog.querySelector('#ma-greeting-ask');if(ask)ask.onclick=()=>{
-  dialog.querySelector('#ma-greeting-speech').innerHTML={orin:'« Une <strong>Carte #33</strong> ? Pas chez moi, p’tit gars. Demande à <strong>Mira</strong>, elle entend tout ce qui circule. À bientôt, p’tite tête ! »',mira:'« La <strong>Carte #33</strong> ? On raconte que <strong>Nox</strong>, au comptoir du fond, en garde une. S’il est là, pose-lui donc la question… »',nox:'« La <strong>Carte #33</strong> est bien ici. Mon étal te montrera ce que je peux te proposer. »'}[person];ask.hidden=true;
+  dialog.querySelector('#ma-greeting-speech').innerHTML={orin:'« Une <strong>Carte #33</strong> ? Pas chez moi, p’tit gars. Demande à <strong>Mira</strong>, elle entend tout ce qui circule. À bientôt, p’tite tête ! »',mira:'« La <strong>Carte #33</strong> ? On raconte que <strong>Nox</strong>, au comptoir du fond, en garde une. S’il est là, pose-lui donc la question… »',nox:'« La <strong>Carte #33</strong> est bien ici. Mon étal te montrera ce que je peux te proposer. »'}[person];ask.hidden=true;masteryDialogReadStart(dialog);
  };
  dialog.addEventListener('cancel',event=>{event.preventDefault();close();});
  dialog.addEventListener('close',()=>{dialog._maMotion?.cancel();dialog.remove();if(page==='mastery-adventure'&&classActiveMastery()===q){const top=binderDocumentScroller().scrollTop;renderMasteryAdventure();binderDocumentScroller().scrollTop=top;document.querySelector(`[data-ma-greet="${person}"]`)?.focus({preventScroll:true});}else if(opener?.isConnected)opener.focus({preventScroll:true});},{once:true});
- document.body.append(dialog);dialog.showModal();masteryGreetingMotion(dialog,true);
+ masteryShowDialog(dialog);
 }
 function masteryTradeDialog(id,revision,expected,opener){
  if(checkBinderStorage()||document.querySelector('dialog[open]'))return;
@@ -183,10 +198,10 @@ function masteryTradeDialog(id,revision,expected,opener){
  const offers=d.offers.filter(o=>o.person===initial.person&&masteryOfferKey(o)===masteryOfferKey(initial)),multiple=offers.length>1,merchant=masteryMerchants[initial.person];
  let offer=multiple?null:initial,submitted=false,closing=false;
  const dialog=document.createElement('dialog');dialog.className='ma-trade-dialog ma-scene-dialog';dialog.setAttribute('aria-labelledby','ma-dialog-name');dialog.setAttribute('aria-describedby','ma-dialog-speech');
- dialog.innerHTML=`<div class="ma-scene">${masteryDialogueArt(initial.person,merchant.name)}<div class="ma-page ma-dialog-content ma-scene-panel"><div class="ma-dialog-heading"><div><h2 id="ma-dialog-name">${esc(merchant.name)}</h2></div></div><p id="ma-dialog-speech" class="ma-dialog-speech" aria-live="polite"></p>${multiple?`<div class="ma-payment-options" role="group" aria-label="Choisir comment payer">${offers.map(o=>`<button type="button" data-ma-payment="${o.id}" aria-pressed="false" ${e.state.used.includes(o.id)?'disabled':''}><span>Donner</span>${Object.entries(o.give).map(([k,n])=>masteryItem(k,n)).join('<span> et </span>')}${e.state.used.includes(o.id)?'<small>✓ Échangé</small>':''}</button>`).join('')}</div>`:''}<div id="ma-dialog-details"></div><p id="ma-dialog-status" role="status" hidden></p><div class="ma-dialog-actions"><button type="button" id="ma-trade-accept" class="ma-primary" disabled>Accepter l’échange</button><button type="button" id="ma-trade-cancel" autofocus>Pas maintenant</button></div></div></div>`;
+ dialog.innerHTML=`<div class="ma-scene">${masteryDialogueArt(initial.person,merchant.name)}<div class="ma-page ma-dialog-content ma-scene-panel"><div class="ma-dialog-heading"><div><h2 id="ma-dialog-name" tabindex="-1" autofocus>${esc(merchant.name)}</h2></div></div><p id="ma-dialog-speech" class="ma-dialog-speech" aria-live="polite"></p>${multiple?`<div class="ma-payment-options" role="group" aria-label="Choisir comment payer">${offers.map(o=>`<button type="button" data-ma-payment="${o.id}" aria-pressed="false" ${e.state.used.includes(o.id)?'disabled':''}><span>Donner</span>${Object.entries(o.give).map(([k,n])=>masteryItem(k,n)).join('<span> et </span>')}${e.state.used.includes(o.id)?'<small>✓ Échangé</small>':''}</button>`).join('')}</div>`:''}<div id="ma-dialog-details"></div><p id="ma-dialog-status" role="status" hidden></p><div class="ma-dialog-actions"><button type="button" id="ma-trade-accept" class="ma-primary" disabled>Accepter l’échange</button><button type="button" id="ma-trade-cancel">Pas maintenant</button></div></div></div>`;
  const update=()=>{
   const used=offer&&e.state.used.includes(offer.id),afford=offer&&B33Mastery.afford(e,offer);
-  dialog.querySelector('#ma-dialog-speech').textContent=offer?`« ${masteryTradeSpeech(offer,used,!afford&&!used)} »`:`« ${initial.person==='mira'?`Pour ${masteryTradeWords(initial.take)}, je peux te proposer plusieurs échanges. Choisis ce que tu préfères me donner.`:'Plusieurs échanges sont possibles pour cet objet. Lequel t’intéresse ?'} »`;
+  dialog.querySelector('#ma-dialog-speech').textContent=offer?`« ${masteryTradeSpeech(offer,used,!afford&&!used)} »`:`« ${initial.person==='mira'?`Pour ${masterySpokenWords(initial.take)}, je peux te proposer plusieurs échanges. Choisis ce que tu préfères me donner.`:'Plusieurs échanges sont possibles pour cet objet. Lequel t’intéresse ?'} »`;
   dialog.querySelector('#ma-dialog-details').innerHTML=offer&&!multiple?`<div class="ma-dialog-terms"><small>Tu donnes</small><div>${Object.entries(offer.give).map(([k,n])=>masteryItem(k,n)).join('<span class="ma-plus">+</span>')}</div><small>Tu reçois</small><div>${Object.entries(offer.take).map(([k,n])=>masteryItem(k,n)).join('<span class="ma-plus">+</span>')}</div></div>${used?'<p class="ma-done">✓ Échange déjà réalisé</p>':masteryShortage(e,offer)}`:(offer?masteryShortage(e,offer):'');
   dialog.querySelector('#ma-trade-accept').disabled=!offer||used||!afford;
   dialog.querySelectorAll('[data-ma-payment]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.maPayment===offer?.id)));
@@ -206,7 +221,7 @@ function masteryTradeDialog(id,revision,expected,opener){
   masteryAction('agility',{type:'trade',id:offer.id},revision,expected);
  };
  dialog.addEventListener('close',()=>{dialog._maMotion?.cancel();dialog.remove();if(!submitted&&opener?.isConnected)opener.focus({preventScroll:true});else document.querySelector(`[data-ma-offer="${initial.id}"]`)?.focus({preventScroll:true});},{once:true});
- document.body.append(dialog);dialog.showModal();masteryGreetingMotion(dialog,true);
+ masteryShowDialog(dialog);
 }
 function masteryObjective(e){
  const objectives={agility:'Obtenir la carte #33',perception:'Retrouver la pièce des archives',intelligence:'Résoudre le convoi interrompu',charisma:'Réunir les trois voyageurs',chance:'Ouvrir le passage vers la #33'};

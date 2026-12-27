@@ -25,7 +25,7 @@ const root=path.resolve(__dirname,'..'),baseline=process.env.B33_BASELINE_DIR,sc
   await migrated.ctx.close();console.log('PASS real deployed legacy mastery preserves its exact receipts, partially spent inventory and original ribbon offers');
 
   const {p,ctx}=await boot(url+'/',prior.raw);await p.evaluate(()=>{page='player';render()});await settle(p);
-  assert.deepEqual(await p.evaluate(()=>({version:binderRelease,count:binderDevelopmentCount,cards:JSON.stringify(state.cards),quest:JSON.stringify(state.rpg.classQuest),bonus:state.rpg.bonus,quests:JSON.stringify(state.rpg.quests),journal:JSON.stringify(state.journal)})),{version:'3.16.9',count:490,cards:prior.cards,quest:prior.quest,bonus:prior.bonus,quests:prior.quests,journal:prior.journal});assert.equal(await p.locator('.system-class .is-filled').count(),2);assert(await p.locator('#rpg-class').isDisabled());console.log('PASS deployed baseline migration retains exact class judgment, 2/3 cards, XP, Journal and existing quests');
+  assert.deepEqual(await p.evaluate(()=>({version:binderRelease,count:binderDevelopmentCount,cards:JSON.stringify(state.cards),quest:JSON.stringify(state.rpg.classQuest),bonus:state.rpg.bonus,quests:JSON.stringify(state.rpg.quests),journal:JSON.stringify(state.journal)})),{version:'3.16.10',count:491,cards:prior.cards,quest:prior.quest,bonus:prior.bonus,quests:prior.quests,journal:prior.journal});assert.equal(await p.locator('.system-class .is-filled').count(),2);assert(await p.locator('#rpg-class').isDisabled());console.log('PASS deployed baseline migration retains exact class judgment, 2/3 cards, XP, Journal and existing quests');
   async function add(origin){await p.evaluate(origin=>{page='collection';render();const c=state.cards[0];edit(null,{...Object.fromEntries(keys.map(k=>[k,c[k]])),colors:c.colors});document.querySelector('#f-name').value='Ajout '+state.nextId;document.querySelector('#f-ref').value='added-'+state.nextId;const el=document.querySelector('#f-origin');el.value=origin;el.dispatchEvent(new Event('change',{bubbles:true}));if(origin==='purchase')document.querySelector('#f-shop').value='Échoppe témoin';document.querySelector('#form').requestSubmit();if(document.querySelector('#error')?.textContent)throw Error(document.querySelector('#error').textContent)},origin);await settle(p);}
   await add('purchase');await p.evaluate(()=>{page='player';render()});await settle(p);await p.locator('#rpg-class').click();await settle(p);assert.equal(await p.evaluate(()=>state.rpg.className),'Lame du Marchand');assert.equal(await p.evaluate(()=>classActiveMastery().adventure.episodes.agility.earnedUnits),0);assert.equal(await p.locator('text=Voie libre').count(),0);await p.locator('[data-mastery-enter="agility"]').click();await settle(p);assert.equal(new URL(p.url()).hash,'#/joueur/maitrise');assert.equal(await p.locator('.ma-page h1').innerText(),'Les Trois Comptoirs');assert.equal(await p.locator('body>nav').isVisible(),false);assert.equal(await p.locator('[data-ma-offer]').count(),0);
   async function greet(person,ask=false){await p.locator('[data-ma-greet="'+person+'"]').click();if(ask)await p.locator('#ma-greeting-ask').click();await p.locator('#ma-greeting-bye').click();await p.waitForSelector('.ma-encounter-dialog',{state:'detached'});}
@@ -137,6 +137,31 @@ const root=path.resolve(__dirname,'..'),baseline=process.env.B33_BASELINE_DIR,sc
   await prepare('agility',1,false);await p.evaluate(()=>{const q=classActiveMastery();q.adventure.episodes.agility=B33Mastery.credit(q.adventure.episodes.agility,'presence',30);savePlayerBookkeeping();renderMasteryAdventure();});
   assert((await p.locator('[data-ma-merchant="nox"] .ma-quote').innerText()).includes('silhouette'));assert.equal(await p.locator('[data-ma-greet="nox"]').innerText(),'Saluer');assert.equal(await p.locator('[data-ma-merchant="nox"] img').getAttribute('src'),'mastery-art/nox-idle.webp');assert.equal(await p.locator('[data-ma-merchant="nox"] [data-ma-offer]').count(),0);
   console.log('PASS stable portrait frames for all three NPCs, natural plurals/conjunctions, Jetons labels, grouped goods, both exact payments, missing funds, cancel and persistent Nox presence');
+  // Long dialogs open at the beginning, remain scrollable, and reopen at the beginning.
+  await prepare('agility',2,true);await p.setViewportSize({width:320,height:568});await p.waitForTimeout(150);
+  for(const id of ['shard','seal','goal']){
+   const before=await p.evaluate(()=>JSON.stringify(classActiveMastery()));
+   await p.locator('[data-ma-offer="'+id+'"]').click();
+   const panel=p.locator('.ma-scene-panel');await p.waitForTimeout(60);
+   assert.equal(await panel.evaluate(el=>el.scrollTop),0,id+' opens scrolled');
+   assert.equal(await p.evaluate(()=>document.activeElement.id),'ma-dialog-name');
+   assert(await p.locator('#ma-dialog-name').evaluate(el=>{const r=el.getBoundingClientRect(),p=el.closest('.ma-scene-panel').getBoundingClientRect();return r.top>=p.top&&r.bottom<=p.bottom;}));
+   const speech=await p.locator('#ma-dialog-speech').innerText();assert(!/\b[0-9]+ (?:Jeton|Sceau|Écrin|Éclat|Breloque|Contrat|Clé)/.test(speech));
+   if(id==='goal')assert(speech.includes('Un Sceau, un Écrin et un Jeton.'));
+   if(screens)await p.screenshot({path:path.join(screens,'scroll-start-'+id+'.png')});
+   assert(await panel.evaluate(el=>el.scrollHeight>el.clientHeight),id+' fixture needs overflow');
+   const box=await panel.boundingBox();await p.mouse.move(box.x+box.width/2,box.y+box.height/2);await p.mouse.wheel(0,800);await p.waitForTimeout(150);
+   assert(await panel.evaluate(el=>el.scrollTop>0),id+' manual scroll blocked');
+   await p.keyboard.press('Escape');await p.waitForSelector('.ma-trade-dialog',{state:'detached'});
+   await p.locator('[data-ma-offer="'+id+'"]').click();await p.waitForTimeout(60);assert.equal(await p.locator('.ma-scene-panel').evaluate(el=>el.scrollTop),0);
+   await p.keyboard.press('Escape');await p.waitForSelector('.ma-trade-dialog',{state:'detached'});assert.equal(await p.evaluate(()=>JSON.stringify(classActiveMastery())),before);
+  }
+  for(const person of ['orin','mira','nox']){await p.locator('[data-ma-greet="'+person+'"]').click();assert.equal(await p.locator('.ma-scene-panel').evaluate(el=>el.scrollTop),0);assert.equal(await p.evaluate(()=>document.activeElement.id),'ma-greeting-name');await p.locator('#ma-greeting-ask').click();assert.equal(await p.locator('.ma-scene-panel').evaluate(el=>el.scrollTop),0);await p.keyboard.press('Escape');await p.waitForSelector('.ma-encounter-dialog',{state:'detached'});}
+  await p.emulateMedia({reducedMotion:'no-preference'});await p.locator('[data-ma-offer="goal"]').click();await p.waitForTimeout(460);assert.equal(await p.locator('.ma-scene-panel').evaluate(el=>el.scrollTop),0);await p.keyboard.press('Escape');await p.waitForSelector('.ma-trade-dialog',{state:'detached'});await p.emulateMedia({reducedMotion:'reduce'});
+  const spoken=await p.evaluate(()=>({single:masterySpokenWords({seal:1}),pair:masterySpokenWords({seal:1,case:1}),triple:masterySpokenWords({seal:1,case:1,coin:10}),gender:masterySpokenWords({charm:1,key:1}),plural:masterySpokenWords({seal:2,coin:30}),goal:masterySpokenWords({goal:1})}));
+  assert.deepEqual(spoken,{single:'un Sceau',pair:'un Sceau et un Écrin',triple:'un Sceau, un Écrin et un Jeton',gender:'une Breloque et une Clé',plural:'deux Sceaux et trois Jetons',goal:'une Carte #33'});
+  await p.setViewportSize({width:393,height:852});await p.waitForTimeout(150);
+  console.log('PASS long greetings and trade dialogs open/reopen at top; manual wheel scroll and keyboard dismissal work; animation preserves top; natural lists and quantities leave costs/state untouched');
   // Exercise the real personal and companion quiz handlers with deterministic questions.
   await prepare('agility',1,false);
   await p.evaluate(()=>{prepareBinderQuiz=async()=>Array.from({length:80},(_,i)=>({text:'Question témoin '+i,answer:'Oui',choices:['Non'],difficulty:1,category:i%2?'tcg':'set'}));});

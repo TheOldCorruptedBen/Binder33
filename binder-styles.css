@@ -7590,3 +7590,5 @@ body.mastery-adventure-page #view{padding-top:0}
 .ma-payment-options .ma-icon{width:24px;height:26px}
 .ma-payment-options button[aria-pressed=true]{background:#8ff6e4;color:#afffee}
 @media(max-height:520px){.ma-scene-dialog .ma-scene-panel{flex:none;min-height:280px}}
+
+.ma-dialog-heading h2[tabindex="-1"]:focus{outline:none}
