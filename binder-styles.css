@@ -7581,3 +7581,12 @@ body.mastery-adventure-page #view{padding-top:0}
 @media(max-width:360px){.ma-scene-dialog .ma-scene-panel{padding:14px}.ma-scene-panel .ma-dialog-speech{font-size:14px}.ma-scene-panel .ma-dialog-heading h2{font-size:13px}.ma-scene-panel .ma-dialog-actions button{font-size:13px}}
 @media(max-height:520px){:root dialog.ma-scene-dialog[open]{overflow-y:auto}.ma-scene{height:auto;min-height:100%}.ma-scene-art{flex:none;height:180px}.ma-scene-dialog .ma-scene-panel{flex:none;overflow:visible}}
 @media(prefers-reduced-motion:reduce){.ma-scene-dialog::backdrop{animation:none}}
+
+/* Keep the portrait frame identical throughout a conversation. */
+.ma-scene-dialog .ma-scene-panel{flex:0 0 min(360px,62%)}
+.ma-payment-options{display:grid;gap:8px;margin:10px 0}
+.ma-payment-options button{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;min-height:48px;width:100%;font-size:13px}
+.ma-payment-options .ma-item{font-size:13px;gap:5px}
+.ma-payment-options .ma-icon{width:24px;height:26px}
+.ma-payment-options button[aria-pressed=true]{background:#8ff6e4;color:#afffee}
+@media(max-height:520px){.ma-scene-dialog .ma-scene-panel{flex:none;min-height:280px}}

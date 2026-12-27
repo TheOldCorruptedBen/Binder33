@@ -111,7 +111,7 @@ function masteryIcon(type){
 }
 function masteryButton(label,action,disabled=false,extra=''){return `<button type="button" data-ma-action="${esc(JSON.stringify(action))}" ${disabled?'disabled':''} ${extra}>${label}</button>`;}
 function masteryCostButton(label,action,e,cost=10,disabled=false){return masteryButton(label,action,disabled||B33Mastery.balance(e)<cost||e.solved||e.state.failed);}
-function masteryItemName(k){return {coin:'jeton',shard:'Éclat',seal:'Sceau',charm:'Breloque',case:'Écrin',key:'Clé',ribbon:'Ruban',bound:'Sceau lié',ink:'Encre',contract:'Contrat',goal:'Carte #33'}[k]||k;}
+function masteryItemName(k){return {coin:'Jeton',shard:'Éclat',seal:'Sceau',charm:'Breloque',case:'Écrin',key:'Clé',ribbon:'Ruban',bound:'Sceau lié',ink:'Encre',contract:'Contrat',goal:'Carte #33'}[k]||k;}
 function masteryItem(k,n){return `<span class="ma-item">${masteryIcon(k==='goal'?'card':k)}<span>${k==='coin'?masteryAmount(n):n} ${esc(masteryItemName(k))}${(k==='coin'?n>10:n>1)&&k!=='goal'?'s':''}</span></span>`;}
 function masteryShortage(e,offer){
  const missing=Object.entries(offer.give).filter(([k,n])=>(e.state.inventory[k]||0)<n).map(([k,n])=>masteryItem(k,n-(e.state.inventory[k]||0)));
@@ -130,7 +130,10 @@ function masteryTradeSpeech(offer,used=false,missing=false){
  return line+(missing?' '+{orin:'Il manque encore quelque chose sur le comptoir.',mira:'Ta besace n’est pas encore prête. Repasse me voir.',nox:'Les conditions ne sont pas réunies.'}[offer.person]:'');
 }
 function masteryEmptyCounter(){return '<img class="ma-empty-counter" src="mastery-art/nox-counter.webp" width="768" height="768" alt="Un comptoir vide, dans la pénombre">';}
-function masteryTradeView(e,d){return `<section class="ma-box ma-bag"><h2>Ta besace</h2>${masteryInventory(e,d)}</section>${Object.entries(masteryMerchants).map(([id,{name,line}])=>{const known=B33Mastery.merchantKnown(e,id),empty=id==='nox'&&!known;return `<section class="ma-box ma-merchant" data-ma-merchant="${id}"><div class="ma-merchant-head">${empty?masteryEmptyCounter():masteryArt(id,name)}<div class="ma-counter"><h2>${empty?'Comptoir du fond':esc(name)}</h2><p class="ma-quote">${empty?'Personne derrière le comptoir.':`« ${esc(line)} »`}</p><button type="button" class="ma-greet" data-ma-greet="${id}" aria-haspopup="dialog">${known?'Parler':'Saluer'}</button></div></div>${known?`<div class="ma-stall" aria-label="Étal de ${esc(name)}">${d.offers.filter(o=>o.person===id).map(o=>`<button type="button" class="ma-stock-item" data-ma-offer="${o.id}" aria-haspopup="dialog" aria-label="Parler à ${esc(name)} : ${esc(masteryTradeWords(o.take))}">${Object.entries(o.take).map(([k,n])=>masteryItem(k,n)).join('<span class="ma-plus">+</span>')}${e.state.used.includes(o.id)?'<small>✓ Échangé</small>':''}</button>`).join('')}</div>`:''}</section>`;}).join('')}`;}
+function masteryOfferKey(offer){return JSON.stringify(Object.entries(offer.take).sort(([a],[b])=>a.localeCompare(b)));}
+function masteryOfferGroups(d,person){const groups=new Map();for(const offer of d.offers.filter(o=>o.person===person)){const key=masteryOfferKey(offer);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(offer);}return [...groups.values()];}
+function masteryTradeView(e,d){return `<section class="ma-box ma-bag"><h2>Ta besace</h2>${masteryInventory(e,d)}</section>${Object.entries(masteryMerchants).map(([id,{name,line}])=>{const known=B33Mastery.merchantKnown(e,id),available=B33Mastery.merchantAvailable(e,id),unknown=id==='nox'&&!known;return `<section class="ma-box ma-merchant" data-ma-merchant="${id}"><div class="ma-merchant-head">${available?masteryArt(id,unknown?'Une silhouette dans la pénombre':name):masteryEmptyCounter()}<div class="ma-counter"><h2>${unknown?'Comptoir du fond':esc(name)}</h2><p class="ma-quote">${unknown?(available?'Une silhouette se tient dans la pénombre…':'Personne derrière le comptoir.'):`« ${esc(line)} »`}</p><button type="button" class="ma-greet" data-ma-greet="${id}" aria-haspopup="dialog">${known?'Parler':'Saluer'}</button></div></div>${known?`<div class="ma-stall" aria-label="Étal de ${esc(name)}">${masteryOfferGroups(d,id).map(offers=>{const o=offers[0];return `<button type="button" class="ma-stock-item" data-ma-offer="${o.id}" aria-haspopup="dialog" aria-label="Parler à ${esc(name)} : ${esc(masteryTradeWords(o.take))}">${Object.entries(o.take).map(([k,n])=>masteryItem(k,n)).join('<span class="ma-plus">+</span>')}${offers.every(x=>e.state.used.includes(x.id))?'<small>✓ Échangé</small>':''}</button>`;}).join('')}</div>`:''}</section>`;}).join('')}`;}
+
 async function masteryGreetingMotion(dialog,opening){
  dialog._maMotion?.cancel();
  if(typeof dialog.animate!=='function'||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
@@ -142,8 +145,10 @@ async function masteryGreetingMotion(dialog,opening){
  try{await Promise.all(animations.map(a=>a.finished));}catch{}finally{if(dialog._maMotion===motion)dialog._maMotion=null;}
 }
 function masteryGreetingIntro(e,d,person){
- const goods=[...new Set(d.offers.filter(o=>o.person===person).flatMap(o=>Object.keys(o.take)))].map(k=>`<strong>${esc(masteryItemName(k))}</strong>`).join(', ');
- return {orin:`Salut, p’tit gars ! Moi, c’est Orin. Sur mon comptoir, tu trouveras ${goods}. Regarde ce qui t’intéresse, on parlera affaires ensuite.`,mira:`Bienvenue, voyageur. Je suis Mira. La route m’a confié quelques trouvailles : ${goods}. Peut-être qu’une d’elles te sera utile…`,nox:`Je suis Nox. Sous ma garde reposent ${goods}. Prends le temps de choisir ce que tu viens chercher.`}[person];
+ const names={coin:'des <strong>Jetons</strong>',shard:'des <strong>Éclats</strong>',seal:'des <strong>Sceaux</strong>',charm:'des <strong>Breloques</strong>',case:'des <strong>Écrins</strong>',key:'des <strong>Clés</strong>',ribbon:'des <strong>Rubans</strong>',bound:'des <strong>Sceaux liés</strong>',ink:'de l’<strong>Encre</strong>',contract:'des <strong>Contrats</strong>',goal:'la <strong>Carte #33</strong>'};
+ const items=[...new Set(d.offers.filter(o=>o.person===person).flatMap(o=>Object.keys(o.take)))].map(k=>names[k]||esc(masteryItemName(k)));
+ const goods=items.length>1?items.slice(0,-1).join(', ')+' et '+items.at(-1):items[0];
+ return {orin:`Salut, p’tit gars ! Moi, c’est Orin. Sur mon comptoir, tu trouveras ${goods}. Regarde ce qui t’intéresse, on parlera affaires ensuite.`,mira:`Bienvenue, voyageur. Je suis Mira. Parmi mes trouvailles, je peux te proposer ${goods}. Peut-être y trouveras-tu ton bonheur…`,nox:`Je suis Nox. Je veille sur ${goods}. Prends le temps de choisir ce que tu viens chercher.`}[person];
 }
 function masteryGreetingDialog(person,expected,opener){
  if(checkBinderStorage()||document.querySelector('dialog[open]'))return;
@@ -173,26 +178,34 @@ function masteryTradeDialog(id,revision,expected,opener){
  if(checkBinderStorage()||document.querySelector('dialog[open]'))return;
  const q=classActiveMastery(),e=q?.adventure?.episodes?.agility;
  if(!e||masteryId(q)!==expected||e.revision!==revision||e.solved)return;
- const offer=B33Mastery.definition(e.kind,e.rank,e.seed,e.rulesVersion??1).offers.find(o=>o.id===id);
- if(!offer||!B33Mastery.merchantKnown(e,offer.person))return;
- const merchant=masteryMerchants[offer.person],used=e.state.used.includes(id),afford=B33Mastery.afford(e,offer);
+ const d=B33Mastery.definition(e.kind,e.rank,e.seed,e.rulesVersion??1),initial=d.offers.find(o=>o.id===id);
+ if(!initial||!B33Mastery.merchantKnown(e,initial.person))return;
+ const offers=d.offers.filter(o=>o.person===initial.person&&masteryOfferKey(o)===masteryOfferKey(initial)),multiple=offers.length>1,merchant=masteryMerchants[initial.person];
+ let offer=multiple?null:initial,submitted=false,closing=false;
  const dialog=document.createElement('dialog');dialog.className='ma-trade-dialog ma-scene-dialog';dialog.setAttribute('aria-labelledby','ma-dialog-name');dialog.setAttribute('aria-describedby','ma-dialog-speech');
- dialog.innerHTML=`<div class="ma-scene">${masteryDialogueArt(offer.person,merchant.name)}<div class="ma-page ma-dialog-content ma-scene-panel"><div class="ma-dialog-heading"><div><small>AU COMPTOIR</small><h2 id="ma-dialog-name">${esc(merchant.name)}</h2></div></div><p id="ma-dialog-speech" class="ma-dialog-speech">« ${esc(masteryTradeSpeech(offer,used,!afford&&!used))} »</p><div class="ma-dialog-terms"><small>Tu donnes</small><div>${Object.entries(offer.give).map(([k,n])=>masteryItem(k,n)).join('<span class="ma-plus">+</span>')}</div><small>Tu reçois</small><div>${Object.entries(offer.take).map(([k,n])=>masteryItem(k,n)).join('<span class="ma-plus">+</span>')}</div></div>${used?'<p class="ma-done">✓ Échange déjà réalisé</p>':masteryShortage(e,offer)}<p id="ma-dialog-status" role="status" hidden></p><div class="ma-dialog-actions"><button type="button" id="ma-trade-accept" class="ma-primary" ${used||!afford?'disabled':''}>Accepter l’échange</button><button type="button" id="ma-trade-cancel" autofocus>Pas maintenant</button></div></div></div>`;
- let submitted=false,closing=false;
+ dialog.innerHTML=`<div class="ma-scene">${masteryDialogueArt(initial.person,merchant.name)}<div class="ma-page ma-dialog-content ma-scene-panel"><div class="ma-dialog-heading"><div><h2 id="ma-dialog-name">${esc(merchant.name)}</h2></div></div><p id="ma-dialog-speech" class="ma-dialog-speech" aria-live="polite"></p>${multiple?`<div class="ma-payment-options" role="group" aria-label="Choisir comment payer">${offers.map(o=>`<button type="button" data-ma-payment="${o.id}" aria-pressed="false" ${e.state.used.includes(o.id)?'disabled':''}><span>Donner</span>${Object.entries(o.give).map(([k,n])=>masteryItem(k,n)).join('<span> et </span>')}${e.state.used.includes(o.id)?'<small>✓ Échangé</small>':''}</button>`).join('')}</div>`:''}<div id="ma-dialog-details"></div><p id="ma-dialog-status" role="status" hidden></p><div class="ma-dialog-actions"><button type="button" id="ma-trade-accept" class="ma-primary" disabled>Accepter l’échange</button><button type="button" id="ma-trade-cancel" autofocus>Pas maintenant</button></div></div></div>`;
+ const update=()=>{
+  const used=offer&&e.state.used.includes(offer.id),afford=offer&&B33Mastery.afford(e,offer);
+  dialog.querySelector('#ma-dialog-speech').textContent=offer?`« ${masteryTradeSpeech(offer,used,!afford&&!used)} »`:`« ${initial.person==='mira'?`Pour ${masteryTradeWords(initial.take)}, je peux te proposer plusieurs échanges. Choisis ce que tu préfères me donner.`:'Plusieurs échanges sont possibles pour cet objet. Lequel t’intéresse ?'} »`;
+  dialog.querySelector('#ma-dialog-details').innerHTML=offer&&!multiple?`<div class="ma-dialog-terms"><small>Tu donnes</small><div>${Object.entries(offer.give).map(([k,n])=>masteryItem(k,n)).join('<span class="ma-plus">+</span>')}</div><small>Tu reçois</small><div>${Object.entries(offer.take).map(([k,n])=>masteryItem(k,n)).join('<span class="ma-plus">+</span>')}</div></div>${used?'<p class="ma-done">✓ Échange déjà réalisé</p>':masteryShortage(e,offer)}`:(offer?masteryShortage(e,offer):'');
+  dialog.querySelector('#ma-trade-accept').disabled=!offer||used||!afford;
+  dialog.querySelectorAll('[data-ma-payment]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.maPayment===offer?.id)));
+ };
+ dialog.querySelectorAll('[data-ma-payment]').forEach(button=>button.onclick=()=>{if(closing||submitted)return;offer=offers.find(o=>o.id===button.dataset.maPayment);update();});update();
  const close=async()=>{if(closing||submitted)return;closing=true;dialog.querySelectorAll('button').forEach(b=>b.disabled=true);await masteryGreetingMotion(dialog,false);if(dialog.open)dialog.close();};
  dialog.querySelector('#ma-trade-cancel').onclick=close;
  dialog.addEventListener('cancel',event=>{event.preventDefault();close();});
  dialog.querySelector('#ma-trade-accept').onclick=()=>{
-  if(submitted||closing||!dialog.open||checkBinderStorage())return;
+  if(submitted||closing||!offer||!dialog.open||checkBinderStorage())return;
   const current=classActiveMastery(),episode=current?.adventure?.episodes?.agility;
   if(page!=='mastery-adventure'||current!==q||masteryId(current)!==expected||episode?.revision!==revision){
    const message=dialog.querySelector('#ma-dialog-status');message.hidden=false;message.textContent='La situation a changé. Ferme ce dialogue puis consulte à nouveau l’offre.';dialog.querySelector('#ma-trade-accept').disabled=true;return;
   }
   if(episode.solved||!B33Mastery.afford(episode,offer))return;
   submitted=true;dialog.querySelector('#ma-trade-accept').disabled=true;dialog.close();
-  masteryAction('agility',{type:'trade',id},revision,expected);
+  masteryAction('agility',{type:'trade',id:offer.id},revision,expected);
  };
- dialog.addEventListener('close',()=>{dialog._maMotion?.cancel();dialog.remove();if(!submitted&&opener?.isConnected)opener.focus({preventScroll:true});else document.querySelector(`[data-ma-offer="${id}"]`)?.focus({preventScroll:true});},{once:true});
+ dialog.addEventListener('close',()=>{dialog._maMotion?.cancel();dialog.remove();if(!submitted&&opener?.isConnected)opener.focus({preventScroll:true});else document.querySelector(`[data-ma-offer="${initial.id}"]`)?.focus({preventScroll:true});},{once:true});
  document.body.append(dialog);dialog.showModal();masteryGreetingMotion(dialog,true);
 }
 function masteryObjective(e){
