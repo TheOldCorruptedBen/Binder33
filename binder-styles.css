@@ -7518,3 +7518,5 @@ body.mastery-adventure-page #view{padding-top:0}
 .ma-table-scene{display:block;object-fit:cover;height:auto}
 @media(min-width:650px){.ma-merchant{padding:16px}.ma-merchant-head>.ma-portrait{width:120px;height:120px;flex-basis:120px}.ma-counter h2{font-size:15px}.ma-counter .ma-quote{font-size:15px}.ma-exchange .ma-item{font-size:15px}.ma-inventory{grid-template-columns:repeat(auto-fit,minmax(85px,1fr))}}
 @media(max-width:360px){.ma-merchant{padding:11px}.ma-merchant-head{gap:11px}.ma-merchant-head>.ma-portrait{width:104px;height:104px;flex-basis:104px}.ma-counter h2{font-size:11px}.ma-counter .ma-quote{font-size:12px}.ma-exchange .ma-item{font-size:12px}.ma-exchange .ma-icon{width:22px;height:24px}.ma-offer>.ma-exchange{gap:5px;padding:8px}.ma-slot .ma-quantity{font-size:14px}}
+
+.class-mastery .ma-acquisition-rule{font-size:12px;line-height:1.6;color:#a7c7cc;margin:0 0 16px}
