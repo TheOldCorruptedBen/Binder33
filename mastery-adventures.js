@@ -88,7 +88,8 @@ function masteryReset(kind,revision,expected){
  if(checkBinderStorage()||classActiveMastery()!==q||q.adventure.episodes[kind].revision!==revision)return;
  q.adventure.episodes[kind]=B33Mastery.reset(q.adventure.episodes[kind]);savePlayerBookkeeping();renderMasteryAdventure();
 }
-const masteryArt=(name,alt)=>`<img class="ma-portrait" src="mastery-art/${name}.webp" alt="${esc(alt)}" width="384" height="384">`;
+const masteryArt=(name,alt)=>['orin','mira','nox'].includes(name)?`<picture class="ma-portrait"><source media="(prefers-reduced-motion: reduce)" srcset="mastery-art/${name}.webp"><img src="mastery-art/${name}-idle.webp" alt="${esc(alt)}" width="384" height="384"></picture>`:`<img class="ma-portrait" src="mastery-art/${name}.webp" alt="${esc(alt)}" width="384" height="384">`;
+const masteryDialogueArt=(person,alt)=>`<div class="ma-scene-art"><img src="mastery-art/${person}-dialogue.webp" alt="${esc(alt)}" width="768" height="768"></div>`;
 function masteryIcon(type){
  const edge='#a4f7e8',light='#63e5cf',shade='#238f8d',dark='#123c47';
  const shapes={
@@ -128,14 +129,17 @@ function masteryTradeSpeech(offer,used=false,missing=false){
  const line={orin:`Pour ${goods}, il me faut ${price}. Un échange net, et chacun repart avec son dû.`,mira:`Tu t’intéresses à ${goods} ? Apporte-moi ${price}, et nous ferons affaire.`,nox:`${price}. Voilà ce que demande le passage. En retour, tu recevras ${goods}.`}[offer.person];
  return line+(missing?' '+{orin:'Il manque encore quelque chose sur le comptoir.',mira:'Ta besace n’est pas encore prête. Repasse me voir.',nox:'Les conditions ne sont pas réunies.'}[offer.person]:'');
 }
-function masteryEmptyCounter(){return '<svg class="ma-empty-counter" viewBox="0 0 128 128" role="img" aria-label="Un comptoir vide"><path fill="#0c2731" stroke="#3f7278" stroke-width="2" d="M4 4h120v120H4Z"/><path stroke="#32545e" fill="none" stroke-width="4" d="M14 30h100M14 56h100M24 12v44m60-44v44"/><path fill="#193e45" stroke="#5d8a86" stroke-width="3" d="M10 80h108v12H10Zm9 12h90v29H19Z"/><path fill="#89b3a5" d="M93 70h10v5H93Z"/><path stroke="#36565c" stroke-width="2" d="M31 99h65m-65 9h65"/></svg>';}
+function masteryEmptyCounter(){return '<img class="ma-empty-counter" src="mastery-art/nox-counter.webp" width="768" height="768" alt="Un comptoir vide, dans la pénombre">';}
 function masteryTradeView(e,d){return `<section class="ma-box ma-bag"><h2>Ta besace</h2>${masteryInventory(e,d)}</section>${Object.entries(masteryMerchants).map(([id,{name,line}])=>{const known=B33Mastery.merchantKnown(e,id),empty=id==='nox'&&!known;return `<section class="ma-box ma-merchant" data-ma-merchant="${id}"><div class="ma-merchant-head">${empty?masteryEmptyCounter():masteryArt(id,name)}<div class="ma-counter"><h2>${empty?'Comptoir du fond':esc(name)}</h2><p class="ma-quote">${empty?'Personne derrière le comptoir.':`« ${esc(line)} »`}</p><button type="button" class="ma-greet" data-ma-greet="${id}" aria-haspopup="dialog">${known?'Parler':'Saluer'}</button></div></div>${known?`<div class="ma-stall" aria-label="Étal de ${esc(name)}">${d.offers.filter(o=>o.person===id).map(o=>`<button type="button" class="ma-stock-item" data-ma-offer="${o.id}" aria-haspopup="dialog" aria-label="Parler à ${esc(name)} : ${esc(masteryTradeWords(o.take))}">${Object.entries(o.take).map(([k,n])=>masteryItem(k,n)).join('<span class="ma-plus">+</span>')}${e.state.used.includes(o.id)?'<small>✓ Échangé</small>':''}</button>`).join('')}</div>`:''}</section>`;}).join('')}`;}
 async function masteryGreetingMotion(dialog,opening){
  dialog._maMotion?.cancel();
  if(typeof dialog.animate!=='function'||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ const panel=dialog.querySelector('.ma-scene-panel'),art=dialog.querySelector('.ma-scene-art');
  const frames=[{transform:'scale(0, .004)'},{transform:'scale(1, .004)',offset:.4},{transform:'scale(1, 1)'}];
- const animation=dialog.animate(frames,{duration:opening?420:300,easing:'ease-in-out',direction:opening?'normal':'reverse'});dialog._maMotion=animation;
- try{await animation.finished;}catch{}finally{if(dialog._maMotion===animation)dialog._maMotion=null;}
+ const options={duration:opening?420:300,easing:'ease-in-out',direction:opening?'normal':'reverse'};
+ const animations=[panel.animate(frames,options),art.animate([{opacity:0},{opacity:1}],options)];
+ const motion={cancel:()=>animations.forEach(a=>a.cancel())};dialog._maMotion=motion;
+ try{await Promise.all(animations.map(a=>a.finished));}catch{}finally{if(dialog._maMotion===motion)dialog._maMotion=null;}
 }
 function masteryGreetingIntro(e,d,person){
  const goods=[...new Set(d.offers.filter(o=>o.person===person).flatMap(o=>Object.keys(o.take)))].map(k=>`<strong>${esc(masteryItemName(k))}</strong>`).join(', ');
@@ -146,8 +150,8 @@ function masteryGreetingDialog(person,expected,opener){
  const q=classActiveMastery(),e=q?.adventure?.episodes?.agility;
  if(!e||masteryId(q)!==expected||!masteryMerchants[person]||e.solved)return;
  const available=B33Mastery.merchantAvailable(e,person),d=B33Mastery.definition(e.kind,e.rank,e.seed,e.rulesVersion??1),merchant=masteryMerchants[person];
- const dialog=document.createElement('dialog');dialog.className='ma-trade-dialog ma-encounter-dialog';dialog.setAttribute('aria-labelledby','ma-greeting-name');
- dialog.innerHTML=`<div class="ma-page ma-dialog-content"><div class="ma-dialog-heading">${available?masteryArt(person,merchant.name):masteryEmptyCounter()}<div><small>${available?'RENCONTRE':'SILENCE DU SYSTÈME'}</small><h2 id="ma-greeting-name">${available?esc(merchant.name):'Comptoir du fond'}</h2></div></div><div class="ma-dialog-speech" id="ma-greeting-speech" aria-live="polite">${available?`« ${masteryGreetingIntro(e,d,person)} »`:'Bah… y’a personne ici ? Le Système a peut-être oublié de réveiller Nox. Reviens un peu plus tard…'}</div><div class="ma-dialog-actions">${available?'<button type="button" id="ma-greeting-ask">Vous avez pas une #33 ?</button>':''}<button type="button" id="ma-greeting-bye" autofocus>${available?'Au revoir':'Revenir plus tard'}</button></div></div>`;
+ const dialog=document.createElement('dialog');dialog.className='ma-trade-dialog ma-encounter-dialog ma-scene-dialog';dialog.setAttribute('aria-labelledby','ma-greeting-name');
+ dialog.innerHTML=`<div class="ma-scene">${available?masteryDialogueArt(person,merchant.name):`<div class="ma-scene-art">${masteryEmptyCounter()}</div>`}<div class="ma-page ma-dialog-content ma-scene-panel"><div class="ma-dialog-heading"><div><small>${available?'RENCONTRE':'SILENCE DU SYSTÈME'}</small><h2 id="ma-greeting-name">${available?esc(merchant.name):'Comptoir du fond'}</h2></div></div><div class="ma-dialog-speech" id="ma-greeting-speech" aria-live="polite">${available?`« ${masteryGreetingIntro(e,d,person)} »`:'Bah… y’a personne ici ? Le Système a peut-être oublié de réveiller Nox. Reviens un peu plus tard…'}</div><div class="ma-dialog-actions">${available?'<button type="button" id="ma-greeting-ask">Vous avez pas une #33 ?</button>':''}<button type="button" id="ma-greeting-bye" autofocus>${available?'Au revoir':'Revenir plus tard'}</button></div></div></div>`;
  let closing=false;
  const close=async()=>{
   if(closing)return;closing=true;dialog.querySelectorAll('button').forEach(b=>b.disabled=true);
@@ -172,12 +176,14 @@ function masteryTradeDialog(id,revision,expected,opener){
  const offer=B33Mastery.definition(e.kind,e.rank,e.seed,e.rulesVersion??1).offers.find(o=>o.id===id);
  if(!offer||!B33Mastery.merchantKnown(e,offer.person))return;
  const merchant=masteryMerchants[offer.person],used=e.state.used.includes(id),afford=B33Mastery.afford(e,offer);
- const dialog=document.createElement('dialog');dialog.className='ma-trade-dialog';dialog.setAttribute('aria-labelledby','ma-dialog-name');dialog.setAttribute('aria-describedby','ma-dialog-speech');
- dialog.innerHTML=`<div class="ma-page ma-dialog-content"><div class="ma-dialog-heading">${masteryArt(offer.person,merchant.name)}<div><small>AU COMPTOIR</small><h2 id="ma-dialog-name">${esc(merchant.name)}</h2></div></div><p id="ma-dialog-speech" class="ma-dialog-speech">« ${esc(masteryTradeSpeech(offer,used,!afford&&!used))} »</p><div class="ma-dialog-terms"><small>Tu donnes</small><div>${Object.entries(offer.give).map(([k,n])=>masteryItem(k,n)).join('<span class="ma-plus">+</span>')}</div><small>Tu reçois</small><div>${Object.entries(offer.take).map(([k,n])=>masteryItem(k,n)).join('<span class="ma-plus">+</span>')}</div></div>${used?'<p class="ma-done">✓ Échange déjà réalisé</p>':masteryShortage(e,offer)}<p id="ma-dialog-status" role="status" hidden></p><div class="ma-dialog-actions"><button type="button" id="ma-trade-accept" class="ma-primary" ${used||!afford?'disabled':''}>Accepter l’échange</button><button type="button" id="ma-trade-cancel" autofocus>Pas maintenant</button></div></div>`;
- let submitted=false;
- dialog.querySelector('#ma-trade-cancel').onclick=()=>dialog.close();
+ const dialog=document.createElement('dialog');dialog.className='ma-trade-dialog ma-scene-dialog';dialog.setAttribute('aria-labelledby','ma-dialog-name');dialog.setAttribute('aria-describedby','ma-dialog-speech');
+ dialog.innerHTML=`<div class="ma-scene">${masteryDialogueArt(offer.person,merchant.name)}<div class="ma-page ma-dialog-content ma-scene-panel"><div class="ma-dialog-heading"><div><small>AU COMPTOIR</small><h2 id="ma-dialog-name">${esc(merchant.name)}</h2></div></div><p id="ma-dialog-speech" class="ma-dialog-speech">« ${esc(masteryTradeSpeech(offer,used,!afford&&!used))} »</p><div class="ma-dialog-terms"><small>Tu donnes</small><div>${Object.entries(offer.give).map(([k,n])=>masteryItem(k,n)).join('<span class="ma-plus">+</span>')}</div><small>Tu reçois</small><div>${Object.entries(offer.take).map(([k,n])=>masteryItem(k,n)).join('<span class="ma-plus">+</span>')}</div></div>${used?'<p class="ma-done">✓ Échange déjà réalisé</p>':masteryShortage(e,offer)}<p id="ma-dialog-status" role="status" hidden></p><div class="ma-dialog-actions"><button type="button" id="ma-trade-accept" class="ma-primary" ${used||!afford?'disabled':''}>Accepter l’échange</button><button type="button" id="ma-trade-cancel" autofocus>Pas maintenant</button></div></div></div>`;
+ let submitted=false,closing=false;
+ const close=async()=>{if(closing||submitted)return;closing=true;dialog.querySelectorAll('button').forEach(b=>b.disabled=true);await masteryGreetingMotion(dialog,false);if(dialog.open)dialog.close();};
+ dialog.querySelector('#ma-trade-cancel').onclick=close;
+ dialog.addEventListener('cancel',event=>{event.preventDefault();close();});
  dialog.querySelector('#ma-trade-accept').onclick=()=>{
-  if(submitted||!dialog.open||checkBinderStorage())return;
+  if(submitted||closing||!dialog.open||checkBinderStorage())return;
   const current=classActiveMastery(),episode=current?.adventure?.episodes?.agility;
   if(page!=='mastery-adventure'||current!==q||masteryId(current)!==expected||episode?.revision!==revision){
    const message=dialog.querySelector('#ma-dialog-status');message.hidden=false;message.textContent='La situation a changé. Ferme ce dialogue puis consulte à nouveau l’offre.';dialog.querySelector('#ma-trade-accept').disabled=true;return;
@@ -186,8 +192,8 @@ function masteryTradeDialog(id,revision,expected,opener){
   submitted=true;dialog.querySelector('#ma-trade-accept').disabled=true;dialog.close();
   masteryAction('agility',{type:'trade',id},revision,expected);
  };
- dialog.addEventListener('close',()=>{dialog.remove();if(!submitted&&opener?.isConnected)opener.focus({preventScroll:true});else document.querySelector(`[data-ma-offer="${id}"]`)?.focus({preventScroll:true});},{once:true});
- document.body.append(dialog);dialog.showModal();
+ dialog.addEventListener('close',()=>{dialog._maMotion?.cancel();dialog.remove();if(!submitted&&opener?.isConnected)opener.focus({preventScroll:true});else document.querySelector(`[data-ma-offer="${id}"]`)?.focus({preventScroll:true});},{once:true});
+ document.body.append(dialog);dialog.showModal();masteryGreetingMotion(dialog,true);
 }
 function masteryObjective(e){
  const objectives={agility:'Obtenir la carte #33',perception:'Retrouver la pièce des archives',intelligence:'Résoudre le convoi interrompu',charisma:'Réunir les trois voyageurs',chance:'Ouvrir le passage vers la #33'};

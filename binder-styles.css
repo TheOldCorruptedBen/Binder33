@@ -7559,3 +7559,25 @@ body.mastery-adventure-page #view{padding-top:0}
 .ma-encounter-dialog #ma-greeting-ask[hidden]{display:none}
 @media(max-width:360px){.ma-empty-counter{width:104px;height:104px;flex-basis:104px}.ma-dialog-heading .ma-empty-counter{width:80px;height:80px;flex-basis:80px}}
 @media(prefers-reduced-motion:reduce){.ma-encounter-dialog{will-change:auto}}
+
+/* Merchant scenes: moving counters, still portraits and a bottom dialogue panel. */
+.ma-portrait>img{display:block;width:100%;height:100%;object-fit:cover;image-rendering:pixelated}
+.ma-empty-counter{object-fit:cover;border:1px solid #48737a;box-shadow:0 0 0 2px #15353b}
+:root dialog.ma-scene-dialog[open]{width:min(calc(100% - 24px),620px);height:min(850px,calc(var(--binder-viewport-height,100dvh) - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));max-height:calc(var(--binder-viewport-height,100dvh) - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));padding:0;border:0;background:transparent;overflow:hidden;will-change:auto;box-shadow:0 12px 70px #000b}
+.ma-scene-dialog::backdrop{background:#010c10ed;animation:ma-backdrop-in .3s ease-out}
+.ma-scene{height:100%;display:flex;flex-direction:column;justify-content:flex-end;min-height:0}
+.ma-scene-art{flex:1 1 auto;min-height:100px;overflow:hidden;position:relative;background:#061b21}
+.ma-scene-art:after{content:'';position:absolute;inset:auto 0 0;height:55px;background:linear-gradient(transparent,#051c22);pointer-events:none}
+.ma-scene-art>img{display:block;width:100%;height:100%;max-height:100%;object-fit:cover;object-position:center 35%;border:0;box-shadow:none;image-rendering:auto}
+.ma-scene-dialog .ma-scene-panel{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:18px 20px 20px;border:1px solid #62e2d0;border-top:3px solid #79f4e3;background:#061f25;transform-origin:center;scrollbar-width:thin}
+.ma-scene-panel .ma-dialog-heading{margin-bottom:10px}
+.ma-scene-panel .ma-dialog-heading small{display:none}
+.ma-scene-panel .ma-dialog-heading h2{color:#7eeadd;font-size:15px;margin:0;letter-spacing:.1em}
+.ma-scene-panel .ma-dialog-speech{padding:0;border:0;background:none;font-size:16px;line-height:1.55;margin-bottom:12px}
+.ma-scene-panel .ma-dialog-actions{margin-top:14px;gap:8px}
+.ma-scene-panel .ma-dialog-actions button{min-height:48px;font-size:15px}
+.ma-scene-panel .ma-dialog-terms{padding:8px 10px;gap:7px 12px}
+@keyframes ma-backdrop-in{from{background:#010c1000}to{background:#010c10ed}}
+@media(max-width:360px){.ma-scene-dialog .ma-scene-panel{padding:14px}.ma-scene-panel .ma-dialog-speech{font-size:14px}.ma-scene-panel .ma-dialog-heading h2{font-size:13px}.ma-scene-panel .ma-dialog-actions button{font-size:13px}}
+@media(max-height:520px){:root dialog.ma-scene-dialog[open]{overflow-y:auto}.ma-scene{height:auto;min-height:100%}.ma-scene-art{flex:none;height:180px}.ma-scene-dialog .ma-scene-panel{flex:none;overflow:visible}}
+@media(prefers-reduced-motion:reduce){.ma-scene-dialog::backdrop{animation:none}}
