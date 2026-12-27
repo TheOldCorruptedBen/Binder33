@@ -53,3 +53,14 @@ for(let rank=1;rank<=5;rank++){
  if(rank===4)assert(def.offers.find(o=>o.id==='bound').give.charm);
 }
 console.log('PASS all five legacy episode rules survive reset; new stratum-specific charm uses are solvable without increasing costs or caps');
+
+{
+ let e=E.create('agility',1,'encounters');const baseline=JSON.stringify(e.state);
+ assert.equal(E.merchantAvailable(e,'nox'),false);assert.equal(E.act(e,{type:'greet',person:'nox'}),null);
+ e=action(e,{type:'greet',person:'orin'});assert(E.merchantKnown(e,'orin'));assert.equal(JSON.stringify(e.state),baseline);assert.equal(e.earnedUnits,0);assert.equal(E.act(e,{type:'greet',person:'orin'}),null);
+ e=E.credit(e,'card',20);e=E.credit(e,'quiz-1',5);assert(!E.merchantAvailable(e,'nox'));e=E.credit(e,'quiz-2',4);assert(!E.merchantAvailable(e,'nox'));e=E.credit(e,'boundary',1);assert(E.merchantAvailable(e,'nox'));
+ e=action(e,{type:'trade',id:'shard'});assert.equal(E.balance(e),0);assert(E.merchantAvailable(e,'nox'));e=action(e,{type:'greet',person:'nox'});
+ const reset=E.reset(e);assert(E.merchantKnown(reset,'orin'));assert(E.merchantKnown(reset,'nox'));assert.equal(reset.earnedUnits,30);assert.equal(reset.state.inventory.coin,30);
+ let legacy=E.credit(E.create('agility',1,'legacy-seen'),'cards',60);legacy=action(legacy,{type:'trade',id:'shard'});legacy=action(legacy,{type:'trade',id:'seal'});legacy=action(legacy,{type:'trade',id:'goal'});assert(E.merchantKnown(legacy,'nox'));assert(E.merchantKnown(E.reset(legacy),'nox'));
+ console.log('PASS merchant encounters are free, require 3 lifetime tokens for Nox, include fractional quiz gains and survive spending/reset/legacy trades');
+}

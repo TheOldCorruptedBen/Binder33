@@ -76,7 +76,14 @@
  function create(kind,rank,seed){const d=definition(kind,rank,seed);return {schema:1,rulesVersion:2,kind,rank,seed:String(seed),capUnits:d.cap,earnedUnits:0,spentUnits:0,credited:[],attempt:0,revision:0,solved:false,state:clone(d.initial)};}
  function balance(e){return e.kind==='agility'?(e.state.inventory.coin||0):e.earnedUnits-e.spentUnits;}
  function credit(episode,id,units){if(!episode||!Number.isInteger(units)||units<=0||episode.credited.some(x=>x.id===String(id)))return null;const e=clone(episode),accepted=Math.min(units,e.capUnits-e.earnedUnits);if(accepted<=0)return null;e.earnedUnits+=accepted;e.credited.push({id:String(id),units:accepted});if(e.kind==='agility')e.state.inventory.coin=(e.state.inventory.coin||0)+accepted;e.revision++;return e;}
- function reset(episode){const e=clone(episode),d=definition(e.kind,e.rank,e.seed,e.rulesVersion??1);e.state=clone(d.initial);e.spentUnits=0;e.solved=false;e.attempt++;e.revision++;if(e.kind==='agility')e.state.inventory.coin=e.earnedUnits;return e;}
+ function merchantKnown(e,person){
+  if(e?.kind!=='agility'||!['orin','mira','nox'].includes(person))return false;
+  if(e.encounters?.includes(person))return true;
+  const d=definition(e.kind,e.rank,e.seed,e.rulesVersion??1);
+  return d.offers.some(o=>o.person===person&&e.state.used.includes(o.id));
+ }
+ function merchantAvailable(e,person){return e?.kind==='agility'&&['orin','mira','nox'].includes(person)&&(person!=='nox'||e.earnedUnits>=30||merchantKnown(e,person));}
+ function reset(episode){const e=clone(episode),d=definition(e.kind,e.rank,e.seed,e.rulesVersion??1);if(e.kind==='agility'){const known=['orin','mira','nox'].filter(p=>merchantKnown(e,p));if(known.length)e.encounters=known;}e.state=clone(d.initial);e.spentUnits=0;e.solved=false;e.attempt++;e.revision++;if(e.kind==='agility')e.state.inventory.coin=e.earnedUnits;return e;}
  function afford(e,offer){return !e.state.used.includes(offer.id)&&Object.entries(offer.give).every(([k,n])=>(e.state.inventory[k]||0)>=n);}
  function frontier(e,d){return d.places.filter(p=>p.id!==9&&!e.state.opened.includes(p.id)&&d.edges.some(([a,b])=>a===p.id&&e.state.opened.includes(b)||b===p.id&&e.state.opened.includes(a)));}
  function act(episode,action){
@@ -85,6 +92,9 @@
   const pay=(n=10)=>{if(balance(e)<n)return false;e.spentUnits+=n;return true;};
   const log=text=>{s.log??=[];s.log.push(text);s.log=s.log.slice(-12);};
   if(s.failed)return null;
+  if(e.kind==='agility'&&action.type==='greet'&&merchantAvailable(e,action.person)&&!e.encounters?.includes(action.person)){
+   e.encounters=[...(e.encounters||[]),action.person];valid=true;
+  }
   if(e.kind==='agility'&&action.type==='trade'){
    const o=d.offers.find(x=>x.id===action.id);if(!o||!afford(e,o))return null;
    for(const [k,n] of Object.entries(o.give))s.inventory[k]=(s.inventory[k]||0)-n;
@@ -131,5 +141,5 @@
   }
   if(!valid)return null;e.revision++;return e;
  }
- return {kinds,titles,resource,people,motifNames,shapeNames,definition,create,balance,credit,reset,afford,frontier,act};
+ return {kinds,titles,resource,people,motifNames,shapeNames,definition,create,balance,credit,reset,afford,frontier,merchantKnown,merchantAvailable,act};
 });

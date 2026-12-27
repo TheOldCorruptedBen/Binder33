@@ -234,3 +234,12 @@ body.mastery-adventure-page #view{padding-top:0}
 .ma-page #ma-reset{display:flex;align-items:center;justify-content:center;gap:8px}
 .ma-reset-icon{display:block;width:20px;height:20px;flex:0 0 20px}
 @media(max-width:360px){.ma-trade-dialog .ma-dialog-content{padding:14px}.ma-dialog-heading{gap:12px}.ma-dialog-heading .ma-portrait{width:80px;height:80px;flex-basis:80px}.ma-dialog-heading h2{font-size:12px}.ma-dialog-terms{gap:8px}.ma-dialog-terms .ma-item{font-size:12px}}
+
+.ma-empty-counter{display:block;width:120px;height:120px;flex:0 0 120px;image-rendering:pixelated}
+.ma-counter .ma-greet{margin-top:10px;min-width:95px;min-height:44px;font-size:13px}
+.ma-merchant:has(.ma-greet):not(:has(.ma-stall)) .ma-merchant-head{margin-bottom:0}
+.ma-encounter-dialog{transform-origin:center;border-color:#76eee0;will-change:transform}
+.ma-dialog-speech strong{font-weight:750;color:#92ede0}
+.ma-encounter-dialog #ma-greeting-ask[hidden]{display:none}
+@media(max-width:360px){.ma-empty-counter{width:104px;height:104px;flex-basis:104px}.ma-dialog-heading .ma-empty-counter{width:80px;height:80px;flex-basis:80px}}
+@media(prefers-reduced-motion:reduce){.ma-encounter-dialog{will-change:auto}}
