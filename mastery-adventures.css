@@ -179,7 +179,7 @@ body.mastery-adventure-page #view{padding-top:0}
 .ma-bag .ma-resource-help summary{min-height:30px;padding:5px 0;font-size:11px}
 .ma-merchant{display:block;padding:12px}
 .ma-merchant-head{display:flex;align-items:center;gap:14px;margin-bottom:12px}
-.ma-merchant-head>.ma-portrait{display:block;width:94px;height:94px;flex:0 0 94px;object-fit:cover;border:1px solid #48737a;box-shadow:0 0 0 2px #15353b;image-rendering:pixelated}
+.ma-merchant-head>.ma-portrait{display:block;width:120px;height:120px;flex:0 0 120px;object-fit:cover;border:1px solid #48737a;box-shadow:0 0 0 2px #15353b;image-rendering:pixelated}
 .ma-counter{border:0;padding:0;flex:1;min-width:0}
 .ma-counter h2{font-size:12px;margin:0 0 6px;letter-spacing:.1em}
 .ma-counter .ma-quote{font-size:13px;margin:0;line-height:1.5}
@@ -201,4 +201,4 @@ body.mastery-adventure-page #view{padding-top:0}
 .ma-person-icon{background:none;object-fit:cover}
 .ma-table-scene{display:block;object-fit:cover;height:auto}
 @media(min-width:650px){.ma-merchant{padding:16px}.ma-merchant-head>.ma-portrait{width:120px;height:120px;flex-basis:120px}.ma-counter h2{font-size:15px}.ma-counter .ma-quote{font-size:15px}.ma-exchange .ma-item{font-size:15px}.ma-inventory{grid-template-columns:repeat(auto-fit,minmax(85px,1fr))}}
-@media(max-width:360px){.ma-merchant{padding:11px}.ma-merchant-head{gap:11px}.ma-merchant-head>.ma-portrait{width:82px;height:82px;flex-basis:82px}.ma-counter h2{font-size:11px}.ma-counter .ma-quote{font-size:12px}.ma-exchange .ma-item{font-size:12px}.ma-exchange .ma-icon{width:22px;height:24px}.ma-offer>.ma-exchange{gap:5px;padding:8px}.ma-slot .ma-quantity{font-size:14px}}
+@media(max-width:360px){.ma-merchant{padding:11px}.ma-merchant-head{gap:11px}.ma-merchant-head>.ma-portrait{width:104px;height:104px;flex-basis:104px}.ma-counter h2{font-size:11px}.ma-counter .ma-quote{font-size:12px}.ma-exchange .ma-item{font-size:12px}.ma-exchange .ma-icon{width:22px;height:24px}.ma-offer>.ma-exchange{gap:5px;padding:8px}.ma-slot .ma-quantity{font-size:14px}}
