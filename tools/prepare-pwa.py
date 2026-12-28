@@ -56,7 +56,7 @@ def main():
     html = re.sub(r'(<script defer src="([^"]+)"[^>]*>|<link rel="stylesheet" href="(binder-styles\.css)"[^>]*>)',
                   pin, html)
     optional = sorted(path.relative_to(ROOT).as_posix()
-                      for folder in ('shop-map-communes', 'shop-map-germany')
+                      for folder in ('shop-map-communes', 'shop-map-germany', 'shop-map-spain')
                       for path in (ROOT / folder).glob('*.json.gz'))
 
     def manifest(paths):

@@ -1,6 +1,6 @@
 'use strict';
 // RELEASE START
-const RELEASE = 'b8214a9e6a464340e133';
+const RELEASE = 'f05102b25f2643153193';
 const REQUIRED = {
  "achievement-art.js": "sha256-MYRQra9hsIymLjMka3k/1QczqQcMc/tVWr951YyM3O0=",
  "achievements-notice.js": "sha256-lT0mt97HvPalUdIzEuRlaCzDt+x0PgH71kXQBp/DvBQ=",
@@ -15,7 +15,7 @@ const REQUIRED = {
  "ascension-engine.js": "sha256-TzZVy0LdId2SA1Q8ShniKvWL7dplm1KKii6pUW2ZkcU=",
  "ascension-models.js": "sha256-kAdiugTcb54Vr2ngzOMUOgPHotBVa8ZjVmOeYTfsD00=",
  "ascension-v3.12.0-release.json": "sha256-J7nGT/FQBBPT5jQ3bCqfA1XUgDaOMVqQWx6bNlWfMHs=",
- "binder-app.js": "sha256-S+KzSYURTNpK3YzH1uJxmGVbcUFMBAgtBh99cShgOiQ=",
+ "binder-app.js": "sha256-RWM5xEXgSg35aRyQsQQYvzJtfZd+E+84Xl4arPLX6N4=",
  "binder-folds.js": "sha256-daWH0IARdaQBnX//CNWi9VcwvdYGy5wI4aGKTLqW4z8=",
  "binder-integrity.js": "sha256-OJvx4nh0vJQbI0EkyNSYkLwjhHqgwYhr8/E+cL7txiM=",
  "binder-navigation.js": "sha256-e94UNtJpWhMmN3GDS9pglePSopJj9s04IIAFZYssoWY=",
@@ -34,7 +34,7 @@ const REQUIRED = {
  "constellations.js": "sha256-Oy/Ipub0jogVxurGiMFcat4hhs/IUS4KaQ8yfwQvXx8=",
  "exploration-mission.js": "sha256-5jF03mEh0LkZze07biYApYQkMw1cLiNJnVvByUKGXTw=",
  "icon.png": "sha256-jN8mEjlVTNJTsdZ+46CqFL+381yp8oGy3AVFY6XLgqE=",
- "index.html": "sha256-r4N0FnYcrt5t2Z4v3usQm902D2qBgSsUwj4hDMHeklY=",
+ "index.html": "sha256-CH3xNImsnmW168I10i1HBg3r3sfmWkkunPQWEkrpjN4=",
  "journal-capsules.js": "sha256-OnP1Puqnce4RP4YTfrzPdtzxBF07uLE7egBdWwJFxZs=",
  "journal-chronicles.js": "sha256-9X7jKH7dz4q4GJobPOTnOe42vhWAhJ3M9c1zekg8AGQ=",
  "journal-discoveries.js": "sha256-Ox43X/Wc9yg1js3fX1x5UJXGYfCxjkOn1FtWtVaM1Mw=",
@@ -139,7 +139,28 @@ const OPTIONAL = {
  "shop-map-germany/4_17.json.gz": "sha256-+fzMU6Egbc8w3wy5hJOzLg4EN8pH1MQS9wYtDp8ay2U=",
  "shop-map-germany/4_18.json.gz": "sha256-RCRH9AzY4HlX6XsALouq/1H/C8cX6IBh+BPrjof8qd0=",
  "shop-map-germany/5_17.json.gz": "sha256-PaR2eS5c0ToAiItpUH3EF4JeK4CEu0xS/gONZyJJCbc=",
- "shop-map-germany/boundaries.json.gz": "sha256-U88ekvfYip8kj5+WbJpzYX4vQH3AmA6gkpm5Ax/EdMY="
+ "shop-map-germany/boundaries.json.gz": "sha256-U88ekvfYip8kj5+WbJpzYX4vQH3AmA6gkpm5Ax/EdMY=",
+ "shop-map-spain/-1_11.json.gz": "sha256-8VDDCti6CBtl1W9ybw/yJry09NpWfcb8C53Et6/F+YY=",
+ "shop-map-spain/-1_12.json.gz": "sha256-QOqF7mrzb8KNhAx2s3eQS3bZ/zSKbozbFkQTIhuWpuU=",
+ "shop-map-spain/-1_13.json.gz": "sha256-cbW10MK2UdiYjH5UahmKAPAOJFIUsltsVwdgJuAU5QU=",
+ "shop-map-spain/-1_14.json.gz": "sha256-CeYwwMTha2IoZLi/qAWnvBlXHTsfmCq+oZuWxUI7S1Q=",
+ "shop-map-spain/-2_11.json.gz": "sha256-2r7SOhEKxCLDNBVjOWK8chp1s7OhC0o+MCeYOfslPTs=",
+ "shop-map-spain/-2_12.json.gz": "sha256-Ks0UVLmX1mNgepa2Xfh/4R7iX0PfcQaNCoOR5omQ2Nc=",
+ "shop-map-spain/-2_13.json.gz": "sha256-BXmH1d2slgBse21mS/yUvTqm6+Ef6FDwmeepnpKH43A=",
+ "shop-map-spain/-2_14.json.gz": "sha256-LGSXaMbjE7smAwkIay0eEmMzSC0rDvL3qJfK1qh04sI=",
+ "shop-map-spain/-3_12.json.gz": "sha256-DkTF1GurjMr4EgJlrfwTyGBQC0lOHo0IcXr12nZXzK4=",
+ "shop-map-spain/-3_13.json.gz": "sha256-mh8vCzRuDIxOHurdPMX3nH+nL8ZvbbnYG5fst0qSgzI=",
+ "shop-map-spain/-3_14.json.gz": "sha256-OmpJkfRhc7T32htrd6ty3Zf1Oky585KtkgCpmarzQmY=",
+ "shop-map-spain/-4_14.json.gz": "sha256-XkMFSFPuowS5XXwrYSMEqlXScJj0UYT4zZfQedgckPk=",
+ "shop-map-spain/-5_9.json.gz": "sha256-m/HgGpJt8iTI3qkQMuu4RFZ069L5yyAuYOJWQsoAUeE=",
+ "shop-map-spain/-6_9.json.gz": "sha256-FHW818AR5t8Y+QsKToc2h9hEZYGcBmzFb1paPFNCLHQ=",
+ "shop-map-spain/-7_9.json.gz": "sha256-N4pY/JKBXiQ5sR9ziREySzKF7swZK5zQFug5SbQFxAc=",
+ "shop-map-spain/0_12.json.gz": "sha256-JT7u9RYMAbYFHzOlOgGTtWm2h3PA2ZRTYXKsfWeC3TM=",
+ "shop-map-spain/0_13.json.gz": "sha256-ttpR0piGwiC7yPuJ7Mogy7J8UFgc5JCrBSJqZrJjTlI=",
+ "shop-map-spain/0_14.json.gz": "sha256-N00ctWc4pi7xRf89Cnlr7FweXROAbfTyfnSK86cSVoo=",
+ "shop-map-spain/1_13.json.gz": "sha256-wa06IyIwwJvdWzR5B1T4c3VDKh+akhk7IJa88CrG2mA=",
+ "shop-map-spain/1_14.json.gz": "sha256-ie6cZMOO9EebJvBAkiBT1aRO5mUpZiZEFn7CCsM8rqM=",
+ "shop-map-spain/boundaries.json.gz": "sha256-arhvGpPwinmM6sn8ma7SL0N/XLTI2ssPVyXB7SAvmEk="
 };
 // RELEASE END
 
