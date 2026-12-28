@@ -21,6 +21,9 @@ const binderRoutes = new Map([
  ['#/joueur',{page:'player'}],
  ['#/joueur/aventures',{page:'ascension-register'}],
  ['#/joueur/maitrise',{page:'mastery-adventure'}],
+ ['#/joueur/jeux',{page:'passage'}],
+ ['#/joueur/jeux/comptoirs',{page:'passage-trade'}],
+ ['#/joueur/jeux/archives',{page:'passage-archives'}],
  ['#/parametres',{page:'settings'}]
 ]);
 const binderRouteAlias = new Map([['#/statistiques/savoir','#/salle33']]);
@@ -46,7 +49,7 @@ function binderCurrentPath(){
 
 function binderRequestedPath(){
  const path=binderRouteAlias.get(location.hash)||location.hash;
- if((path==='#/joueur'||path==='#/joueur/aventures'||path==='#/joueur/maitrise')&&!state.rpg?.awake)return '#/collection';
+ if((path==='#/joueur'||path==='#/joueur/aventures'||path==='#/joueur/maitrise'||path.startsWith('#/joueur/jeux'))&&!state.rpg?.awake)return '#/collection';
  return binderRoutes.has(path)?path:'#/collection';
 }
 
