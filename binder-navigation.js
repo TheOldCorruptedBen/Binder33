@@ -23,7 +23,9 @@ const binderRoutes = new Map([
  ['#/joueur/maitrise',{page:'mastery-adventure'}],
  ['#/joueur/jeux',{page:'passage'}],
  ['#/joueur/jeux/comptoirs',{page:'passage-trade'}],
+ ['#/joueur/jeux/comptoirs/preparer',{page:'passage-trade-select'}],
  ['#/joueur/jeux/archives',{page:'passage-archives'}],
+ ['#/joueur/jeux/archives/preparer',{page:'passage-archives-select'}],
  ['#/parametres',{page:'settings'}]
 ]);
 const binderRouteAlias = new Map([['#/statistiques/savoir','#/salle33']]);
