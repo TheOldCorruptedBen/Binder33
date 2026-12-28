@@ -14,3 +14,12 @@ for(let level=0;level<4;level++)for(let seed=0;seed<300;seed++){
  let empty=P.act(P.create('intelligence',level,'empty'),{type:'open'});for(const field of ['who','object','where'])empty=P.act(empty,{type:'hypothesis',field,value:field==='who'?(empty.definition.answer.who+1)%empty.definition.names.who.length:empty.definition.answer[field]});while(empty.state.seals)empty=P.act(empty,{type:'finish'});assert.equal(P.act(empty,{type:'finish'}),null);assert(P.act(empty,{type:'notes',value:'Lecture encore possible'}));
 }
 console.log('PASS 1200 unique cases solved using visible documents, four budgets and difficulty sizes, atomic attempts, zero-resource reading, no answer feedback, immutable reset and deterministic generation');
+
+for(let level=0;level<4;level++){
+ let run=P.act(P.create('intelligence',level,'board-'+level),{type:'open'});const old=JSON.stringify(run);run.state.notes='Anciennes notes';run.state.notesHtml='<b>Anciennes notes</b>';
+ const seals=run.state.seals,theory=JSON.stringify(run.state.hypothesis);for(const from of ['who','object'])for(const to of from==='who'?['object','where']:['where'])for(let subject=0;subject<run.definition.names[from].length;subject++)for(let index=0;index<run.definition.names[to].length;index++)for(const value of [1,2,0]){run=P.act(run,{type:'deduction',from,to,subject,index,value});assert(run);}
+ assert.equal(run.state.seals,seals);assert.equal(JSON.stringify(run.state.hypothesis),theory);assert.equal(run.state.notes,'Anciennes notes');assert.equal(run.state.notesHtml,'<b>Anciennes notes</b>');assert.deepEqual(run.state.deductions,{});
+ assert.equal(P.act(run,{type:'deduction',from:'object',to:'who',subject:0,index:0,value:1}),null);assert.equal(P.act(run,{type:'deduction',from:'who',to:'object',subject:999,index:0,value:1}),null);assert.equal(P.act(run,{type:'boardView',mode:'who',subject:-1}),null);
+ const empty=structuredClone(run);empty.state.seals=0;assert(P.act(empty,{type:'deduction',from:'who',to:'object',subject:0,index:0,value:2}));run=P.act(run,{type:'boardView',mode:'object',subject:1});assert.equal(run.state.boardView.object,1);const reset=P.reset(run);assert(!reset.state.deductions);assert(!reset.state.boardView);
+}
+console.log('PASS deduction marks: independent pairs, free at zero seals, no automatic theory, legacy notes intact, valid indices and reset');
