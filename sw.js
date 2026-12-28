@@ -1,6 +1,6 @@
 'use strict';
 // RELEASE START
-const RELEASE = 'f2862a6327fbc436b2f7';
+const RELEASE = 'c75439f9f453ac6d3a0d';
 const REQUIRED = {
  "achievement-art.js": "sha256-MYRQra9hsIymLjMka3k/1QczqQcMc/tVWr951YyM3O0=",
  "achievements-notice.js": "sha256-lT0mt97HvPalUdIzEuRlaCzDt+x0PgH71kXQBp/DvBQ=",
@@ -15,7 +15,7 @@ const REQUIRED = {
  "ascension-engine.js": "sha256-TzZVy0LdId2SA1Q8ShniKvWL7dplm1KKii6pUW2ZkcU=",
  "ascension-models.js": "sha256-kAdiugTcb54Vr2ngzOMUOgPHotBVa8ZjVmOeYTfsD00=",
  "ascension-v3.12.0-release.json": "sha256-J7nGT/FQBBPT5jQ3bCqfA1XUgDaOMVqQWx6bNlWfMHs=",
- "binder-app.js": "sha256-SGNsFGm/3OL1cZjS1I6C86A6MXckHfVvALmuXxcHQW8=",
+ "binder-app.js": "sha256-6MGYZdBaMpzMTGrZWJmyPAD7fuCrlt1lXuZQTsQMKCg=",
  "binder-folds.js": "sha256-daWH0IARdaQBnX//CNWi9VcwvdYGy5wI4aGKTLqW4z8=",
  "binder-integrity.js": "sha256-OJvx4nh0vJQbI0EkyNSYkLwjhHqgwYhr8/E+cL7txiM=",
  "binder-navigation.js": "sha256-TJ8gnMXoveURXnE5HdxB0s+iLbjjASAFrritMA7irqk=",
@@ -34,7 +34,7 @@ const REQUIRED = {
  "constellations.js": "sha256-Oy/Ipub0jogVxurGiMFcat4hhs/IUS4KaQ8yfwQvXx8=",
  "exploration-mission.js": "sha256-5jF03mEh0LkZze07biYApYQkMw1cLiNJnVvByUKGXTw=",
  "icon.png": "sha256-jN8mEjlVTNJTsdZ+46CqFL+381yp8oGy3AVFY6XLgqE=",
- "index.html": "sha256-iknRqOlSne0ixEmuQlb5BoBCvP2oE0b45/pzWaT+79I=",
+ "index.html": "sha256-Vqkn8VNcJ9/WJ6fXz5v2STvb7uC75kkDg1A+hVbpWTQ=",
  "journal-capsules.js": "sha256-OnP1Puqnce4RP4YTfrzPdtzxBF07uLE7egBdWwJFxZs=",
  "journal-chronicles.js": "sha256-9X7jKH7dz4q4GJobPOTnOe42vhWAhJ3M9c1zekg8AGQ=",
  "journal-discoveries.js": "sha256-Ox43X/Wc9yg1js3fX1x5UJXGYfCxjkOn1FtWtVaM1Mw=",
@@ -79,7 +79,7 @@ const REQUIRED = {
  "passage-dialogues.js": "sha256-j48SDIn6syFDy/HXo8k2J1UkrAxHPmRVgCqP+RRlPqE=",
  "passage-dossier.js": "sha256-hDZKZ3SPKPCWdZWUn0MHXJxiVJrsS66WYSlcFX137+w=",
  "passage-engine.js": "sha256-p66le3lGRpMB0JM+Sm8TNT1aUrnPno2agbzBRSyH/rg=",
- "passage-games.js": "sha256-26Eke261VOsTi8livUzg7jAOxI8sZHFEFOGANLtsniM=",
+ "passage-games.js": "sha256-4z6YINixRtARvcRIkHAa1lM/iwSDXuUos3a1M7J6dbg=",
  "podiums.js": "sha256-/Au1qPxQILM5xu4ak4ADKpRDwuC+w5U3D/VjVBLe2l4=",
  "portrait-view.js": "sha256-r0Cz+4d7b5LP/TEa0wydWjwpP5cYR6Re8T78KnIS+mI=",
  "prestige-history.js": "sha256-izuuEzJba3epCJrV+2suFbPJR17IU6jNQk6gFLpl6DE=",
