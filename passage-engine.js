@@ -61,7 +61,6 @@ function act(p,a){if(!p||p.state.solved)return null;const next=copy(p),s=next.st
  if(a.type==='open'){if(s.opened||s.seals<d.openCost)return null;s.seals-=d.openCost;s.opened=true;}
  else if(a.type==='hypothesis'){if(!s.opened||!Object.hasOwn(s.hypothesis,a.field)||!Number.isInteger(a.value)||a.value<0||a.value>=d.names[a.field].length)return null;s.hypothesis[a.field]=a.value;}
  else if(a.type==='notes'){if(!s.opened||typeof a.value!=='string')return null;s.notes=a.value.slice(0,1500);}
- else if(a.type==='link'){if(!s.opened||!d.documents.some(x=>x.id===a.from)||!d.documents.some(x=>x.id===a.to)||a.from===a.to)return null;const key=[a.from,a.to].sort().join(':');s.links=s.links.includes(key)?s.links.filter(x=>x!==key):[...s.links,key];}
  else if(a.type==='finish'){if(!s.opened||s.seals<1||!Object.keys(d.answer).every(k=>Number.isInteger(s.hypothesis[k])&&s.hypothesis[k]>=0&&s.hypothesis[k]<d.names[k].length))return null;s.seals--;s.log.push(copy(s.hypothesis));s.solved=Object.keys(d.answer).every(k=>s.hypothesis[k]===d.answer[k]);}
  else return null;
  }else{
