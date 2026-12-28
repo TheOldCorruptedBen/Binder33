@@ -28,7 +28,7 @@ function act(p,a){if(!p||p.state.solved)return null;const next=copy(p),s=next.st
  else if(a.type==='trade'){const o=d.offers.find(x=>x.id===a.id);if(!o||!s.known.includes(o.person)||o.take.goal&&!s.asked.includes(o.person)||!afford(next,o))return null;for(const [k,n] of Object.entries(o.give))s.inventory[k]-=n;for(const [k,n] of Object.entries(o.take))s.inventory[k]=(s.inventory[k]||0)+n;s.stock[o.stock]-=Object.values(o.take)[0];s.trades++;s.log.push(o.id);latch(next,s);if(o.take.goal)s.solved=true;}
  else return null;
  }else{
- if(a.type==='drawer'){if(!Number.isInteger(a.id)||a.id<0||a.id>=d.labels.length||s.opened.includes(a.id)||s.charges<1)return null;s.opened.push(a.id);s.charges--;}
+ if(a.type==='drawer'){if(!Number.isInteger(a.id)||a.id<0||a.id>=d.labels.length||s.opened.includes(a.id))return null;s.opened.push(a.id);}
  else if(a.type==='reveal'){const c=d.cards.find(x=>x.id===a.id);if(!c||!s.opened.includes(c.drawer)||(s.revealed[a.id]||0)>=d.required||s.charges<1)return null;s.revealed[a.id]=(s.revealed[a.id]||0)+1;s.charges--;}
  else if(a.type==='select'||a.type==='compare'){const c=d.cards.find(x=>x.id===a.id);if(!c||!s.opened.includes(c.drawer))return null;if(a.type==='select'){s.selected=a.id;s.proof=[];}else s.compare=s.compare.includes(a.id)?s.compare.filter(x=>x!==a.id):[...s.compare.slice(-1),a.id];}
  else if(a.type==='proof'){if(!Number.isInteger(a.index)||a.index<0||a.index>=d.required||!Number.isInteger(a.value)||a.value<0||a.value>3)return null;s.proof[a.index]=a.value;}

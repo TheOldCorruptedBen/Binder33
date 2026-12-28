@@ -17,3 +17,12 @@ const p=P.create('agility',1,'stocks');let n=P.act(p,{type:'greet',person:'orin'
 console.log('PASS 8000 deterministic solvable puzzles, all four levels, finite stocks, immutable actions, insufficient-resource guards, proof without penalties, reset retaining counted marker and 3/5/7 gates');
 
 let stock=P.create('agility',0,'alternative-stock');const alt=stock.definition.offers.find(o=>o.id==='alternative'),primary=stock.definition.offers.find(o=>o.id!==alt.id&&o.stock===alt.stock);for(const person of ['orin','mira','nox'])stock=P.act(stock,{type:'greet',person})||stock;stock=P.act(stock,{type:'trade',id:'curiosity'});assert(stock);stock=P.act(stock,{type:'trade',id:alt.id});assert(stock);assert.equal(stock.state.stock[alt.stock],0);assert.equal(P.act(stock,{type:'trade',id:primary.id}),null);console.log('PASS alternative payments consume the same finite item stock');
+
+for(let level=0;level<4;level++){
+ let run=P.create('perception',level,'free-drawers-'+level);const charges=run.state.charges;
+ for(let id=0;id<run.definition.labels.length;id++){run=P.act(run,{type:'drawer',id});assert.equal(run.state.charges,charges);}
+ let empty=P.create('perception',level,'empty-free-'+level);empty.state.charges=0;
+ const before=JSON.stringify(empty);const opened=P.act(empty,{type:'drawer',id:0});assert(opened);assert.equal(opened.state.charges,0);assert.equal(JSON.stringify(empty),before);assert.equal(P.act(opened,{type:'drawer',id:0}),null);assert.equal(P.act(opened,{type:'reveal',id:opened.definition.cards[0].id}),null);
+ const revealed=P.act(run,{type:'reveal',id:run.definition.target});assert.equal(revealed.state.charges,charges-1);
+}
+console.log('PASS free drawers at every difficulty, including zero charges; reveals still cost one; saved runs remain immutable');
