@@ -60,7 +60,7 @@ function act(p,a){if(!p||p.state.solved)return null;const next=copy(p),s=next.st
  }else if(p.kind==='intelligence'){
  if(a.type==='open'){if(s.opened||s.seals<d.openCost)return null;s.seals-=d.openCost;s.opened=true;}
  else if(a.type==='hypothesis'){if(!s.opened||!Object.hasOwn(s.hypothesis,a.field)||!Number.isInteger(a.value)||a.value<0||a.value>=d.names[a.field].length)return null;s.hypothesis[a.field]=a.value;}
- else if(a.type==='notes'){if(!s.opened||typeof a.value!=='string')return null;s.notes=a.value.slice(0,1500);}
+ else if(a.type==='notes'){if(!s.opened||typeof a.value!=='string')return null;s.notes=a.value.slice(0,1500);if(typeof a.html==='string'&&a.html.length<=30000)s.notesHtml=a.html;else delete s.notesHtml;}
  else if(a.type==='finish'){if(!s.opened||s.seals<1||!Object.keys(d.answer).every(k=>Number.isInteger(s.hypothesis[k])&&s.hypothesis[k]>=0&&s.hypothesis[k]<d.names[k].length))return null;s.seals--;s.log.push(copy(s.hypothesis));s.solved=Object.keys(d.answer).every(k=>s.hypothesis[k]===d.answer[k]);}
  else return null;
  }else{

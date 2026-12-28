@@ -22,6 +22,8 @@
  }
 
  function revealInput(target,top,height){
+  // Native selection and keyboard scrolling own the expanding notebook.
+  if(target.hasAttribute('data-binder-native-scroll'))return;
   // Let the browser scroll normally. Correct only a field still clipped after
   // a focus or height change, and scroll its dialog without moving the page.
   const dialog=target.closest('dialog[open]');

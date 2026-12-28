@@ -1,3 +1,25 @@
+// Accept only simple note formatting; saved or pasted markup never supplies attributes.
+function passageNotesSafeHtml(value){
+ const template=document.createElement('template');template.innerHTML=String(value);
+ const clean=node=>{if(node.nodeType===Node.TEXT_NODE)return esc(node.data);if(node.nodeType!==Node.ELEMENT_NODE)return '';if(['SCRIPT','STYLE','IFRAME','OBJECT','SVG','MATH'].includes(node.tagName))return '';const tags={B:'b',STRONG:'b',S:'s',STRIKE:'s',DEL:'s',BR:'br',DIV:'div',P:'div'};const tag=tags[node.tagName],inside=Array.from(node.childNodes,clean).join('');return !tag?inside:tag==='br'?'<br>':'<'+tag+'>'+inside+'</'+tag+'>';};
+ return Array.from(template.content.childNodes,clean).join('');
+}
+let passageNotesController;
+function passageBindNotes(root,run){
+ passageNotesController?.abort();const notes=root.querySelector('[data-pg-notes]');if(!notes)return;
+ const controller=new AbortController();passageNotesController=controller;const signal=controller.signal;
+ let range=null,lastHtml=notes.innerHTML;
+ const remember=()=>{if(!notes.isConnected){controller.abort();return;}const selection=getSelection();if(selection?.rangeCount&&notes.contains(selection.anchorNode)&&notes.contains(selection.focusNode)){range=selection.getRangeAt(0).cloneRange();root.querySelectorAll('[data-pg-format]').forEach(button=>button.setAttribute('aria-pressed',String(document.queryCommandState(button.dataset.pgFormat))));}};
+ const save=()=>{const text=notes.innerText;if(text.length>1500){notes.innerHTML=lastHtml;range=null;return;}lastHtml=passageNotesSafeHtml(notes.innerHTML);passageApply('intelligence',{type:'notes',value:text,html:lastHtml},run.seed);remember();};
+ document.addEventListener('selectionchange',remember,{signal});
+ notes.addEventListener('input',save,{signal});
+ notes.addEventListener('drop',event=>{event.preventDefault();},{signal});
+ notes.addEventListener('paste',event=>{event.preventDefault();const selection=getSelection(),selected=selection&&notes.contains(selection.anchorNode)?selection.toString().length:0;const text=(event.clipboardData?.getData('text/plain')||'').slice(0,Math.max(0,1500-notes.innerText.length+selected));document.execCommand('insertText',false,text);},{signal});
+ root.querySelectorAll('[data-pg-format]').forEach(button=>{
+  button.addEventListener('pointerdown',event=>{remember();event.preventDefault();},{signal});
+  button.addEventListener('click',()=>{if(!range||!notes.contains(range.commonAncestorContainer))return;notes.focus({preventScroll:true});const selection=getSelection();selection.removeAllRanges();selection.addRange(range);document.execCommand('styleWithCSS',false,false);document.execCommand(button.dataset.pgFormat,false);save();},{signal});
+ });
+}
 'use strict';
 function passageDossierArt(){return '<img class="pg-dossier-art" src="mastery-art/dossier-sealed.webp" alt="" width="256" height="256">';}
 function passageSealArt(){return '<img class="pg-seal-art" src="mastery-art/dossier-seal.webp" alt="" width="96" height="96">';}
@@ -12,7 +34,7 @@ function passageDossierPage(run){const d=run.definition,s=run.state;
  return `<section class="pg-host ma-box"><div class="pg-host-image">${passageArt('vera-desk','Véra à son bureau d’enquête')}</div><div><h2>Véra · L’Enquêtrice</h2><p>« Une théorie ? Commençons par les faits. »</p><button data-pg-vera>${s.met?'Parler':'Saluer'}</button></div></section>
  <section class="ma-box pg-seals" aria-label="${s.seals} Sceaux disponibles"><h2>Tes Sceaux</h2><div class="pg-seal-icons" aria-hidden="true">${Array.from({length:d.initial},(_,i)=>`<span class="${i<s.seals?'':'is-empty'}">${passageSealArt()}</span>`).join('')}</div><strong>${s.seals} Sceau${s.seals>1?'x':''}</strong></section>
  <section class="ma-box pg-case"><h2>Affaire 033</h2><h3>${esc(d.title)}</h3><p>${esc(d.summary)}</p>${s.opened?`<p class="ma-hint">Ces relevés concernent tous le même colis. Il doit respecter chaque entrée applicable. Les possibilités citées sont des alternatives ; aucune entrée ne désigne à elle seule une preuve.</p><div class="pg-case-documents">${d.documents.map(doc=>`<details class="ma-document"><summary>${passageDossierArt()}<strong>${esc(doc.title)}</strong></summary><ul>${doc.rows.map(row=>`<li>${passageDossierRow(d,row)}</li>`).join('')}</ul></details>`).join('')}</div><p class="ma-hint">Relire les documents et prendre des notes est gratuit.</p>`:`<div class="pg-sealed-files" aria-label="${d.documents.length} documents scellés">${d.documents.map(()=>passageDossierArt()).join('')}</div><button class="ma-primary pg-dossier-open" data-pg-open-dossier>Ouvrir le dossier · ${d.openCost} Sceaux</button><p class="ma-hint">Tous les documents seront ensuite consultables librement.</p>`}</section>
- ${s.opened?`<section class="ma-box pg-notebook"><h2>Ton carnet de déduction</h2><label>Ton carnet<textarea data-pg-notes rows="12" maxlength="1500" placeholder="Note tes hypothèses…">${esc(s.notes)}</textarea></label></section>`:''}
+ ${s.opened?`<section class="ma-box pg-notebook"><h2>Ton carnet de déduction</h2><div class="pg-notes-toolbar" role="group" aria-label="Mise en forme du carnet"><button type="button" data-pg-format="bold" aria-label="Gras" aria-pressed="false"><strong>G</strong></button><button type="button" data-pg-format="strikeThrough" aria-label="Barrer" aria-pressed="false"><s>Barré</s></button></div><div id="pg-notes-label">Tes notes</div><div class="pg-notes-editor" data-pg-notes data-binder-native-scroll contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="pg-notes-label" spellcheck="false">${typeof s.notesHtml==='string'?passageNotesSafeHtml(s.notesHtml):esc(s.notes)}</div></section>`:''}
  <section class="ma-box pg-theory"><h2>Ta théorie</h2>${Object.entries(passageDossierFields).map(([k,label])=>`<label>${label}<select data-pg-theory="${k}" ${s.opened?'':'disabled'}>${options(k)}</select></label>`).join('')}<button class="ma-primary pg-theory-submit" data-pg-theory-submit ${!s.opened||s.seals<1||!Object.values(s.hypothesis).every(Number.isInteger)?'disabled':''}>Proposer · 1 Sceau</button>${s.opened&&s.seals===0?'<p role="status">Tu peux continuer à étudier les documents, ou recommencer pour retrouver tes Sceaux.</p>':''}</section>`;
 }
 function passageBindDossier(root,run){
@@ -20,8 +42,7 @@ function passageBindDossier(root,run){
  root.querySelector('[data-pg-open-dossier]')?.addEventListener('click',()=>passageVeraDialogue('open'));
  root.querySelector('[data-pg-theory-submit]').onclick=()=>passageVeraDialogue('theory');
  root.querySelectorAll('[data-pg-theory]').forEach(input=>input.onchange=()=>{if(input.value!=='')passageApply('intelligence',{type:'hypothesis',field:input.dataset.pgTheory,value:Number(input.value)},run.seed);else{const next=structuredClone(passageRun('intelligence'));next.state.hypothesis[input.dataset.pgTheory]='';passageSaveRun('intelligence',next);}root.querySelector('[data-pg-theory-submit]').disabled=passageRun('intelligence').state.seals<1||!Object.values(passageRun('intelligence').state.hypothesis).every(Number.isInteger);});
- const notes=root.querySelector('[data-pg-notes]');
- if(notes){const resize=()=>{notes.style.height='auto';notes.style.height=(notes.scrollHeight+notes.offsetHeight-notes.clientHeight)+'px';};resize();notes.addEventListener('input',e=>{passageApply('intelligence',{type:'notes',value:e.target.value},run.seed);resize();});}
+ passageBindNotes(root,run);
 
 }
 function renderPassageDossierVictory(run){
