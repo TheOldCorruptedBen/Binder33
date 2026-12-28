@@ -1,6 +1,6 @@
 'use strict';
 // RELEASE START
-const RELEASE = 'c75439f9f453ac6d3a0d';
+const RELEASE = 'c2a0bfcb36ca876bb312';
 const REQUIRED = {
  "achievement-art.js": "sha256-MYRQra9hsIymLjMka3k/1QczqQcMc/tVWr951YyM3O0=",
  "achievements-notice.js": "sha256-lT0mt97HvPalUdIzEuRlaCzDt+x0PgH71kXQBp/DvBQ=",
@@ -15,7 +15,7 @@ const REQUIRED = {
  "ascension-engine.js": "sha256-TzZVy0LdId2SA1Q8ShniKvWL7dplm1KKii6pUW2ZkcU=",
  "ascension-models.js": "sha256-kAdiugTcb54Vr2ngzOMUOgPHotBVa8ZjVmOeYTfsD00=",
  "ascension-v3.12.0-release.json": "sha256-J7nGT/FQBBPT5jQ3bCqfA1XUgDaOMVqQWx6bNlWfMHs=",
- "binder-app.js": "sha256-6MGYZdBaMpzMTGrZWJmyPAD7fuCrlt1lXuZQTsQMKCg=",
+ "binder-app.js": "sha256-1HPeBlfnhdpLlyuDT6iDqMfwzRXKf46Fp0nIhSyv7ik=",
  "binder-folds.js": "sha256-daWH0IARdaQBnX//CNWi9VcwvdYGy5wI4aGKTLqW4z8=",
  "binder-integrity.js": "sha256-OJvx4nh0vJQbI0EkyNSYkLwjhHqgwYhr8/E+cL7txiM=",
  "binder-navigation.js": "sha256-TJ8gnMXoveURXnE5HdxB0s+iLbjjASAFrritMA7irqk=",
@@ -34,7 +34,7 @@ const REQUIRED = {
  "constellations.js": "sha256-Oy/Ipub0jogVxurGiMFcat4hhs/IUS4KaQ8yfwQvXx8=",
  "exploration-mission.js": "sha256-5jF03mEh0LkZze07biYApYQkMw1cLiNJnVvByUKGXTw=",
  "icon.png": "sha256-jN8mEjlVTNJTsdZ+46CqFL+381yp8oGy3AVFY6XLgqE=",
- "index.html": "sha256-Vqkn8VNcJ9/WJ6fXz5v2STvb7uC75kkDg1A+hVbpWTQ=",
+ "index.html": "sha256-wabb9tWU/uN4Qpz3442umIbfF6FGmflDvnajSe/HISk=",
  "journal-capsules.js": "sha256-OnP1Puqnce4RP4YTfrzPdtzxBF07uLE7egBdWwJFxZs=",
  "journal-chronicles.js": "sha256-9X7jKH7dz4q4GJobPOTnOe42vhWAhJ3M9c1zekg8AGQ=",
  "journal-discoveries.js": "sha256-Ox43X/Wc9yg1js3fX1x5UJXGYfCxjkOn1FtWtVaM1Mw=",
@@ -46,7 +46,7 @@ const REQUIRED = {
  "knowledge-view.js": "sha256-ZZBJo2hDuowTnyKaQYJmPAJsL107KeGi+p0aNPK1rO0=",
  "manifest.json": "sha256-yemXayNwoKo25hpu+XfVRcyxmNLEN5pugoThuaDQe2o=",
  "mastery-adventure-engine.js": "sha256-Z+91n7+oZINCK9pmXbhtcK8nFHhWXLPnfx7+7rLvMC8=",
- "mastery-adventures.js": "sha256-XRLFPodyr6E+E362pI0JRPByhullNmUaSjAkguXgYsg=",
+ "mastery-adventures.js": "sha256-wQjnsdxE1FbJmXDyl6iB+MFQlB/nFWKzcuCLFwKMPuw=",
  "mastery-art/alma.webp": "sha256-vJ9ydLYgxPum+lta27+LbKZxfjV6TZRLQoXUyYFutM0=",
  "mastery-art/bram.webp": "sha256-imirI32Zho7HLmnbJKxRXJyMo2SjjhVHPPJhT25+QQY=",
  "mastery-art/dossier-seal.webp": "sha256-kuMICNE2XsgYY3Fkwf0zDzNviYyfCW6LtDXqW2A9cyw=",

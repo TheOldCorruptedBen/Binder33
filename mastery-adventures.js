@@ -100,6 +100,7 @@ function masteryIcon(type){
  lamp:`<path d="M10 9h12v18H10ZM8 28h16M8 9h16M12 8V5h8v3" fill="${dark}" stroke="${edge}"/><path d="m16 13 4 6-4 5-4-5Z" fill="${light}"/>`,
  link:`<path d="m12 8 7-5 10 10-8 8-5-5M20 24l-7 5L3 19l8-8 5 5" fill="${shade}" stroke="${edge}"/><path d="m12 15 8 4" stroke="${light}"/>`,
  file:`<path d="M8 2h12l5 6v22H8Z" fill="#b9bc9d" stroke="#e1e2c7"/><path d="M20 2v7h5M12 15h9M12 20h9M12 25h5" fill="none" stroke="#35595c"/>`,
+ contract:`<path d="M8 3h12l6 6v17H6V5Z" fill="${shade}" stroke="${edge}"/><path d="M20 3v7h6" fill="${light}" stroke="${edge}"/><path d="M10 10h6M10 14h10M10 18h6" stroke="${light}"/><path d="m18 25-1 5 4-2 4 2-1-5" fill="${shade}" stroke="${edge}"/><path d="m18 20 5 0 3 3-3 4h-5l-3-4Z" fill="${light}" stroke="${edge}"/><path d="m20 21 3 2-3 2-2-2Z" fill="${dark}"/>`,
  compass:`<path d="m11 3 10 0 8 8v10l-8 8H11l-8-8V11Z" fill="${dark}" stroke="${edge}"/><path d="m21 8-3 11-9 5 4-11Z" fill="${light}"/><path d="m13 13 5 6" stroke="${shade}"/>`,
  case:`<path d="M3 10h26v17H3ZM7 5h18v5H7Z" fill="${shade}" stroke="${edge}"/><path d="M3 15h26M13 13h6v7h-6Z" fill="${light}" stroke="${dark}"/>`,
  key:`<path d="M13 3h10v10H13ZM13 13 4 24v5h5v-4h5v-5l4-7" fill="${shade}" stroke="${edge}"/><path d="M16 6h4v4h-4Z" fill="${dark}"/>`,
@@ -107,7 +108,7 @@ function masteryIcon(type){
  ink:`<path d="M12 3h8v5l5 5v15H7V13l5-5Z" fill="${shade}" stroke="${edge}"/><path d="M9 17h14v8H9Z" fill="${dark}"/><path d="M12 3h8v4h-8" fill="${light}"/>`,
  charm:`<path d="M12 3h8v6h-8ZM16 9v5m-8 5 8-6 8 6-8 10Z" fill="${shade}" stroke="${edge}"/><path d="m12 19 4-3 4 3-4 5Z" fill="${light}"/>`
  };
- return `<svg class="ma-icon ma-icon-${type}" viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke-width="1.5" shape-rendering="crispEdges">${shapes[type]||shapes[type==='bound'?'seal':type==='contract'?'file':'shard']}</svg>`;
+ return `<svg class="ma-icon ma-icon-${type}" viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke-width="1.5" shape-rendering="crispEdges">${shapes[type]||shapes[type==='bound'?'seal':'shard']}</svg>`;
 }
 function masteryButton(label,action,disabled=false,extra=''){return `<button type="button" data-ma-action="${esc(JSON.stringify(action))}" ${disabled?'disabled':''} ${extra}>${label}</button>`;}
 function masteryCostButton(label,action,e,cost=10,disabled=false){return masteryButton(label,action,disabled||B33Mastery.balance(e)<cost||e.solved||e.state.failed);}
