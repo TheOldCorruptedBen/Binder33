@@ -73,8 +73,8 @@ for(const id of castIds)for(const score of [-1,0,1,2]){
  assert.equal(await p.locator('[data-tb-result]').innerText(),score>0?'+'+score:String(score));
  const mood=score===-1?'negative':score===2?'positive':'neutral',suffix=mood==='neutral'?'':'-'+mood;
  assert.equal(await p.locator('.tb-dialog .ma-scene-art>img').getAttribute('src'),'mastery-art/guest-'+id+suffix+'.webp');
- await p.waitForFunction(()=>{const im=document.querySelector('.tb-dialog .ma-scene-art>img');return im.complete&&im.naturalWidth===384;});
- await response('Continuer');assert.equal(await p.locator('[data-tb-result]').count(),0);assert.equal(await p.locator('.tb-dialog .ma-scene-art>img').getAttribute('data-expression'),'neutral');await close();
+ await p.waitForFunction(()=>{const im=document.querySelector('.tb-dialog .ma-scene-art>img');return im.complete&&im.naturalWidth===384&&im.naturalHeight===384&&getComputedStyle(im).objectFit==='cover';});
+ await response('Continuer');assert.equal(await p.locator('[data-tb-result]').count(),0);assert.equal(await p.locator('.tb-dialog .ma-scene-art>img').getAttribute('data-expression'),'neutral');await p.waitForFunction(()=>{const im=document.querySelector('.tb-dialog .ma-scene-art>img');return im.complete&&im.naturalWidth===384&&im.naturalHeight===384;});await close();
 }
 await p.evaluate(raw=>{passageSaveRun('charisma',JSON.parse(raw));renderTable();},reactionOriginal);
 console.log('PASS 48 reactions: all characters, signed scores, loaded portraits and reset at next question');
