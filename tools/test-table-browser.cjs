@@ -44,6 +44,21 @@ for(let level=0;level<4;level++){
  for(const width of [320,393,430,800]){await p.setViewportSize({width,height:932});assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'recap overflow '+width);}
 }
 await p.evaluate(raw=>{passageSaveRun('charisma',JSON.parse(raw));renderTable();},recapOriginal);await p.setViewportSize({width:393,height:852});
+// Every character and response score selects the correct expression, then resets.
+const reactionOriginal=await p.evaluate(()=>JSON.stringify(passageRun('charisma')));
+const castIds=await p.evaluate(()=>B33Table.cast.map(n=>n.id));
+for(const id of castIds)for(const score of [-1,0,1,2]){
+ await p.evaluate(({id,raw})=>{const r=B33Table.reset(JSON.parse(raw));r.state.paid=true;r.definition.members[0].id=id;for(const scene of r.definition.members[0].scenes)scene.choices.forEach((c,j)=>c.score=j-1);passageSaveRun('charisma',r);renderTable();}, {id,raw:reactionOriginal});
+ await p.locator('.tb-slide:not([inert]) [data-tb-talk]').click();assert.equal(await p.locator('[data-tb-result]').count(),0);
+ await p.locator('[data-tb-choice="'+(score+1)+'"]').click();
+ assert.equal(await p.locator('[data-tb-result]').innerText(),score>0?'+'+score:String(score));
+ const mood=score===-1?'negative':score===2?'positive':'neutral',suffix=mood==='neutral'?'':'-'+mood;
+ assert.equal(await p.locator('.tb-dialog .ma-scene-art>img').getAttribute('src'),'mastery-art/guest-'+id+suffix+'.webp');
+ await p.waitForFunction(()=>{const im=document.querySelector('.tb-dialog .ma-scene-art>img');return im.complete&&im.naturalWidth===384;});
+ await response('Continuer');assert.equal(await p.locator('[data-tb-result]').count(),0);assert.equal(await p.locator('.tb-dialog .ma-scene-art>img').getAttribute('data-expression'),'neutral');await close();
+}
+await p.evaluate(raw=>{passageSaveRun('charisma',JSON.parse(raw));renderTable();},reactionOriginal);
+console.log('PASS 48 reactions: all characters, signed scores, loaded portraits and reset at next question');
 // Deliberate failure followed by a paid retry, retaining the transcript.
 await p.locator('.tb-slide:not([inert]) [data-tb-talk]').click();for(let t=0;t<4;t++){const choice=await p.evaluate(()=>{const r=passageRun('charisma'),m=r.state.members[0];return r.definition.members[0].scenes[m.turn].choices.findIndex(c=>c.score===-1);});await p.locator('[data-tb-choice="'+choice+'"]').click();await response(t===3?'Retour':'Continuer');}await p.waitForSelector('.tb-dialog',{state:'detached'});assert.equal(await p.evaluate(()=>passageRun('charisma').state.members[0].done),true);await p.locator('.tb-slide:not([inert]) [data-tb-talk]').click();assert.equal(await p.evaluate(()=>passageRun('charisma').state.coins),4);await response('Retenter');assert.equal(await p.evaluate(()=>passageRun('charisma').state.coins),3);await close();const saved=await p.evaluate(()=>JSON.stringify(passageRun('charisma')));await p.reload();await p.waitForFunction(()=>typeof state!=='undefined'&&state?.rpg?.awake);await settle();assert.equal(await p.evaluate(()=>JSON.stringify(passageRun('charisma'))),saved);await p.locator('.tb-slide:not([inert]) [data-tb-talk]').click();
 for(let t=0;t<3;t++){const choice=await p.evaluate(()=>{const r=passageRun('charisma'),m=r.state.members[0];return r.definition.members[0].scenes[m.turn].choices.findIndex(c=>c.score===2);});await p.locator('[data-tb-choice="'+choice+'"]').click();assert.equal(await p.locator('.ma-scene-panel').evaluate(e=>e.scrollTop),0);await response(t===2?'Retour':'Continuer');}await p.waitForSelector('.tb-dialog',{state:'detached'});assert.equal(await p.locator('.pg-victory').count(),1);assert.equal(await p.locator('.tb-carousel,[data-tb-talk]').count(),0);assert.equal(await p.evaluate(()=>passageBook('charisma').wins[0]),1);await p.reload();await p.waitForFunction(()=>typeof state!=='undefined'&&state?.rpg?.awake);await settle();assert.equal(await p.evaluate(()=>passageBook('charisma').wins[0]),1);
