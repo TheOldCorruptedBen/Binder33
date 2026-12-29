@@ -9,6 +9,7 @@ for(const status of ['recruited','refused','ongoing']){
  await p.evaluate(status=>{const r=structuredClone(passageRun('charisma')),m=r.state.members[0];m.passed=status==='recruited';m.done=status!=='ongoing';m.started=true;passageSaveRun('charisma',r);renderTable();},status);
  assert.equal(await p.locator('.tb-recruit-seal').count(),status==='recruited'?1:0);
  assert.equal(await p.locator('.tb-slide:not([inert]) .tb-portrait').evaluate(e=>getComputedStyle(e).filter),status==='refused'?'grayscale(1)':'none');
+ const candidateId=await p.evaluate(()=>passageRun('charisma').definition.members[0].id);assert.equal(await p.locator('.tb-slide:not([inert]) .tb-portrait').getAttribute('src'),'mastery-art/guest-'+candidateId+(status==='refused'?'-negative':'')+'.webp');
  if(status==='recruited')await p.waitForFunction(()=>document.querySelector('.tb-recruit-seal').naturalWidth===128);
 }
 await p.evaluate(raw=>{passageSaveRun('charisma',JSON.parse(raw));renderTable();},portraitRun);
@@ -34,7 +35,7 @@ await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:v
 await p.emulateMedia({reducedMotion:'reduce'});const recapOriginal=await p.evaluate(()=>JSON.stringify(passageRun('charisma')));
 for(const points of [[2,2,1],[2,2,2]]){
  await p.evaluate(({points,raw})=>{const r=JSON.parse(raw),m=r.state.members[0];m.passed=m.done=true;m.score=5;m.history=points.map(points=>({attempt:m.attempt,points}));passageSaveRun('charisma',r);renderTable();},{points,raw:recapOriginal});
- assert.equal(await p.locator('.tb-recap-slot').count(),1);assert.equal(await p.locator('.tb-recap-slot img').count(),1);assert.equal(await p.locator('.tb-recap-circuit').count(),points[2]===2?1:0);assert.equal(await p.locator('.tb-portrait-frame .tb-recap-circuit').count(),0);
+ assert.equal(await p.locator('.tb-recap-slot').count(),1);assert.equal(await p.locator('.tb-recap-slot img').count(),1);assert.equal(await p.locator('.tb-recap-circuit').count(),points[2]===2?1:0);const recapId=await p.evaluate(()=>passageRun('charisma').definition.members[0].id);assert.equal(await p.locator('.tb-recap-slot img').getAttribute('src'),'mastery-art/guest-'+recapId+(points[2]===2?'-positive':'')+'.webp');assert.equal(await p.locator('.tb-portrait-frame .tb-recap-circuit').count(),0);
 }
 await p.evaluate(raw=>{passageSaveRun('charisma',JSON.parse(raw));renderTable();},recapOriginal);
 assert.equal(await p.locator('.tb-recap-slot.is-empty').count(),1);await p.waitForFunction(()=>[...document.querySelectorAll('.tb-recap-slot.is-empty img')].every(im=>im.complete&&im.naturalWidth===64));await p.screenshot({path:'/tmp/table-progress-preview.png',fullPage:true});
