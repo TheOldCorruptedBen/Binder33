@@ -13,3 +13,12 @@ p.state.energy=p.definition.cap;n.gain=4;q=C.act(C.act(p,{type:'travel',id:n.id}
 n.kind='bad';n.gain=-3;p.state.energy=1;q=C.act(C.act(p,{type:'travel',id:n.id}),{type:'resolve'});assert(q.state.failed);assert.equal(q.state.energy,0);
 assert.equal(C.act(p,{type:'travel',id:'invalid'}),null);
 console.log('PASS 2000 seeded routes, viability, determinism, retries, hazards, zero-energy rescue, caps, immutable state');
+// Journal narratives, legacy histories and visual variants are deterministic and non-destructive.
+const variants=new Set();for(let seed=0;seed<200;seed++){
+ const run=C.create(seed%4,'visual-'+seed),raw=JSON.stringify(run);
+ for(const n of run.definition.nodes.slice(1)){const v=C.sceneVariant(run,n);variants.add(v.path);assert.equal(C.sceneVariant(C.reset(run),n).path,v.path);assert(require('fs').existsSync(require('path').join(__dirname,'..',v.path)));}
+ assert.equal(JSON.stringify(run),raw);
+}
+assert.equal(variants.size,32);
+let legacy=C.create(0,'legacy-journal');legacy.state.history=[{id:'1-0',title:'Ancienne rencontre',delta:2,choice:null,fragment:false}];const legacyRaw=JSON.stringify(legacy),entry=C.journalEntry(legacy,legacy.state.history[0],0);assert.equal(entry.energy,9);assert.equal(entry.net,1);assert.equal(entry.cost,-1);assert(entry.text.length>80);assert.deepEqual(C.journalEntry(legacy,legacy.state.history[0],0),entry);assert.equal(JSON.stringify(legacy),legacyRaw);
+console.log('PASS 32 reachable scene variants, fixed reset art, narrative dates and legacy journal without writes');
