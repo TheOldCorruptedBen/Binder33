@@ -30,6 +30,8 @@ const binderRoutes = new Map([
  ['#/joueur/jeux/dossier/preparer',{page:'passage-dossier-select'}],
  ['#/joueur/jeux/table',{page:'passage-table'}],
  ['#/joueur/jeux/table/preparer',{page:'passage-table-select'}],
+ ['#/joueur/jeux/sentiers',{page:'passage-sentiers'}],
+ ['#/joueur/jeux/sentiers/preparer',{page:'passage-sentiers-select'}],
  ['#/parametres',{page:'settings'}]
 ]);
 const binderRouteAlias = new Map([['#/statistiques/savoir','#/salle33']]);

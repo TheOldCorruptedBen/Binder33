@@ -1,6 +1,6 @@
 'use strict';
 const masteryTraitKinds={'Agilité':'agility','Perception':'perception','Intelligence':'intelligence','Charisme':'charisma','Chance':'chance'};
-const masteryHosts={agility:['Les Trois Comptoirs','Trois comptoirs. Une seule pièce recherchée.','orin'],perception:['Silas · L’Archiviste','Un détail suffit. À toi de l’éclairer.','silas'],intelligence:['Véra · L’Enquêtrice','Trois récits. Une seule histoire.','vera'],charisma:['Alma · L’Aubergiste','Écoute-les. Le chemin commence ici.','alma'],chance:['Noro · L’Éclaireur égaré','C’est tout droit. Enfin… par là.','noro']};
+const masteryHosts={agility:['Les Trois Comptoirs','Trois comptoirs. Une seule pièce recherchée.','orin'],perception:['Silas · L’Archiviste','Un détail suffit. À toi de l’éclairer.','silas'],intelligence:['Véra · L’Enquêtrice','Trois récits. Une seule histoire.','vera'],charisma:['Alma · L’Aubergiste','Écoute-les. Le chemin commence ici.','alma'],chance:['Norozora Rono · L’Éclaireur égaré','Je connais le chemin. Suis-moi.','norozora']};
 function masteryKinds(q){return classCharacteristics(q.target).map(x=>masteryTraitKinds[x.name]).filter(Boolean);}
 function masteryRate(kind,card,q,previous){
  if(kind==='agility')return card.origin==='purchase'?20:10;
