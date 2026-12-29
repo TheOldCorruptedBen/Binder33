@@ -1,6 +1,6 @@
 'use strict';
 // RELEASE START
-const RELEASE = '244e3a5724819a0d7fb3';
+const RELEASE = 'a677fcd274f6d97fe4d1';
 const REQUIRED = {
  "achievement-art.js": "sha256-MYRQra9hsIymLjMka3k/1QczqQcMc/tVWr951YyM3O0=",
  "achievements-notice.js": "sha256-lT0mt97HvPalUdIzEuRlaCzDt+x0PgH71kXQBp/DvBQ=",
@@ -15,7 +15,7 @@ const REQUIRED = {
  "ascension-engine.js": "sha256-TzZVy0LdId2SA1Q8ShniKvWL7dplm1KKii6pUW2ZkcU=",
  "ascension-models.js": "sha256-kAdiugTcb54Vr2ngzOMUOgPHotBVa8ZjVmOeYTfsD00=",
  "ascension-v3.12.0-release.json": "sha256-J7nGT/FQBBPT5jQ3bCqfA1XUgDaOMVqQWx6bNlWfMHs=",
- "binder-app.js": "sha256-NKPiYCj1ObNpv4Rfg5zfkCi2k0b6mAwkQ2dZkU34cFA=",
+ "binder-app.js": "sha256-PMOt5GSM5e3LDJaUbFaMVaCCQElF34d9JQMLu77jvw0=",
  "binder-folds.js": "sha256-daWH0IARdaQBnX//CNWi9VcwvdYGy5wI4aGKTLqW4z8=",
  "binder-integrity.js": "sha256-OJvx4nh0vJQbI0EkyNSYkLwjhHqgwYhr8/E+cL7txiM=",
  "binder-navigation.js": "sha256-gnbOA/qxPwyIu/lt9v3eDqMw8oexiaJ5kUeNBeg7Tt8=",
@@ -34,7 +34,7 @@ const REQUIRED = {
  "constellations.js": "sha256-Oy/Ipub0jogVxurGiMFcat4hhs/IUS4KaQ8yfwQvXx8=",
  "exploration-mission.js": "sha256-5jF03mEh0LkZze07biYApYQkMw1cLiNJnVvByUKGXTw=",
  "icon.png": "sha256-jN8mEjlVTNJTsdZ+46CqFL+381yp8oGy3AVFY6XLgqE=",
- "index.html": "sha256-yunIJvJFg/0OgP87uB/HsGmlPAOjqh59Pwue44KoJ50=",
+ "index.html": "sha256-Gc+B2UjWNyrTS7rbehih/tOC/EQ8e6uqXz2rlJzt0hA=",
  "journal-capsules.js": "sha256-OnP1Puqnce4RP4YTfrzPdtzxBF07uLE7egBdWwJFxZs=",
  "journal-chronicles.js": "sha256-9X7jKH7dz4q4GJobPOTnOe42vhWAhJ3M9c1zekg8AGQ=",
  "journal-discoveries.js": "sha256-Ox43X/Wc9yg1js3fX1x5UJXGYfCxjkOn1FtWtVaM1Mw=",
@@ -150,7 +150,7 @@ const REQUIRED = {
  "system-fragments.js": "sha256-kyxUYtO+HmEiUqXt6HIdGY1Jw7oMhMvKhuQupULleC4=",
  "table-cast.js": "sha256-/cX63lPElD6LrIhFpQMa+qhLDNEw6EdxOh/vdad+xO0=",
  "table-engine.js": "sha256-lh1w4qfE3brbIRCq9T11y27PrVEE2xIWsmvv7DZOXlk=",
- "table-games.js": "sha256-3L9z+VxqhmhECT1JKzUTvLW439Jq+Qlyfjtn1cAckJ0=",
+ "table-games.js": "sha256-rxwjUSjFoGMmlzVJLC+FjAeokGzBnczCX+DxEc6QJ3g=",
  "tcg-list.json": "sha256-G1IELOVMxVEkz5KH75jbXhT7yohovxzRaOK9p2YKr38=",
  "time-echoes-period.js": "sha256-yP/VrIak05Iy6XNci6AuD1zF/sO9SVCv+p7u+l6eG/0=",
  "time-echoes.js": "sha256-Rc4ohN6TJ5lLeg7k7xSmtDpwZCuUub5OLGQHfZhNToI=",
