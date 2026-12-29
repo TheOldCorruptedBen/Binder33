@@ -23,3 +23,12 @@ for(let level=0;level<4;level++){
  const empty=structuredClone(run);empty.state.seals=0;assert(P.act(empty,{type:'deduction',from:'who',to:'object',subject:0,index:0,value:2}));run=P.act(run,{type:'boardView',mode:'object',subject:1});assert.equal(run.state.boardView.object,1);const reset=P.reset(run);assert(!reset.state.deductions);assert(!reset.state.boardView);
 }
 console.log('PASS deduction marks: independent pairs, free at zero seals, no automatic theory, legacy notes intact, valid indices and reset');
+for(const field of ['who','object','where']){
+ let run=P.act(P.create('intelligence',1,'dismiss'),{type:'open'});run=P.act(run,{type:'deduction',from:'who',subject:0,to:'object',index:0,value:2});
+ const before=structuredClone(run);run=P.act(run,{type:'dismiss',field,index:0,value:true});assert(run.state.dismissed[field+':0']);assert.deepEqual(run.state.deductions,before.state.deductions);assert.equal(run.state.seals,before.state.seals);assert.deepEqual(run.state.hypothesis,before.state.hypothesis);assert.deepEqual(run.definition,before.definition);
+ run=JSON.parse(JSON.stringify(run));run=P.act(run,{type:'dismiss',field,index:0,value:false});assert.deepEqual(run.state.dismissed,{});assert(!P.reset(run).state.dismissed);
+ for(const a of [{field,index:-1,value:true},{field,index:99,value:true},{field,index:0,value:1},{field:'invalid',index:0,value:true}])assert.equal(P.act(run,{type:'dismiss',...a}),null);
+ const empty=structuredClone(run);empty.state.seals=0;assert(P.act(empty,{type:'dismiss',field,index:0,value:true}));
+ assert.equal(P.act(P.create('intelligence',1,'closed'),{type:'dismiss',field,index:0,value:true}),null);
+}
+console.log('PASS reversible dismissed pistes: all fields, persisted roundtrip, no cost, no deductions/theory changes, validation and reset');

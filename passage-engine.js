@@ -64,6 +64,10 @@ function act(p,a){if(!p||p.state.solved)return null;const next=copy(p),s=next.st
   if(!s.opened||!['who','object'].includes(a.from)||!(a.from==='who'?['object','where']:['where']).includes(a.to)||!Number.isInteger(a.subject)||a.subject<0||a.subject>=d.names[a.from].length||!Number.isInteger(a.index)||a.index<0||a.index>=d.names[a.to].length||!Number.isInteger(a.value)||a.value<0||a.value>2)return null;
   const key=[a.from,a.subject,a.to,a.index].join(':');s.deductions??={};if(a.value)s.deductions[key]=a.value;else delete s.deductions[key];
  }
+ else if(a.type==='dismiss'){
+  if(!s.opened||!['who','object','where'].includes(a.field)||!Number.isInteger(a.index)||a.index<0||a.index>=d.names[a.field].length||typeof a.value!=='boolean')return null;
+  const key=a.field+':'+a.index;s.dismissed??={};if(a.value)s.dismissed[key]=true;else delete s.dismissed[key];
+ }
  else if(a.type==='boardView'){
   if(!s.opened||!['who','object'].includes(a.mode)||a.subject!==undefined&&(!Number.isInteger(a.subject)||a.subject<0||a.subject>=d.names[a.mode].length))return null;
   s.boardView??={mode:'who',who:0,object:0};s.boardView.mode=a.mode;if(a.subject!==undefined)s.boardView[a.mode]=a.subject;
