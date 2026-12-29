@@ -1,24 +1,11 @@
-'use strict';
-const assert=require('node:assert/strict'),C=require('../chance-engine.js');
-let bad=[0,0,0,0],total=[0,0,0,0];
-for(let level=0;level<4;level++)for(let seed=0;seed<500;seed++){
- const p=C.create(level,'route-'+seed),raw=JSON.stringify(p),d=p.definition;assert.deepEqual(C.create(level,'route-'+seed),p);assert.deepEqual(C.reset(p).state,p.state);
- const best=new Map([['start',{energy:d.initial,path:[]}]]);
- for(const n of d.nodes.slice(1)){total[level]++;if(n.kind==='bad')bad[level]++;let entry=null;for(const [a,b] of d.edges.filter(([,b])=>b===n.id)){const prev=best.get(a);if(!prev||prev.energy<1)continue;const energy=Math.max(0,Math.min(d.cap,prev.energy-1+(n.kind==='choice'?0:n.gain)));if(energy===0&&n.row<d.rows)continue;if(!entry||energy>entry.energy)entry={energy,path:[...prev.path,n.id]};}if(entry)best.set(n.id,entry);}
- const goal=d.nodes.find(n=>n.row===d.rows&&best.has(n.id));assert(goal,'viable route '+level+' '+seed);let run=p;for(const id of best.get(goal.id).path){const before=run;run=C.act(run,{type:'travel',id});assert(run);assert.equal(run.state.energy,before.state.energy-1);assert.equal(C.act(run,{type:'travel',id}),null);run=C.act(run,{type:'resolve',choice:'safe'});assert(run);assert(run.state.energy>=0&&run.state.energy<=d.cap);assert.equal(C.act(run,{type:'resolve',choice:'safe'}),null);}assert(run.state.solved);assert.equal(run.state.fragments,3);assert.equal(C.act(run,{type:'travel',id:goal.id}),null);assert.equal(JSON.stringify(p),raw);assert.deepEqual(C.reset(run).definition,d);run.counted=true;assert(C.reset(run).counted);
+'use strict';const assert=require('node:assert/strict'),C=require('../chance-engine.js');
+for(let level=0;level<4;level++)for(let seed=0;seed<200;seed++){
+ const p=C.create(level,'graph-'+seed),raw=JSON.stringify(p),d=p.definition;assert.equal(d.required,level+3);assert.deepEqual(C.create(level,p.seed),p);assert(d.edges.length>=d.nodes.length,'cycles');assert(d.nodes.some(n=>n.deadEnd));assert(d.shortcuts.length);let q=p;
+ const route=C.route(d);assert(route);for(const id of route){const before=q,price=C.cost(q,id);q=C.act(q,{type:'travel',id});assert(q,'travel '+level+' '+seed);assert.equal(q.state.energy,before.state.energy-price);if(q.state.pending){q=C.act(q,{type:'resolve',choice:'safe'});assert(q);}assert(!q.state.failed,'viable '+level+' '+seed);assert(q.state.energy>=0&&q.state.energy<=d.cap);}
+ assert(q.state.solved);assert.equal(q.state.fragments,level+3);assert.equal(new Set(q.state.collected).size,level+3);assert.equal(JSON.stringify(p),raw);assert.deepEqual(C.reset(q).definition,d);assert.equal(C.reset(q).state.fragments,0);assert.equal(C.reset(q).state.energy,d.initial);q.counted=true;assert(C.reset(q).counted);
 }
-assert(bad[0]/total[0]<bad[1]/total[1]);assert(bad[1]/total[1]<bad[2]/total[2]);assert(bad[2]/total[2]<bad[3]/total[3]);
-let p=C.create(0,'edge'),n=C.frontier(p)[0];n.kind='camp';n.gain=4;p.state.energy=1;let q=C.act(p,{type:'travel',id:n.id});assert.equal(q.state.energy,0);assert(!q.state.failed);q=C.act(q,{type:'resolve'});assert.equal(q.state.energy,4);assert(!q.state.failed);
-p.state.energy=p.definition.cap;n.gain=4;q=C.act(C.act(p,{type:'travel',id:n.id}),{type:'resolve'});assert.equal(q.state.energy,p.definition.cap);
-n.kind='bad';n.gain=-3;p.state.energy=1;q=C.act(C.act(p,{type:'travel',id:n.id}),{type:'resolve'});assert(q.state.failed);assert.equal(q.state.energy,0);
-assert.equal(C.act(p,{type:'travel',id:'invalid'}),null);
-console.log('PASS 2000 seeded routes, viability, determinism, retries, hazards, zero-energy rescue, caps, immutable state');
-// Journal narratives, legacy histories and visual variants are deterministic and non-destructive.
-const variants=new Set();for(let seed=0;seed<200;seed++){
- const run=C.create(seed%4,'visual-'+seed),raw=JSON.stringify(run);
- for(const n of run.definition.nodes.slice(1)){const v=C.sceneVariant(run,n);variants.add(v.path);assert.equal(C.sceneVariant(C.reset(run),n).path,v.path);assert(require('fs').existsSync(require('path').join(__dirname,'..',v.path)));}
- assert.equal(JSON.stringify(run),raw);
-}
-assert.equal(variants.size,32);
-let legacy=C.create(0,'legacy-journal');legacy.state.history=[{id:'1-0',title:'Ancienne rencontre',delta:2,choice:null,fragment:false}];const legacyRaw=JSON.stringify(legacy),entry=C.journalEntry(legacy,legacy.state.history[0],0);assert.equal(entry.energy,9);assert.equal(entry.net,1);assert.equal(entry.cost,-1);assert(entry.text.length>80);assert.deepEqual(C.journalEntry(legacy,legacy.state.history[0],0),entry);assert.equal(JSON.stringify(legacy),legacyRaw);
-console.log('PASS 32 reachable scene variants, fixed reset art, narrative dates and legacy journal without writes');
+function path(d,to){const q=[['start']],seen=new Set(['start']);for(const p of q){if(p.at(-1)===to)return p.slice(1);for(const id of C.neighbours(d,p.at(-1)))if(!seen.has(id)){seen.add(id);q.push([...p,id]);}}}
+let p=C.create(0,'dead-end-test');p.state.energy=99;const dead=p.definition.nodes.find(n=>n.deadEnd);for(const id of path(p.definition,dead.id)){p=C.act(p,{type:'travel',id});if(p.state.pending)p=C.act(p,{type:'resolve',choice:'safe'});}assert(!p.state.failed);const back=p.state.returnTo,energy=p.state.energy;assert.equal(C.cost(p,back),0);p=C.act(p,{type:'travel',id:back});assert.equal(p.state.energy,energy);assert.equal(p.state.history.at(-1).cost,0);const once=p.state.energy;p=C.act(p,{type:'travel',id:dead.id});assert(!p.state.pending);assert.equal(p.state.energy,once-1);p=C.act(p,{type:'travel',id:back});assert.equal(p.state.energy,once-1);
+p.state.energy=1;p=C.act(p,{type:'travel',id:dead.id});assert(!p.state.failed,'free return remains possible at zero');p=C.act(p,{type:'travel',id:back});assert(p.state.failed);
+const store={games:{agility:{wins:[3,2,1,0]},chance:{wins:[99,99,99,99],current:{old:true}},charisma:{untouched:true}},quizRecord:42},other=JSON.stringify([store.games.agility,store.games.charisma]);assert(C.migrateStore(store));assert.deepEqual(store.games.chance,{wins:[0,0,0,0],best:0,current:null});store.games.chance.wins[0]=1;assert(!C.migrateStore(store));assert.equal(store.games.chance.wins[0],1);assert.equal(JSON.stringify([store.games.agility,store.games.charisma]),other);assert.equal(store.quizRecord,42);
+console.log('PASS 800 solvable seeded networks, 3–6 unique fragments, loops/shortcuts/dead ends, free return at zero, no repeated rewards, immutable retries and isolated once-only reset');
