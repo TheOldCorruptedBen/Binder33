@@ -198,6 +198,12 @@ function ascensionUrgentDialog(){const r=state?.rpg,u=r?.urgent,a=r?.ascension;i
 }
 
 // Presentation only: keep stored questions, values, evidence and fingerprints unchanged.
+function ascensionDisplayDates(text){
+ return String(text??'').replace(/(^|[^\p{L}\p{N}_-])(\d{4})-(\d{2})-(\d{2})(?=$|[^\p{L}\p{N}_-])/gu,(raw,prefix,year,month,day)=>{
+  const iso=year+'-'+month+'-'+day,at=Date.parse(iso+'T12:00:00Z');
+  return Number.isFinite(at)&&new Date(at).toISOString().slice(0,10)===iso?prefix+day+'/'+month+'/'+year:raw;
+ });
+}
 function ascensionConsigne(text){
  let t=String(text??'');
  t=t.replace(/^Une seule inscription contredit la proposition « si la carte appartient à (.+), elle est en (.+) »\. Repérez le contre-exemple\.$/,'Parmi ces cartes, identifiez celle qui appartient à $1 mais qui n’est pas en $2.');
@@ -246,7 +252,7 @@ function ascensionConsigne(text){
   [/^Ajoutez une carte éligible issue de votre réserve, sans achat\.$/,'Ajoutez une carte admissible de votre réserve, sans achat.']
  ];
  for(const [from,to] of replacements)t=t.replace(from,to);
- return t;
+ return ascensionDisplayDates(t);
 }
 function ascensionRows(text,dossier=false){
  const parts=String(text).split(' · ');
@@ -275,6 +281,8 @@ function ascensionOptionLabel(value,rows=[]){
   return '<strong>'+esc(match.name)+'</strong><span class="ascension-card-ref">'+esc(match.ref)+'</span>'+(ambiguous?'<span class="ascension-option-meta">'+esc(match.tcg)+'</span>'+(match.set?'<span class="ascension-option-meta">'+esc(match.set)+'</span>':''):'');
  }
  // Do not infer fields from opaque answer values. Only format a label whose identity is verifiable.
+ const dated=raw.match(/^(\d{4}-\d{2}-\d{2})( : .+)?$/);
+ if(dated)return esc(ascensionDisplayDates(dated[1]))+esc(dated[2]||'');
  const supplied=ascensionLinkCard(raw);
  if(supplied)return ascensionLinkCardMarkup(supplied);
  const located=raw.match(/^(#\d+) · (.+)$/),card=located&&ascensionLinkCard(located[2]);
@@ -290,7 +298,7 @@ function ascensionEmbeddedQuestion(text){
   const cards=parts.map(raw=>{const c=ascensionLinkCard(raw);return c?{...c,label:raw}:null;});
   return cards.every(Boolean)?cards:null;
  };
- const promptHtml=prompt=>'<p class="ascension-consigne">'+esc(prompt)+'</p>';
+ const promptHtml=prompt=>'<p class="ascension-consigne">'+esc(ascensionDisplayDates(prompt))+'</p>';
  const section=(title,cards,ordered=false,reference=false)=>{
   const rows=cards.map((c,i)=>({...c,code:ordered?String(i+1):undefined}));
   const fields=cards.some(c=>c.set)?['tcg','set']:cards.some(c=>c.tcg)?['tcg']:[];
@@ -458,7 +466,7 @@ function ascensionLinkView(x,button){
   const cards=[...new Set(pairs.map(p=>p.card))],values=[...new Set(pairs.map(p=>p.value))];
   if(cards.length!==2||values.length!==2||pairs.length!==4||!cards.every(c=>values.every(v=>pairs.filter(p=>p.card===c&&p.value===v).length===1)))return null;
   const parsed=cards.map(c=>ascensionLinkCard(c));if(parsed.some(c=>!c))return null;
-  const html=cards.map((c,i)=>'<fieldset class="ascension-link-group" data-a-link-group><legend>'+esc(field)+'</legend><div class="ascension-link-subject">'+ascensionLinkCardMarkup(parsed[i])+'</div><div class="ascension-link-options">'+values.map(v=>{const p=pairs.find(p=>p.card===c&&p.value===v);return '<button type="button" class="ascension-link-option" data-a-choice="'+esc(p.raw)+'" aria-pressed="false">'+esc(v)+'<span class="ascension-link-radio" aria-hidden="true"></span></button>';}).join('')+'</div></fieldset>').join('');
+  const html=cards.map((c,i)=>'<fieldset class="ascension-link-group" data-a-link-group><legend>'+esc(field)+'</legend><div class="ascension-link-subject">'+ascensionLinkCardMarkup(parsed[i])+'</div><div class="ascension-link-options">'+values.map(v=>{const p=pairs.find(p=>p.card===c&&p.value===v);return '<button type="button" class="ascension-link-option" data-a-choice="'+esc(p.raw)+'" aria-pressed="false">'+esc(field==='Date d’acquisition'?ascensionDisplayDates(v):v)+'<span class="ascension-link-radio" aria-hidden="true"></span></button>';}).join('')+'</div></fieldset>').join('');
   return wrap(prompt,'<div class="ascension-link-matching" data-a-link-matching>'+html+'<div class="ascension-link-count" role="status">Associations sélectionnées : <strong data-a-link-count>0 / '+cards.length+'</strong></div>'+button('','Valider les associations').replace('<button ','<button disabled data-a-link-submit ')+'</div>');
  };
  if(x.kind==='multi'&&text==='Rétablissez les deux associations exactes. Sélectionnez les deux liens, puis validez.'){
