@@ -48,3 +48,21 @@ dialog.ch-journal-dialog[open]{display:flex;flex-direction:column;border-radius:
 .ch-card-guides{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.ch-card-guides polygon{fill:none;stroke:#37666b;stroke-width:4;opacity:.65}
 
 .ch-node.is-blocked{border-color:#bd8a68;opacity:.65}.ch-block-mark{position:absolute;inset:0;display:grid;place-items:center;color:#ffd2a8;font-size:2rem;font-weight:bold;background:#08252acc}.ch-page .ch-block-toggle{font-size:.8rem;margin-top:.25rem;padding:.5rem .75rem;min-height:44px}.ch-page .ch-bonus{font-size:.85rem;line-height:1.6;overflow-wrap:anywhere}
+
+/* Each exit is one readable card; its lock is an independent touch target. */
+.ch-page .ch-exits .ch-exit-list{display:grid;gap:10px;margin:14px 0}
+.ch-page .ch-exit-card{display:grid;grid-template-columns:minmax(0,1fr) 48px;align-items:stretch;border:1px solid #34777a;background:#0a2b31;min-width:0}
+.ch-page .ch-exit-card .ch-exit-route{display:flex;align-items:flex-start;gap:10px;width:100%;min-width:0;min-height:72px;margin:0;padding:13px 10px;border:0;border-radius:0;clip-path:none;background:transparent;color:#87e8dc;text-align:left;white-space:normal}
+.ch-page .ch-exit-arrow{flex:none;font-size:23px;line-height:1.2;color:#8ef3dc}
+.ch-page .ch-exit-copy{display:grid;gap:5px;min-width:0;overflow-wrap:anywhere}
+.ch-page .ch-exit-copy strong{font-size:14px;line-height:1.45;font-weight:650}
+.ch-page .ch-exit-direction,.ch-page .ch-exit-clue{font-size:12px;line-height:1.5;color:#b1cbc7}
+.ch-page .ch-exit-clue:empty{display:none}
+.ch-page .ch-exit-card .ch-exit-lock{align-self:center;display:grid;place-items:center;width:44px;height:44px;min-height:44px;margin:0;padding:0;border:0;border-left:1px solid #34777a;border-radius:0;clip-path:none;background:transparent;color:#a6c5c0}
+.ch-page .ch-exit-card .ch-exit-lock[aria-pressed=true]{color:#e6bb96}
+.ch-page .ch-exit-card.is-discarded{background:#092329;border-color:#53615b}
+.ch-page .ch-exit-card .ch-exit-route:disabled{opacity:.7}
+.ch-page .ch-exit-card button:focus-visible{outline:2px solid #bcffea;outline-offset:-3px}
+.ch-page .ch-exit-refused{display:grid;place-items:center;color:#e6bb96;font-size:22px}
+.ch-page .ch-discarded{border-top:1px solid #34777a;margin-top:12px;padding-top:6px}
+.ch-page .ch-discarded summary{padding:10px 0;min-height:44px;cursor:pointer;font-size:13px;color:#b1cbc7}
