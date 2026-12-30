@@ -64,4 +64,4 @@ if(person==='silas')silas(mode);else if(!present)greet();else if(mode==='trade')
 
 function passageAwardSecrets(){for(const [i,a] of achievements.entries()){if(!a.id.startsWith('pg-')||state.achievements.includes(a.id)||achievementChecks[i](state.cards)<a.goal)continue;state.achievements.push(a.id);journalAdd('achievement',{achievementId:a.id,name:a.name,secret:true,t:a.t});queueAchievementNotices([a]);}}
 
-function passageMigrateSentiers(){if(state.rpg&&state.rpg.passage?.sentiersRevision!==2)passageWrite(store=>B33Chance.migrateStore(store));}
+function passageMigrateSentiers(){if(state.rpg&&state.rpg.passage?.sentiersRevision!==3)passageWrite(store=>B33Chance.migrateStore(store));}
