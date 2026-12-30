@@ -23,7 +23,7 @@ function journalEntry(run,h,index){
  text+=' '+(h.energy===0?'Rono refuse de poursuivre. Notre expédition s’arrête ici.':h.delta>0?'Cette halte a aidé Rono à retrouver son calme.':h.delta<0?'Son sang-froid a été éprouvé.':'Rono conserve son sang-froid.');
  return {date:'Jour '+String(index+1).padStart(2,'0')+' · Saison des Brumes, an 33',title:h.title,text,cost:0,event:h.delta,net:h.delta,energy:h.energy};
 }
-function initial(d){return {current:'start',path:['start'],visited:['start'],collected:[],energy:d.initial,fragments:0,pending:null,history:[],met:false,solved:false,failed:false,returnTo:null,refused:[]};}
+function initial(d){return {current:'start',path:['start'],visited:['start'],collected:[],energy:d.initial,fragments:0,pending:null,history:[],met:false,solved:false,failed:false,returnTo:null,refused:[],blocked:[],bonus:[]};}
 function neighbours(d,id){return d.edges.flatMap(([a,b])=>a===id?[b]:b===id?[a]:[]);}
 function route(d){
  const targets=d.nodes.filter(n=>Number.isInteger(n.fragmentIndex)),bits=new Map(targets.map(n=>[n.id,1<<n.fragmentIndex])),goal=(1<<d.required)-1,q=[{id:'start',mask:0,path:[]}],seen=new Set(['start|0']);
@@ -56,27 +56,35 @@ function create(level,seed){
 function frontier(p){return neighbours(p.definition,p.state.current).map(id=>p.definition.nodes.find(n=>n.id===id));}
 function cost(){return 0;}
 function available(p){return !p.state.pending&&!p.state.failed;}
-function logMove(p,n,cost,delta,revisit,choice){const s=p.state;const h={id:n.id,title:revisit?'Retour · '+n.title:n.title,delta,cost,energy:s.energy,choice:choice||null,fragment:!revisit&&n.kind==='fragment',revisit};s.history.push(h);h.journal=journalEntry(p,h,s.history.length-1);}
+function edgeKey(a,b){return [a,b].sort().join('|');}
+function isBlocked(p,id){return (p.state.blocked||[]).includes(edgeKey(p.state.current,id));}
+function settle(p,n,revisit=false){
+ const s=p.state,d=p.definition,before=s.energy,old=[...s.bonus],gain=revisit?0:n.fear?-1:n.gain;
+ if(gain<0){const loss=n.fear?Math.min(-gain,s.energy):Math.min(-gain,Math.max(0,s.energy-1));for(let i=0;i<loss;i++){if(s.bonus.length)s.bonus.shift();s.energy--;}}
+ else if(gain>0){for(let i=0;i<gain;i++){s.energy++;if(s.energy>d.cap)s.bonus.push({left:[4,3,2,2][p.level]});}}
+ const event=s.energy-before;let expired=0;
+ s.bonus=s.bonus.filter(point=>{if(old.includes(point))point.left--;if(point.left<=0){expired++;return false;}return true;});s.energy-=expired;
+ s.lastResult={event,expired,energy:s.energy};
+ s.history.push({id:n.id,title:revisit?'Retour · '+n.title:n.title,delta:event,cost:0,energy:s.energy,expired,choice:n.fear?'panic':null,fragment:!revisit&&n.kind==='fragment',revisit});
+}
 function act(run,action){
- if(!run||!action||run.state.solved||run.state.failed)return null;const p=copy(run),s=p.state,d=p.definition;
+ if(!run||!action||run.state.solved||run.state.failed)return null;const p=copy(run),s=p.state,d=p.definition;s.bonus??=[];s.blocked??=[];
  if(action.type==='greet'){if(s.met)return null;s.met=true;}
+ else if(action.type==='toggleBlock'){if(s.pending||!frontier(p).some(n=>n.id===action.id)||s.refused.includes(action.id))return null;const key=edgeKey(s.current,action.id);s.blocked=s.blocked.includes(key)?s.blocked.filter(k=>k!==key):[...s.blocked,key];}
  else if(action.type==='travel'){
-  const n=frontier(p).find(n=>n.id===action.id),price=cost(p,action.id);if(s.pending||!s.met||!n||s.refused.includes(n.id))return null;
+  const n=frontier(p).find(n=>n.id===action.id),price=cost(p,action.id);if(s.pending||!s.met||!n||isBlocked(p,n.id)||s.refused.includes(n.id))return null;
   const from=s.current;s.pendingFrom=from;s.energy-=price;s.current=n.id;s.path.push(n.id);s.returnTo=neighbours(d,n.id).length===1?from:null;
-  if(s.visited.includes(n.id)){logMove(p,n,price,0,true);s.failed=!available(p);}else{s.pending=n.id;s.pendingCost=price;if(neighbours(d,n.id).length===1)s.returnTo=from;}
+  if(s.visited.includes(n.id)){settle(p,n,true);s.failed=!available(p);}else{s.pending=n.id;s.pendingCost=price;if(neighbours(d,n.id).length===1)s.returnTo=from;}
  }else if(action.type==='resolve'){
   if(!s.pending)return null;const n=d.nodes.find(n=>n.id===s.pending);
-  const before=s.energy;
-  if(n.fear){s.energy=Math.max(0,s.energy-1);s.refused.push(n.id);s.current=s.pendingFrom;s.path.push(s.current);logMove(p,n,0,-1,false,'panic');}
-  else {s.energy=Math.max(1,Math.min(d.cap,s.energy+n.gain));s.visited.push(n.id);
-   if(n.kind==='fragment'&&!s.collected.includes(n.fragmentIndex)){s.collected.push(n.fragmentIndex);s.fragments=s.collected.length;}
-   logMove(p,n,0,s.energy-before,false,null);
-  }
+  settle(p,n);
+  if(n.fear){s.refused.push(n.id);s.current=s.pendingFrom;s.path.push(s.current);}
+  else {s.visited.push(n.id);if(n.kind==='fragment'&&!s.collected.includes(n.fragmentIndex)){s.collected.push(n.fragmentIndex);s.fragments=s.collected.length;}}
   s.pending=null;delete s.pendingCost;delete s.pendingFrom;s.solved=s.fragments===d.required;s.failed=!s.solved&&s.energy===0;
 
  }else return null;p.revision++;return p;
 }
 function reset(p){const n=copy(p);n.state=initial(n.definition);n.revision++;return n;}
 function migrateStore(store){if(store.sentiersRevision===3)return false;store.games??={};store.games.chance={wins:[0,0,0,0],best:0,current:null};store.sentiersRevision=3;return true;}
-return {phobias,create,act,reset,frontier,events,sceneVariant,journalEntry,route,cost,neighbours,migrateStore};
+return {edgeKey,isBlocked,phobias,create,act,reset,frontier,events,sceneVariant,journalEntry,route,cost,neighbours,migrateStore};
 });
