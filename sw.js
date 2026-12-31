@@ -1,6 +1,6 @@
 'use strict';
 // RELEASE START
-const RELEASE = 'ca77dc0ed89947066cad';
+const RELEASE = '006d9ff28ee75c38e0d5';
 const REQUIRED = {
  "achievement-art.js": "sha256-MYRQra9hsIymLjMka3k/1QczqQcMc/tVWr951YyM3O0=",
  "achievements-notice.js": "sha256-lT0mt97HvPalUdIzEuRlaCzDt+x0PgH71kXQBp/DvBQ=",
@@ -15,7 +15,7 @@ const REQUIRED = {
  "ascension-engine.js": "sha256-TzZVy0LdId2SA1Q8ShniKvWL7dplm1KKii6pUW2ZkcU=",
  "ascension-models.js": "sha256-kAdiugTcb54Vr2ngzOMUOgPHotBVa8ZjVmOeYTfsD00=",
  "ascension-v3.12.0-release.json": "sha256-J7nGT/FQBBPT5jQ3bCqfA1XUgDaOMVqQWx6bNlWfMHs=",
- "binder-app.js": "sha256-tfNx/TfnkPcADwTl+7tAEpfGqqWflLuuRX/hzvWTNwA=",
+ "binder-app.js": "sha256-24Vsv8DwUpnqky9Owg9vlTquJo1mpb/AY163UcxjGms=",
  "binder-folds.js": "sha256-daWH0IARdaQBnX//CNWi9VcwvdYGy5wI4aGKTLqW4z8=",
  "binder-integrity.js": "sha256-OJvx4nh0vJQbI0EkyNSYkLwjhHqgwYhr8/E+cL7txiM=",
  "binder-navigation.js": "sha256-JwWxQTmC+uvrbY67wm3/f10yjflHOnWImblEdWzuHyk=",
@@ -37,7 +37,7 @@ const REQUIRED = {
  "constellations.js": "sha256-Oy/Ipub0jogVxurGiMFcat4hhs/IUS4KaQ8yfwQvXx8=",
  "exploration-mission.js": "sha256-5jF03mEh0LkZze07biYApYQkMw1cLiNJnVvByUKGXTw=",
  "icon.png": "sha256-jN8mEjlVTNJTsdZ+46CqFL+381yp8oGy3AVFY6XLgqE=",
- "index.html": "sha256-s8keJ7qJ/CE3xZpUwkiQlN0UDLY5acklFW1MUea7pxM=",
+ "index.html": "sha256-AbAhspVDJHBUHPNAQDLmOknRIyysqyTerLfGw5nauQc=",
  "journal-capsules.js": "sha256-OnP1Puqnce4RP4YTfrzPdtzxBF07uLE7egBdWwJFxZs=",
  "journal-chronicles.js": "sha256-9X7jKH7dz4q4GJobPOTnOe42vhWAhJ3M9c1zekg8AGQ=",
  "journal-discoveries.js": "sha256-Ox43X/Wc9yg1js3fX1x5UJXGYfCxjkOn1FtWtVaM1Mw=",
@@ -196,7 +196,7 @@ const REQUIRED = {
  "sealed-event.js": "sha256-hu3K4Z5TJG/D5zwyEsW6SyWiKTylIm6yeB1kjpbjDu4=",
  "sealed-package.js": "sha256-jNBDRkj1U/aLaJq1kUgoFTt2MBpZAZmMFSlvhzj2TLc=",
  "sealed-release.js": "sha256-i7CFLBfGAtdPi2p/SRkwvv25PgqX+ldIFjQUb/5WNTg=",
- "seasons.js": "sha256-huAXGC/mDdGtpJZ7NehPB4oKlz29R35+hczdp74eTEI=",
+ "seasons.js": "sha256-ZWhhge5YqvNHbgKU/m3aqPkYV7jpBaRXmAGPwYEgyhM=",
  "set-reference.js": "sha256-zdbhlKcY2WhYvO9jhCgkH0mEdRDxqj8ojsFkU3zH2eM=",
  "shop-map-countries.json": "sha256-fFCEk8M97rlgyaMaTjznkfBLJZsp9keOqKEmrgbxiGM=",
  "shop-map-france.json": "sha256-yyt75ML7c1KPNIKPlyw8OSfCwiutQxv8sm//FlzggO0=",

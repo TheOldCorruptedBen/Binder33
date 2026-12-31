@@ -156,8 +156,7 @@ const seasonIllustrations = {
   birthday:'M12 52h40V35H12zm4-17V24h32v11M32 24V14m0 0q-8-4 0-12 8 8 0 12',
   halloween:'M32 11C7 3 0 29 11 46q21 19 42 0C64 29 57 3 32 11Zm0 0 4-9M17 29l8-5 2 9zm30 0-8-5-2 9zM22 42h20',
   origins:'M12 54V14l20-8 20 8v40l-20 5zm20-48v53M18 24l7-3m-7 12 7-3m14-9 7 3m-7 6 7 3',
-  advent:'M13 25h38v30H13zm-3-8h44v8H10zm22 0v38m0-38C8 16 16-2 32 17c16-19 24-1 0 0Z',
-  newyear:'M32 7a25 25 0 1 1-25 25M32 12v20l14 7M7 12v14h14'
+  advent:'M13 25h38v30H13zm-3-8h44v8H10zm22 0v38m0-38C8 16 16-2 32 17c16-19 24-1 0 0Z'
 };
 
 function seasonGalette(used) {
@@ -171,6 +170,7 @@ function seasonGalette(used) {
 }
 
 function seasonIllustration(event) {
+  if(event.id==='newyear') return '<svg class="season-symbol" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" stroke="#d5bde8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><g transform="rotate(-13 23 37)"><rect x="12" y="21" width="26" height="34" rx="3" opacity=".55"/></g><rect x="25" y="22" width="26" height="35" rx="3"/><path d="M30 28H46M30 50H46" opacity=".45"/><text x="38" y="44" text-anchor="middle" stroke="none" fill="#d5bde8" font-family="monospace" font-size="14">33</text><path d="M17 5V11M7 10L11 14M3 20H9M27 9L23 13M44 5L43 11M56 12L51 16M60 25H55" stroke="#69dce0"/></svg>';
   return '<svg class="season-symbol" aria-hidden="true" viewBox="0 0 64 64"><path d="'+
     (seasonIllustrations[event.id]||'M32 7a25 25 0 1 1-1 0Zm0 25L50 14m-18 18v24m0-24L9 24')+
     '" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
