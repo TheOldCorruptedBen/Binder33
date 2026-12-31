@@ -85,3 +85,18 @@
 @media (prefers-reduced-motion:reduce) {
   .annual-scene .annual-figure {animation:none}
 }
+/* The vector plate is a chapter illustration, with its own space above the copy. */
+.annual-scene {display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:14px;overflow:visible;padding-block:16px 24px}
+.annual .annual-figure {position:relative;inset:auto;z-index:0;width:100%;height:auto;aspect-ratio:580/330;max-height:240px;opacity:1;flex-shrink:0;margin:0 auto}
+.annual-figure svg {display:block;width:100%;height:100%;overflow:visible}
+.annual .annual-copy h2 {font-size:clamp(1.7rem,6.6vw,3.8rem);max-width:22ch}
+.annual-value {font-size:clamp(2.2rem,12vw,6rem)}
+.annual .annual-details {font-size:.85rem;line-height:1.5;margin:12px 0 0;color:var(--annual-light);overflow-wrap:anywhere;max-width:55ch}
+.annual .annual-remark {border-top:1px solid #ffffff30;margin:16px 0 0;padding-top:10px;font:italic .92rem/1.5 Georgia,serif;max-width:52ch;color:var(--annual-accent)}
+.annual-remark span {display:block;font:600 .61rem ui-monospace,monospace;letter-spacing:.15em;text-transform:uppercase;margin-bottom:5px;opacity:.7}
+.annual-engraving {stroke-dasharray:1600;animation:annual-engrave 1.3s ease both}
+@keyframes annual-engrave {from {opacity:0;stroke-dashoffset:1600} to {opacity:1;stroke-dashoffset:0}}
+@media (max-height:700px) {.annual .annual-figure {max-height:155px}.annual-scene {gap:8px;justify-content:flex-start}}
+@media (prefers-reduced-motion:reduce) {.annual-engraving {animation:none}}
+.annual .annual-figure {animation-name:annual-in;overflow:hidden}
+.annual-figure svg {overflow:hidden}
