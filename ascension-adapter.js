@@ -310,6 +310,16 @@ function ascensionEmbeddedQuestion(text){
   if(!anchor||!cards)return null;
   return result(prompt,[{title:'Carte de référence',cards:anchor,reference:true},{title:'Cartes à examiner',cards}],range);
  };
+ // Format the persisted constraint template without changing its answer tokens.
+ const chain=text.match(/^Composez une chaîne de lecture indépendante de l’ordre historique : (.+) précède (.+) ; (.+) doit suivre \2\.$/);
+ if(chain){
+  const cards=[chain[1],chain[2],chain[3]].map(raw=>ascensionLinkCard(raw));
+  if(cards.every(Boolean)){
+   const identity=c=>'<strong class="ascension-constraint-name">'+esc(c.name)+'</strong>'+(cards.some(other=>other!==c&&other.name===c.name)?'<span class="ascension-card-ref">'+esc(c.ref+' · '+c.tcg+(c.set?' · '+c.set:''))+'</span>':'');
+   const clue=(a,relation,b)=>'<div class="ascension-constraint">'+identity(a)+'<span class="ascension-constraint-relation">doit être placée <strong>'+relation+'</strong></span>'+identity(b)+'</div>';
+   return {rows:[],html:promptHtml('Remets les trois cartes dans l’ordre en suivant les indices.')+'<div class="ascension-constraints" role="group" aria-label="Indices d’ordre">'+clue(cards[0],'avant',cards[1])+clue(cards[2],'après',cards[1])+'</div><p class="ascension-instruction">L’ordre d’acquisition ne compte pas.</p>'};
+  }
+ }
  let repair=text.match(/^Le cartouche de (.+) contient une lacune : (.+)\. Quel caractère a disparu \?$/);
  if(repair){const c=ascensionLinkCard(repair[1]);if(c)return result('Quel caractère a disparu de cette référence ?',[{title:'Référence à compléter',cards:[{...c,ref:repair[2]}],reference:true}]);return {rows:[],html:promptHtml('Quel caractère a disparu de cette référence ?')+'<div class="ascension-text-evidence"><p>'+esc(repair[2])+'</p></div>'};}
  const membership=text.match(/^À quel monde appartient (.+) · ([^·]+) \?$/);

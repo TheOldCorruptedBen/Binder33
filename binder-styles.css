@@ -7269,6 +7269,14 @@ ol.ascension-memory-list>li::before { content:'Élément ' counter(memory-step);
 @media(max-width:380px){.ascension-register-filters{grid-template-columns:repeat(2,minmax(0,1fr));}.ascension-register-filters button:first-child{grid-column:1/-1;}.ascension-register-filters button{font-size:.75rem;}.ascension-register-pagination{grid-template-columns:repeat(2,minmax(0,1fr));}.ascension-register-pagination>span{grid-column:1/-1;grid-row:1;text-align:center;}}
 .rpg-quest-card:not(.ascension-panel) .rpg-quest-objective[data-objective-state="active"]::after { display:none; }
 
+/* Reading-chain clues: names and relations separated without list markers. */
+.ascension-constraints { margin:8px 0; }
+.ascension-constraint { display:grid; gap:3px; padding:12px 0; line-height:1.4; overflow-wrap:anywhere; }
+.ascension-constraint + .ascension-constraint { border-top:1px solid var(--sys-cyan,#64bcc6); }
+.ascension-constraint-name { font-size:.96rem; color:var(--sys-highlight,#b4eaf0); }
+.ascension-constraint-relation { font-size:.84rem; color:var(--sys-muted,#9fbec5); }
+.ascension-constraint-relation strong { color:var(--sys-cyan,#64bcc6); }
+
 /* constellations.css */
 .b33-constellation-summary{background:radial-gradient(ellipse at 50% 12%,#293348 0,#151a27 60%,#151821 100%);border-color:#5b5140;color:#eadac0;text-align:center;padding:18px}
 .b33-constellation-summary h3{text-align:left;color:#e5bf76}
