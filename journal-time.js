@@ -232,26 +232,17 @@ function timeFestivities(memories) {
  return `<section class="jt-section" aria-labelledby="jt-festivities-title">
   <h3 id="jt-festivities-title">Les Vestiges des festivités</h3>
   <p>Les festivités s’achèvent, leurs souvenirs demeurent.</p>
-  <div class="jt-folds" data-binder-fold-group>${memories.map(memory=>{
+  <div class="jt-folds">${memories.map(memory=>{
    const id='festivity-'+memory.key;
    const theme=seasonLookup(memory.key);
    const accent=/^#[\da-f]{6}$/i.test(theme?.color)?theme.color:'#d9b677';
    const date=memory.from===memory.end?journalFmt(memory.from):journalFmt(memory.from)+' – '+journalFmt(memory.end);
    const system=['advent','april'].includes(memory.theme);
-   const compact=memory.activities[0];
-   return `<details class="jt-fold jt-festivity" data-journal-fold="${esc(id)}" data-time-memory="${esc(id)}"
+   return `<article class="jt-fold jt-festivity" data-time-memory="${esc(id)}" tabindex="-1"
      data-festivity-theme="${esc(memory.theme)}" ${system?'data-system-festivity':''} style="--jt-festivity:${accent}">
-    <summary><span class="jt-emblem">${timeFestivitySymbol(memory.theme)}</span><span><strong>${esc(memory.name)}</strong>
-     <small>${esc(date)} · Terminée${compact?' · '+esc(compact):''}</small></span>${timeChevron}</summary>
-    <div class="jt-detail">
-     ${memory.activities.length||memory.xp?`<ul class="jt-activities">${memory.activities.map(activity=>`<li>${esc(activity)}</li>`).join('')}
-      ${memory.xp?`<li>+${esc(memory.xp)} XP</li>`:''}</ul>`:''}
-     ${memory.milestones.length?`<div class="jt-memories">${memory.milestones.map(moment=>`<p>${esc(moment)}</p>`).join('')}</div>`:''}
-     ${memory.rewards.length?`<div class="jt-rewards"><h4>Découvertes conservées</h4>
-      <ul>${memory.rewards.map(reward=>`<li>${esc(reward)}</li>`).join('')}</ul></div>`:''}
-     ${!memory.activities.length&&!memory.xp&&!memory.rewards.length&&!memory.milestones.length?
-      '<p>Le Journal conserve le souvenir de cette édition.</p>':''}
-    </div></details>`;
+    <div class="jt-festivity-heading"><span class="jt-emblem">${timeFestivitySymbol(memory.theme)}</span><div><strong>${esc(memory.name)}</strong>
+     <small>${esc(date)} · Terminée</small></div></div>
+   </article>`;
   }).join('')}</div></section>`;
 }
 
